@@ -1,6 +1,7 @@
-// Temps de nuit selon la définition EASA : entre la fin du crépuscule civil du soir et le
-// début du crépuscule civil du matin, c'est-à-dire quand le centre du Soleil est à plus de
-// 6° sous l'horizon. Calcul minute par minute le long de la route directe.
+// Temps de nuit. v0.77 (R207) : règle française : de 30 minutes après le coucher du Soleil jusqu'à 30 minutes avant son lever
+// (coucher / lever : centre du Soleil à −0,833° : réfraction et demi-diamètre, comme les éphémérides). Avant la v0.77 : fin / début
+// du crépuscule civil (centre du Soleil à plus de 6° sous l'horizon), gardée seulement pour les anomalies des vols enregistrés.
+// Calcul minute par minute le long de la route directe (inchangé). Sert au calcul automatique d'un vol neuf (fiche, NPF-Q400).
 
 const RAD = Math.PI / 180;
 export const SEUIL_NUIT = -6;
@@ -21,7 +22,12 @@ export function hauteurSoleil(ms, lat, lon) {
   return Math.asin(Math.max(-1, Math.min(1, s))) / RAD;
 }
 
-export const estNuit = (ms, lat, lon) => hauteurSoleil(ms, lat, lon) < SEUIL_NUIT;
+// avant la v0.77 (crépuscule civil) : seulement pour les anomalies (« ! ») des vols déjà enregistrés, qui ne changent pas
+export const estNuitCrepuscule = (ms, lat, lon) => hauteurSoleil(ms, lat, lon) < SEUIL_NUIT;
+// v0.77 (R207) : nuit = au moins 30 min après le coucher et au moins 30 min avant le lever
+export const HAUTEUR_COUCHER = -0.833, DECALAGE_NUIT_MIN = 30;
+export const estNuit = (ms, lat, lon) => hauteurSoleil(ms - DECALAGE_NUIT_MIN * 60000, lat, lon) < HAUTEUR_COUCHER
+  && hauteurSoleil(ms + DECALAGE_NUIT_MIN * 60000, lat, lon) < HAUTEUR_COUCHER;
 
 // Point à la fraction f (0..1) de l'arc de grand cercle entre a et b ({lat, lon})
 export function interpoler(a, b, f) {

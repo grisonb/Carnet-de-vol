@@ -17,7 +17,7 @@
 // Ignorer : vol.anomaliesIgnorees = { empreinte, le } ; empreinte = celle des données du vol qui servent au contrôle au moment
 // d'ignorer. Tant que ces données ne changent pas, le « ! » ne revient pas ; vol modifié ensuite et anomalie : il revient.
 import { estSimulation } from './modele.js';
-import { estNuit } from './nuit.js';
+import { estNuitCrepuscule as estNuit } from './nuit.js'; // v0.77 : les « ! » gardent la règle d'avant (rien ne change sur les vols enregistrés)
 import { hm, dateFr } from './temps.js';
 import { empreinteTexte } from './synchro.js';
 

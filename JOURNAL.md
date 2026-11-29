@@ -1,5 +1,20 @@
 # Journal des versions
 
+## v0.77 — 29/11/2026
+
+Remarque R207. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF,
+CSV, minutes, atterrissages et approches vol par vol, anomalies identiques). Format des vols inchangé.
+
+**R207 : règle de nuit française.** Avant : nuit entre la fin et le début du crépuscule civil (centre du Soleil à plus de 6° sous
+l'horizon). Maintenant : de 30 minutes après le coucher du Soleil jusqu'à 30 minutes avant son lever (coucher / lever : centre du
+Soleil à −0,833°). Exemple : LFTW le 28/11/2026, coucher 16h08 UTC, nuit dès 16h38 UTC. Le reste ne change pas (position le long
+du trajet, arrondi au dixième d'heure R160, rangement jour / nuit de l'atterrissage d'arrivée d'un vol neuf). Sert au calcul
+automatique d'un vol neuf (fiche, vols reçus de NPF-Q400). Les vols enregistrés ne sont jamais recalculés (ouverture, validation) ;
+les « ! » des vols enregistrés (arrivée de nuit sans atterrissage de nuit) gardent la règle d'avant.
+
+**Tests** : `tests/navigateur/v077.mjs` (terrain inventé aux coordonnées de LFTW) ; tests unitaires de nuit adaptés (nuit.test.js,
+v020) ; test rapide, v0.76 et tests touchant à la nuit ; contrôle local avec le vrai fichier.
+
 ## v0.76 — 29/11/2026
 
 Remarques R203 à R205. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

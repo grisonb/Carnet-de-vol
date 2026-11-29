@@ -62,7 +62,8 @@ try {
   await taper('#f-t0', '1830'); await taper('#f-t1', '1945');
   const nuit = await p.inputValue('#c-nuit'), attJ = await p.textContent('#s-attJour'), attN = await p.textContent('#s-attNuit');
   verifier(await terrains() === 'FMEP → FMEP' && await p.textContent('#f-bloc') === '1h15', 'FMEP → FMEP, 18h30 → 19h45 locale : bloc 1h15');
-  verifier(nuit === '0h42' /* v0.64 (R160) : 0h40 ou 0h41 calculé, arrondi au dixième */, `  nuit ${nuit} (fin du crépuscule civil à 19h05 locale)`);
+  // v0.77 (R207) : nuit dès 30 min après le coucher (19h11 locale) : 34-35 min, arrondi au dixième (R160) = 0h36 (avant : crépuscule civil, 0h42)
+  verifier(nuit === '0h36', `  nuit ${nuit} (coucher + 30 min à 19h11 locale)`);
   verifier(attJ === '0' && attN === '1', `  atterrissage de nuit (Att. Jour ${attJ} / Nuit ${attN})`);
   await p.screenshot({ path: join(CAPT, 'v020-01-vol-fmep-nuit.png') });
   await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])');

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { arriveeParDefaut, BASE } from '../../js/modele.js';
 import { definirTerrains, terrain } from '../../js/terrains.js';
 import { versUTC } from '../../js/fuseaux.js';
-import { minutesDeNuit, estNuit } from '../../js/nuit.js';
+import { minutesDeNuit, estNuit, estNuitCrepuscule } from '../../js/nuit.js';
 import { brouillonNpf, escalesNpf, volNpfValide } from '../../js/npf.js';
 
 definirTerrains(JSON.parse(readFileSync(new URL('../../ressources/terrains.json', import.meta.url))));
@@ -36,18 +36,23 @@ test('nuit EASA à FMEP : vol inventé FMEP -> FMEP de fin d\'après-midi', () =
   const p = terrain('FMEP');
   // Fin du crépuscule civil (soleil à -6°) le 20/11/2026 à FMEP : 15h05 UTC = 19h05 locale (calcul NOAA indépendant)
   const fin = Date.parse('2026-11-20T15:05:00Z');
-  assert.equal(estNuit(fin - 60000, p.lat, p.lon), false);
-  assert.equal(estNuit(fin + 60000, p.lat, p.lon), true);
-  // 18h30 -> 19h45 locale (14h30 -> 15h45 UTC) : 1 h 15 de bloc, ~40 min de nuit, atterrissage de nuit
+  assert.equal(estNuitCrepuscule(fin - 60000, p.lat, p.lon), false); // règle d'avant la v0.77 (gardée pour les « ! »)
+  assert.equal(estNuitCrepuscule(fin + 60000, p.lat, p.lon), true);
+  // v0.77 (R207) : coucher vers 14h41 UTC -> nuit dès 15h11 UTC (sous les tropiques, 6 min plus tard que le crépuscule civil)
+  assert.equal(estNuit(Date.parse('2026-11-20T15:10:00Z'), p.lat, p.lon), false);
+  assert.equal(estNuit(Date.parse('2026-11-20T15:12:00Z'), p.lat, p.lon), true);
+  // 18h30 -> 19h45 locale (14h30 -> 15h45 UTC) : 1 h 15 de bloc, ~35 min de nuit (v0.77 ; ~40 avant), atterrissage de nuit
   const dep = Date.parse('2026-11-20T14:30:00Z');
   const nuit = minutesDeNuit(dep, 75, [p, p]);
-  assert.ok(nuit >= 39 && nuit <= 41, `nuit ${nuit} min`);
+  assert.ok(nuit >= 34 && nuit <= 36, `nuit ${nuit} min`);
   assert.equal(estNuit(dep + 75 * 60000, p.lat, p.lon), true);
   // Même vol 2 heures plus tôt : tout de jour
   assert.equal(minutesDeNuit(dep - 2 * 3600000, 75, [p, p]), 0);
   // Hiver austral (21/06/2026) : nuit dès 14h10 UTC = 18h10 locale
-  assert.equal(estNuit(Date.parse('2026-06-21T14:09:00Z'), p.lat, p.lon), false);
-  assert.equal(estNuit(Date.parse('2026-06-21T14:11:00Z'), p.lat, p.lon), true);
+  assert.equal(estNuitCrepuscule(Date.parse('2026-06-21T14:09:00Z'), p.lat, p.lon), false);
+  assert.equal(estNuitCrepuscule(Date.parse('2026-06-21T14:11:00Z'), p.lat, p.lon), true);
+  assert.equal(estNuit(Date.parse('2026-06-21T14:15:00Z'), p.lat, p.lon), false); // v0.77 : nuit dès 14h16 UTC
+  assert.equal(estNuit(Date.parse('2026-06-21T14:17:00Z'), p.lat, p.lon), true);
 });
 
 test('NPF-Q400 format 2 : FMEP -> escale FMEE -> FMEP lu correctement (terrains, Att. Jour / Nuit)', () => {

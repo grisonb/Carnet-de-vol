@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minutesDeNuit, estNuit, hauteurSoleil } from '../../js/nuit.js';
+import { minutesDeNuit, estNuit, estNuitCrepuscule, hauteurSoleil } from '../../js/nuit.js';
 
 const NICE = { lat: 43.66, lon: 7.22 }, AJACCIO = { lat: 41.92, lon: 8.80 };
 
@@ -15,14 +15,17 @@ test('vol de nuit : tout le vol est de nuit', () => {
 test('vol à cheval sur la fin du crépuscule civil', () => {
   // À Nice le 21 juin, le soleil passe sous -6° vers 19h55 UTC
   let fin = 0;
-  for (let m = 0; m < 1440; m++) if (!estNuit(Date.UTC(2026, 5, 21, 0, m - 1), NICE.lat, NICE.lon) && estNuit(Date.UTC(2026, 5, 21, 0, m), NICE.lat, NICE.lon) && m > 600) fin = m;
+  // (règle d'avant la v0.77, gardée pour les « ! » des vols enregistrés)
+  for (let m = 0; m < 1440; m++) if (!estNuitCrepuscule(Date.UTC(2026, 5, 21, 0, m - 1), NICE.lat, NICE.lon) && estNuitCrepuscule(Date.UTC(2026, 5, 21, 0, m), NICE.lat, NICE.lon) && m > 600) fin = m;
   assert.ok(fin > 19 * 60 + 45 && fin < 20 * 60 + 5, `crépuscule à ${fin} min`);
+  // v0.77 (R207) : coucher vers 19h16 UTC -> nuit dès 19h46 : 19h30 -> 20h30 = 44 min de nuit
   const n = minutesDeNuit(Date.UTC(2026, 5, 21, 19, 30), 60, [NICE, NICE]);
-  assert.ok(n >= 30 && n <= 40, `nuit = ${n}`);
+  assert.ok(n >= 42 && n <= 46, `nuit = ${n}`);
 });
 
-test('nuit = soleil à plus de 6° sous l\'horizon', () => {
+test('nuit = soleil à plus de 6° sous l\'horizon (avant la v0.77) ; v0.77 : 30 min après le coucher', () => {
   assert.ok(hauteurSoleil(Date.UTC(2026, 5, 21, 11, 30), NICE.lat, NICE.lon) > 60);
+  assert.equal(estNuitCrepuscule(Date.UTC(2026, 0, 15, 23, 0), NICE.lat, NICE.lon), true);
   assert.equal(estNuit(Date.UTC(2026, 0, 15, 23, 0), NICE.lat, NICE.lon), true);
 });
 
