@@ -499,7 +499,11 @@ async function annoncerRepasDetachement() {
   if (reglage('annonceRepasDet')) return;
   const n = joursRepasParDefaut(donneesFrais().detachements);
   await ecrireReglageDiscret('annonceRepasDet', { n, le: new Date().toISOString() }); // réglage du téléphone : ne déclenche aucune synchro
-  if (n) toast(`Détachements : ${n} jour${n > 1 ? 's passent' : ' passe'} à 2 repas (compteur Repas modifiable)`, 5000);
+  if (!n) return;
+  // v0.76 : n'efface jamais un autre message en cours (il attend que l'écran soit libre)
+  const montrer = (essais = 0) => { if (!$('#toast').hidden && essais < 20) { setTimeout(() => montrer(essais + 1), 1000); return; }
+    toast(`Détachements : ${n} jour${n > 1 ? 's passent' : ' passe'} à 2 repas (compteur Repas modifiable)`, 5000); };
+  montrer();
 }
 export function initFrais() {
   setTimeout(() => { annoncerRepasDetachement().catch(() => {}); }, 2500);

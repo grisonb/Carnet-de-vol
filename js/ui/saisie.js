@@ -242,14 +242,11 @@ function recalculer() {
   // v0.54 (R134) : atterrissages jour / nuit répartis par la règle quand les heures ou les terrains changent ; sinon la
   // répartition (corrigée à la main, ou celle du vol enregistré) est gardée. v0.64 (R159) : un nombre d'atterrissages changé
   // sur un terrain intermédiaire s'ajoute (ou s'enlève) seulement, sans répartir de nouveau ceux de l'arrivée.
+  // v0.76 (R205) : cette répartition ne sert plus qu'à placer l'atterrissage d'un vol NEUF (ou reçu de NPF-Q400) tant qu'on n'a
+  // touché à aucun compteur de l'arrivée (F.attAuto) ; un vol enregistré, ou des compteurs réglés à la main, ne sont jamais réécrits.
   const sig = signatureAtt(i);
-  if (sig !== F.attSig) { F.attSig = sig; repartirAtt(i, p); }
-  else {
-    const esc = sommeEsc(), avant = F.attEsc || esc;
-    if (esc.j !== avant.j || esc.n !== avant.n) {
-      F.s.attJour = Math.max(0, F.s.attJour + esc.j - avant.j); F.s.attNuit = Math.max(0, F.s.attNuit + esc.n - avant.n); F.attEsc = esc; majAtt();
-    }
-  }
+  if (F.attAuto && sig !== F.attSig) { F.attSig = sig; repartirAtt(i, p); }
+  else { F.attSig = sig; suivreEscales(); }
   recap(); apercu();
 }
 
@@ -272,10 +269,18 @@ function repartirAtt(i = instants(), p = points()) {
   majAtt();
 }
 function majAtt() { afficherCompteurs(); recap(); }
+// v0.76 (R205) : terrain intermédiaire ajouté ou retiré : l'arrivée garde ses nombres, les totaux = somme des lignes
+function suivreEscales() {
+  const esc = sommeEsc(), avant = F.attEsc || esc;
+  if (esc.j === avant.j && esc.n === avant.n) return;
+  const aj = Math.max(0, F.s.attJour - avant.j), an = Math.max(0, F.s.attNuit - avant.n);
+  F.s.attJour = aj + esc.j; F.s.attNuit = an + esc.n; F.attEsc = esc; majAtt();
+}
 
 // v0.32 (R76) : ancien vol : le temps de vol, la nuit, l'IFR, les atterrissages et les colonnes déjà saisis ne sont
 // JAMAIS remplacés par un calcul ; la nuit calculée (si les heures et les terrains la permettent) est seulement proposée
 function recalculerAncien(i) {
+  suivreEscales(); // v0.76 : terrain intermédiaire ajouté / retiré sur un ancien vol : totaux = somme des lignes
   F.bloc = F.ancien.temps;
   $('#f-bloc').textContent = D(F.bloc);
   $('#f-j1').hidden = !(i && new Date(i.mb).toISOString().slice(0, 10) > i.dateUTC && minutesDuJour(heureDe('#f-t1')) < minutesDuJour(heureDe('#f-t0')));
@@ -310,10 +315,7 @@ function recalculerGroupe(i) {
   F.bloc = t ?? 0;
   $('#f-bloc-in').classList.toggle('bad', t === null);
   $('#f-j1').hidden = !(i && new Date(i.mb).toISOString().slice(0, 10) > i.dateUTC && minutesDuJour(heureDe('#f-t1')) < minutesDuJour(heureDe('#f-t0')));
-  const esc = sommeEsc(), avant = F.attEsc || esc;
-  if (esc.j !== avant.j || esc.n !== avant.n) {
-    F.s.attJour = Math.max(0, F.s.attJour + esc.j - avant.j); F.s.attNuit = Math.max(0, F.s.attNuit + esc.n - avant.n); F.attEsc = esc; majAtt();
-  }
+  suivreEscales(); // v0.76
   if (F.ifr) poser('#c-ifr', F.bloc);
   poser('#c-col', colonneAuto());
   poser('#c-fn', avion()?.sim ? 0 : F.bloc);
@@ -777,7 +779,7 @@ function appliquerNpf(n, vol) {
   // Atterrissages : ceux des escales (jour / nuit d'après leurs heures) + 1 à l'arrivée, comme avant ; v0.54 (R134) :
   // celui de l'arrivée est réparti par la règle (de nuit si le vol finit de nuit)
   const e = sommeEsc();
-  F.s.attJour = e.j + 1; F.s.attNuit = e.n; F.attEsc = e; F.attSig = undefined;
+  F.s.attJour = e.j + 1; F.s.attNuit = e.n; F.attEsc = e; F.attSig = undefined; F.attAuto = true; // v0.76 : vol reçu, réparti une fois
   // Copilote : la personne retrouvée par son trigramme ; trigramme inconnu : proposé à l'ajout (rien n'est créé seul)
   if (b.copilote) { F.fonction = 'cdb'; $('#f-copi').value = b.copilotePersonne ? afficherPersonne(b.copilotePersonne) : b.copilote; }
   $('#npf-copi-add').hidden = !F.npf.copiInconnu;
@@ -830,6 +832,7 @@ export function ouvrirSaisie(vol, opts = {}) {
     arrPos: v.arriveePosition ? { ...v.arriveePosition } : null,
     groupe: !!(vol && vol.volsGroupes) }; // v0.58 (R149)
   F.attSig = undefined; F.attEsc = sommeEsc(); // v0.54 (R134) : atterrissages des escales à l'ouverture
+  F.attAuto = !vol; // v0.76 (R205) : seul un vol neuf place son atterrissage de l'arrivée en jour / nuit tout seul
   F.apprEcart = Math.min(0, (v.approches || 0) - approchesEscales(F.escales)); // v0.75 : total plus petit que les terrains intermédiaires : gardé
   // v0.53 (R130) : instructeur / examinateur du vol (jamais repris d'un vol précédent)
   const ieInst = vol && v.fonction !== 'dc' && nomReel(v.nomInstructeur), ieExam = vol && nomReel(v.nomExaminateur);
@@ -1225,16 +1228,15 @@ export function initSaisie({ fermer }) {
     const b = e.target.closest('[data-s]');
     if (b) {
       // v0.75 (R200) : compteurs de la ligne « Arrivée » (jamais sous 0) ; les totaux suivent (= somme des lignes)
+      // v0.76 (R205) : chaque compteur de l'arrivée ne change que lui-même (comme les lignes « Intermédiaire »), jamais sous 0 ;
+      // totaux = somme des lignes. Avant : règle R134 (v0.54) : + Att. Nuit prenait l'atterrissage sur Att. Jour, et + Att. Jour
+      // changeait le total puis faisait répartir de nouveau TOUS les atterrissages de l'arrivée en jour / nuit d'après l'heure d'arrivée.
       const k = b.dataset.s, d = Number(b.dataset.d), a = arrivee(), e2 = sommeEsc();
-      if (k !== 'approches') { F.s.attJour = a.attJour + e2.j; F.s.attNuit = a.attNuit + e2.n; } // total recalculé depuis les lignes
-      if (k === 'attJour' && d < 0 && a.attJour === 0) return majAtt();
-      if (k === 'attJour' && F.groupe) { F.s.attJour = Math.max(0, F.s.attJour + d); return majAtt(); } // v0.58 (R149) : à la main
-      if (k === 'attJour') { F.s.attJour = Math.max(0, F.s.attJour + d); repartirAtt(); return; } // v0.54 (R134) : nouveau total, la règle répartit
-      if (k === 'attNuit') { // v0.54 (R134) : correction à la main, le total ne change pas (sauf s'il n'y a plus d'atterrissage de jour à l'arrivée)
-        if (d > 0) { if (a.attJour > 0) F.s.attJour--; F.s.attNuit++; } else if (a.attNuit > 0) { F.s.attNuit--; F.s.attJour++; }
-        return majAtt();
-      }
-      F.s[k] = Math.max(0, F.s[k] + d); F.apprEcart = 0; afficherCompteurs(); recap();
+      if (k === 'approches') { F.s.approches = Math.max(0, F.s.approches + d); F.apprEcart = 0; afficherCompteurs(); recap(); return; }
+      a[k] = Math.max(0, a[k] + d);
+      F.s.attJour = a.attJour + e2.j; F.s.attNuit = a.attNuit + e2.n; F.attEsc = e2;
+      F.attAuto = false; // réglé à la main : plus jamais réparti tout seul
+      return majAtt();
     }
     const ec = e.target.closest('[data-ei]');
     if (ec) changerEscale(Number(ec.dataset.ei), ec.dataset.ek, Number(ec.dataset.d)); // v0.75 (R200)

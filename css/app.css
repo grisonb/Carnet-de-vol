@@ -1242,3 +1242,12 @@ button.ter-t.sans-code b{color:var(--feu)}
 #v-saisie .c-vol > .condrow{gap:7px}
 @media (max-width:380px){#v-saisie .c-vol .ms-regles .swwrap{gap:2px}#v-saisie .c-vol .ms-regles{padding-left:2px;padding-right:2px}}
 @media (max-width:380px){#v-saisie .c-vol > .condrow:not(.tot-row) .mlbl{white-space:nowrap}#v-saisie .c-vol > .condrow:not(.tot-row) .mstep{padding-left:1px;padding-right:1px}}
+/* v0.76 (R203) : lignes des terrains : cases plus larges (moins de marge dans le cadre, écart réduit) ; − et + gardent une marge
+   visible des deux côtés dans leur case. R204 : totaux « Att. Jour », « Att. Nuit », « Appr. » sur une ligne. */
+#v-saisie .ter-ligne{padding:6px 4px}
+#v-saisie .ter-ligne .condrow{gap:4px}
+#v-saisie .ter-ligne .mstep{padding:8px 3px}
+#v-saisie .ter-ligne .mstep .ctl{gap:2px}
+#v-saisie .ter-ligne .mstep .ctl button{width:32px}
+#v-saisie .mstep.ms-tot .mlbl{white-space:nowrap}
+@media (max-width:380px){#v-saisie .ter-ligne .mstep .ctl{gap:2px}#v-saisie .ter-ligne .mstep .ctl button{width:31px}#v-saisie .ter-ligne .mstep output{min-width:18px}}

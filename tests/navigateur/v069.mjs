@@ -29,6 +29,7 @@ const VOLS = [
 ];
 // Avant la mise à jour : barème 2025 déjà saisi à la main (Espagne 180,00, vol journée 90,00) ; barème 2026 saisi (France 180,00)
 const REGLAGES = [
+  { cle: 'annonceRepasDet', valeur: { n: 0 } }, // v0.76 : message unique des repas déjà vu (il ne doit pas cacher les messages testés ici)
   { cle: 'bareme-2025', valeur: { annee: '2025', journee: 9000, ido: 0, repas: 0, pays: [{ nom: 'France', montant: 17400, zone: 'euro' }, { nom: 'Espagne', montant: 18000, zone: 'euro' }], le: L } },
   // v0.73 : IDO à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
   { cle: 'bareme-2026', valeur: { annee: '2026', journee: 9000, ido: 0, repas: 0, pays: [{ nom: 'France', montant: 18000, zone: 'euro' }], le: L } },

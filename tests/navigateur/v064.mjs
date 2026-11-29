@@ -88,9 +88,9 @@ try {
   verifier(!(await p.evaluate(async () => (await import('./js/ui/anomalies.js')).anomaliesDe('alti').length)) && await p.isHidden('.flight[data-id="alti"] .fl-an'), '« ! » disparu');
 
   console.log('R159 : la nuit ne change plus en silence');
-  await ouvrir('nuit'); await p.click('[data-s="attJour"][data-d="1"]'); await enregistrer();
+  await ouvrir('nuit'); await p.click('#ter-arr [data-s="attNuit"][data-d="1"]'); await enregistrer(); // v0.76 (R205) : l'atterrissage de nuit se met dans Att. Nuit
   v = await vol('nuit');
-  verifier(v.tempsNuit === 12 && v.attJour + v.attNuit === 2, 'atterrissages changés (2, le nouveau rangé de nuit par la règle R134) : nuit 0h12 gardée');
+  verifier(v.tempsNuit === 12 && v.attJour + v.attNuit === 2 && v.attNuit === 1, 'atterrissages changés (2, dont 1 de nuit) : nuit 0h12 gardée');
   await ouvrir('nuit'); await p.fill('#f-rem', 'REMARQUE ESSAI'); await enregistrer();
   verifier((await vol('nuit')).tempsNuit === 12, 'remarque changée : nuit 0h12 gardée');
   await ouvrir('nesc'); await p.click('#via-list .ter-t'); await p.click('#vm-ok'); await p.click('#via-list [data-ei="0"][data-ek="attJour"][data-d="1"]');

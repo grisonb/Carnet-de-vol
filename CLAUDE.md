@@ -288,6 +288,9 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   `arrivee()`, `afficherCompteurs()`, `changerEscale()` ; lignes `#via-list .ter-esc` (`data-ei`/`data-ek`/`data-ev`), `#ter-arr`, totaux
   `#t-attJour|attNuit|approches` (`.ms-tot`) ; `F.apprEcart` garde un total d'approches plus petit que les terrains ; `[data-ter]` supprimé ;
   compteurs de `#via-modal` cachés. Format des vols inchangé.
+- v0.76 : R205 boutons de `#ter-arr` indépendants (plus de R134 sur les boutons) ; `F.attAuto` (vol neuf / NPF seulement, tant que
+  l'arrivée n'est pas touchée) autorise `repartirAtt` ; sinon `suivreEscales()` (terrain ajouté / retiré : l'arrivée garde ses nombres).
+  R203 `.ter-ligne` padding 6px 4px, gap 4px, boutons 32 px. R204 libellés des totaux sans « Total ».
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.

@@ -118,33 +118,32 @@ try {
   await enregistrer(); let v = await volDe('v-j');
   verifier(v.j === 3 && v.n === 0, `enregistré : ${v.j} J / ${v.n} N`);
 
+  // v0.76 (R205) : sur un vol enregistré, changer les heures ne répartit plus les atterrissages ; chaque compteur ne change que lui-même
   await ouvrir('v-jn'); await heures('14h00', '18h00');
-  verifier(await att() === '0/1', `commencé de jour, fini de nuit, 1 atterrissage : ${await att()} (0 J / 1 N)`);
+  verifier(await att() === '1/0', `v0.76 : vol enregistré, heures changées (fini de nuit) : compteurs inchangés (${await att()})`);
   await plus('attJour', 4);
-  verifier(await att() === '4/1', `même vol, 5 atterrissages : ${await att()} (4 J / 1 N)`);
-  await p.evaluate(() => document.getElementById('s-attJour').scrollIntoView({ block: 'center' }));
-  await p.screenshot({ path: join(CAPT, 'v054-saisie-4j-1n.png') });
+  verifier(await att() === '5/0', `+ Att. Jour (4 fois) : ${await att()} (seulement le jour)`);
   await enregistrer(); v = await volDe('v-jn');
-  verifier(v.j === 4 && v.n === 1, `enregistré : ${v.j} J / ${v.n} N`);
+  verifier(v.j === 5 && v.n === 0, `enregistré : ${v.j} J / ${v.n} N`);
 
   await ouvrir('v-n'); await heures('19h00', '20h00'); await plus('attJour');
-  verifier(await att() === '0/2', `vol entièrement de nuit, 2 atterrissages : ${await att()} (0 J / 2 N)`);
+  verifier(await att() === '2/0', `v0.76 : vol de nuit, + Att. Jour : ${await att()} (rien de déplacé vers la nuit)`);
   await enregistrer(); v = await volDe('v-n');
-  verifier(v.j === 0 && v.n === 2, `enregistré : ${v.j} J / ${v.n} N`);
+  verifier(v.j === 2 && v.n === 0, `enregistré : ${v.j} J / ${v.n} N`);
 
-  console.log('R134 : correction à la main gardée, puis règle réappliquée');
+  console.log('R134 / R205 : réglage à la main gardé');
   await ouvrir('v-man'); await heures('14h00', '18h00'); await plus('attJour', 4);
-  verifier(await att() === '4/1', `5 atterrissages : ${await att()}`);
+  verifier(await att() === '5/0', `5 atterrissages : ${await att()}`);
   await plus('attNuit');
-  verifier(await att() === '3/2', `correction « Att. Nuit + » : ${await att()} (le total reste 5)`);
+  verifier(await att() === '5/1', `v0.76 : « Att. Nuit + » ne prend plus sur le jour : ${await att()}`);
   await enregistrer(); v = await volDe('v-man');
-  verifier(v.j === 3 && v.n === 2, `enregistré : ${v.j} J / ${v.n} N`);
+  verifier(v.j === 5 && v.n === 1, `enregistré : ${v.j} J / ${v.n} N`);
   await ouvrir('v-man'); await p.fill('#f-rem', 'AUTRE REMARQUE ESSAI'); await enregistrer(); v = await volDe('v-man');
-  verifier(v.j === 3 && v.n === 2 && v.rem === 'AUTRE REMARQUE ESSAI', `remarque changée : correction gardée (${v.j} J / ${v.n} N)`);
+  verifier(v.j === 5 && v.n === 1 && v.rem === 'AUTRE REMARQUE ESSAI', `remarque changée : réglage gardé (${v.j} J / ${v.n} N)`);
   await ouvrir('v-man'); await p.fill('#f-t1', '18h10'); await p.waitForTimeout(100);
-  verifier(await att() === '4/1', `heure d'arrivée changée : la règle repart (${await att()})`);
+  verifier(await att() === '5/1', `v0.76 : heure d'arrivée changée : compteurs inchangés (${await att()})`);
   await enregistrer(); v = await volDe('v-man');
-  verifier(v.j === 4 && v.n === 1 && v.hArr === '18:10', `enregistré : ${v.j} J / ${v.n} N, arrivée ${v.hArr}`);
+  verifier(v.j === 5 && v.n === 1 && v.hArr === '18:10', `enregistré : ${v.j} J / ${v.n} N, arrivée ${v.hArr}`);
 
   console.log('R134 : vol NPF fini de nuit (faux NAS)');
   await p.evaluate(async ([adr, mdp]) => {

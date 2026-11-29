@@ -139,27 +139,27 @@ try {
   verifier(z.lignes.length === 2 && z.lignes[0].titre === 'LFXB Intermédiaire' && z.lignes[1].titre === 'LFXA Arrivée' && z.lignes.every(x => x.drapeau) && z.lignes.every(x => x.gris === 'uppercase'),
     `lignes : ${z.lignes.map(x => x.titre).join(' / ')} (drapeau, « Intermédiaire » / « Arrivée » en majuscules)`);
   verifier(z.lignes[0].cpt.join(' ') === 'Att. Jour=1 Att. Nuit=0 Appr.=1' && z.lignes[1].cpt.join(' ') === 'Att. Jour=1 Att. Nuit=0 Appr.=0', `compteurs : ${z.lignes.map(x => x.cpt.join(' ')).join(' | ')}`);
-  verifier(z.titreTot === 'TOTAUX DU VOL' && z.tot.map(x => x.t).join(' ') === 'Total Att. Jour=2 Total Att. Nuit=0 Total Appr.=1' && z.tot.every(x => x.pointille && !x.boutons),
+  verifier(z.titreTot === 'TOTAUX DU VOL' && z.tot.map(x => x.t).join(' ') === 'Att. Jour=2 Att. Nuit=0 Appr.=1' && z.tot.every(x => x.pointille && !x.boutons),
     `TOTAUX DU VOL : ${z.tot.map(x => x.t).join(' ')} (pointillés, sans boutons)`);
   verifier(z.bas.join(' / ') === 'Règles / Temps IFR / Temps Nuit' && z.terOk, `en bas : ${z.bas.join(' / ')} ; plus de code sous les compteurs`);
   verifier(!(await p.$('#via-list .vc-p')), 'plus de petite pastille « 1 att · 0 appr »');
   // lecture : les boutons ne changent rien
   await p.click('#via-list [data-ei="0"][data-ek="attJour"][data-d="1"]', { force: true }); await p.waitForTimeout(60);
-  verifier(await totaux() === 'Total Att. Jour=2 Total Att. Nuit=0 Total Appr.=1', 'en lecture : rien ne bouge');
+  verifier(await totaux() === 'Att. Jour=2 Att. Nuit=0 Appr.=1', 'en lecture : rien ne bouge');
   await p.click('#f-edit');
   const plusEsc = async (k, d) => { await p.click(`#via-list [data-ei="0"][data-ek="${k}"][data-d="${d}"]`); await p.waitForTimeout(40); };
-  await plusEsc('attJour', 1); verifier(await totaux() === 'Total Att. Jour=3 Total Att. Nuit=0 Total Appr.=1', 'LFXB Att. Jour + : total 3 tout de suite');
-  await plusEsc('attNuit', 1); verifier(await totaux() === 'Total Att. Jour=3 Total Att. Nuit=1 Total Appr.=1', 'LFXB Att. Nuit + : total nuit 1');
-  await plusEsc('approches', 1); verifier(await totaux() === 'Total Att. Jour=3 Total Att. Nuit=1 Total Appr.=2', 'LFXB Appr. + : total 2');
+  await plusEsc('attJour', 1); verifier(await totaux() === 'Att. Jour=3 Att. Nuit=0 Appr.=1', 'LFXB Att. Jour + : total 3 tout de suite');
+  await plusEsc('attNuit', 1); verifier(await totaux() === 'Att. Jour=3 Att. Nuit=1 Appr.=1', 'LFXB Att. Nuit + : total nuit 1');
+  await plusEsc('approches', 1); verifier(await totaux() === 'Att. Jour=3 Att. Nuit=1 Appr.=2', 'LFXB Appr. + : total 2');
   for (let k = 0; k < 4; k++) await plusEsc('attNuit', -1);
-  verifier((await zone()).lignes[0].cpt[1] === 'Att. Nuit=0' && await totaux() === 'Total Att. Jour=3 Total Att. Nuit=0 Total Appr.=2', 'LFXB Att. Nuit − (4 fois) : 0, jamais sous 0');
+  verifier((await zone()).lignes[0].cpt[1] === 'Att. Nuit=0' && await totaux() === 'Att. Jour=3 Att. Nuit=0 Appr.=2', 'LFXB Att. Nuit − (4 fois) : 0, jamais sous 0');
   await p.click('[data-s="approches"][data-d="1"]'); await p.waitForTimeout(40);
-  verifier(await totaux() === 'Total Att. Jour=3 Total Att. Nuit=0 Total Appr.=3', 'Arrivée Appr. + : total 3');
+  verifier(await totaux() === 'Att. Jour=3 Att. Nuit=0 Appr.=3', 'Arrivée Appr. + : total 3');
   for (let k = 0; k < 3; k++) { await p.click('[data-s="attJour"][data-d="-1"]'); await p.waitForTimeout(40); }
   z = await zone();
-  verifier(z.lignes[1].cpt[0] === 'Att. Jour=0' && z.tot[0].t === 'Total Att. Jour=2', `Arrivée Att. Jour − (3 fois) : 0, jamais sous 0 ; total ${z.tot[0].t}`);
+  verifier(z.lignes[1].cpt[0] === 'Att. Jour=0' && z.tot[0].t === 'Att. Jour=2', `Arrivée Att. Jour − (3 fois) : 0, jamais sous 0 ; total ${z.tot[0].t}`);
   for (let k = 0; k < 3; k++) { await p.click('[data-s="approches"][data-d="-1"]'); await p.waitForTimeout(30); }
-  verifier((await zone()).lignes[1].cpt[2] === 'Appr.=0' && (await zone()).tot[2].t === 'Total Appr.=2', 'Arrivée Appr. − : jamais sous 0');
+  verifier((await zone()).lignes[1].cpt[2] === 'Appr.=0' && (await zone()).tot[2].t === 'Appr.=2', 'Arrivée Appr. − : jamais sous 0');
   for (const largeur of [360, 393]) {
     await p.setViewportSize({ width: largeur, height: 852 }); await p.waitForTimeout(150);
     await p.locator('#via-list').scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -170));
@@ -176,7 +176,7 @@ try {
 
   console.log('Vol simple : une seule ligne Arrivée');
   await ouvrir('simple'); z = await zone();
-  verifier(z.lignes.length === 1 && z.lignes[0].titre === 'LFXC Arrivée' && z.lignes[0].cpt.join(' ') === 'Att. Jour=1 Att. Nuit=0 Appr.=0' && z.tot.map(x => x.t).join(' ') === 'Total Att. Jour=1 Total Att. Nuit=0 Total Appr.=0',
+  verifier(z.lignes.length === 1 && z.lignes[0].titre === 'LFXC Arrivée' && z.lignes[0].cpt.join(' ') === 'Att. Jour=1 Att. Nuit=0 Appr.=0' && z.tot.map(x => x.t).join(' ') === 'Att. Jour=1 Att. Nuit=0 Appr.=0',
     `vol simple : ${z.lignes.map(x => x.titre + ' ' + x.cpt.join(' ')).join(' | ')} ; ${z.tot.map(x => x.t).join(' ')}`);
   await p.screenshot({ path: join(CAPT, 'v075-vol-simple.png') });
   await fermer();
@@ -184,14 +184,14 @@ try {
   console.log('Vols existants avec escale : totaux identiques avant / après');
   await ouvrir('deux'); z = await zone();
   verifier(z.lignes.map(x => x.titre).join(' / ') === 'LFTH Intermédiaire / LFMT Intermédiaire / LFML Arrivée' && z.lignes.map(x => x.cpt.join(',')).join(' | ') === 'Att. Jour=1,Att. Nuit=0,Appr.=0 | Att. Jour=2,Att. Nuit=0,Appr.=1 | Att. Jour=1,Att. Nuit=0,Appr.=0'
-    && await totaux() === 'Total Att. Jour=4 Total Att. Nuit=0 Total Appr.=1', `deux terrains, dans l'ordre du vol : ${z.lignes.map(x => x.titre + ' ' + x.cpt.join(',')).join(' | ')}`);
+    && await totaux() === 'Att. Jour=4 Att. Nuit=0 Appr.=1', `deux terrains, dans l'ordre du vol : ${z.lignes.map(x => x.titre + ' ' + x.cpt.join(',')).join(' | ')}`);
   await p.click('#f-edit'); await valider();
   await ouvrir('att'); z = await zone();
-  verifier(z.lignes[0].cpt.join(',') === 'Att. Jour=2,Att. Nuit=0,Appr.=0' && z.lignes[1].cpt.join(',') === 'Att. Jour=1,Att. Nuit=0,Appr.=0' && await totaux() === 'Total Att. Jour=3 Total Att. Nuit=0 Total Appr.=0',
+  verifier(z.lignes[0].cpt.join(',') === 'Att. Jour=2,Att. Nuit=0,Appr.=0' && z.lignes[1].cpt.join(',') === 'Att. Jour=1,Att. Nuit=0,Appr.=0' && await totaux() === 'Att. Jour=3 Att. Nuit=0 Appr.=0',
     'ancien « att » seul : en Att. Jour (2) ; arrivée = 3 − 2 = 1');
   await p.click('#f-edit'); await valider();
   await ouvrir('neg'); z = await zone();
-  verifier(z.lignes[1].cpt.join(',') === 'Att. Jour=0,Att. Nuit=0,Appr.=0' && await totaux() === 'Total Att. Jour=1 Total Att. Nuit=0 Total Appr.=1',
+  verifier(z.lignes[1].cpt.join(',') === 'Att. Jour=0,Att. Nuit=0,Appr.=0' && await totaux() === 'Att. Jour=1 Att. Nuit=0 Appr.=1',
     `total plus petit que le terrain intermédiaire : arrivée à 0, total gardé (${await totaux()})`);
   await p.click('#f-edit'); await valider();
   for (const id of ['esc', 'simple', 'att', 'neg', 'deux', 'ifr']) {

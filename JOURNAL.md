@@ -1,5 +1,25 @@
 # Journal des versions
 
+## v0.76 — 29/11/2026
+
+Remarques R203 à R205. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF, CSV, atterrissages et approches vol par vol, anomalies identiques). Format des vols inchangé.
+
+**R205 (bug) : compteurs de la ligne « Arrivée » indépendants.** Cause : la règle R134 de la v0.54 était restée sur ces boutons :
+« + Att. Nuit » prenait l'atterrissage sur Att. Jour (total fixe), et « + Att. Jour » changeait le total puis faisait répartir de
+nouveau tous les atterrissages de l'arrivée en jour / nuit d'après l'heure d'arrivée (vol fini de nuit : tout repassait de nuit).
+Maintenant Att. Jour, Att. Nuit et Appr. de l'arrivée ne changent que leur propre nombre (comme les lignes « Intermédiaire »), jamais
+sous 0 ; totaux = somme des lignes ; enregistré = affiché. Changer les heures de bloc ou les terrains ne réécrit plus jamais ces
+compteurs sur un vol enregistré. Seul un vol NEUF (ou reçu de NPF-Q400) place encore tout seul son atterrissage d'arrivée en jour
+ou en nuit, tant qu'on n'a touché à aucun compteur de l'arrivée.
+
+**R203 : cases des lignes terrain plus larges** : moins de marge dans le cadre de la ligne, écart entre cases réduit, boutons − / +
+de 32 px (31 px sous 380 px) : marge visible des deux côtés à 360 et 393 px.
+
+**R204 : totaux sans « Total »** : sous « TOTAUX DU VOL », « Att. Jour », « Att. Nuit », « Appr. », chacun sur une ligne.
+
+**Tests** : `tests/navigateur/v076.mjs` ; v054 (règle R134 remplacée), v075 (libellés) ; contrôle local avec le vrai fichier.
+
 ## v0.75 — 29/11/2026
 
 Remarques R197 à R202. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
