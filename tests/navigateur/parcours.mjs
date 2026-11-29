@@ -122,9 +122,9 @@ try {
   await p.click('#vm-ok');
   verifier((await p.textContent('#via-list')).includes('LFKJ'), 'escale ajoutée');
   verifier(await p.textContent('#s-attJour') !== null, 'compteurs d\'atterrissages');
-  const attTotal = Number(await p.textContent('#s-attJour')) + Number(await p.textContent('#s-attNuit'));
+  const attTotal = Number(await p.textContent('#t-attJour')) + Number(await p.textContent('#t-attNuit')); // v0.75 : totaux du vol
   verifier(attTotal === 2, 'atterrissages = escale + dernier atterrissage');
-  verifier(await p.textContent('#s-attNuit') === '1', 'dernier atterrissage (00h45 UTC) classé de nuit');
+  verifier(await p.textContent('#s-attNuit') === '1' && await p.textContent('#t-attNuit') === '1', 'dernier atterrissage (00h45 UTC) classé de nuit');
   verifier(await p.inputValue('#c-nuit') === '1h15', 'temps de nuit calculé (tout le vol : 1h15 ; v0.64 R160 : arrondi, jamais plus que le temps de vol)');
   await p.click('#f-ifr');
   verifier(await p.inputValue('#c-ifr') === '1h15', 'IFR : tout le vol en IFR');

@@ -263,14 +263,11 @@ try {
 
   console.log('R74 : étiquettes des terrains intermédiaires');
   await T.click('#list .flight[data-id="v-via"]'); await T.waitForSelector('#v-saisie:not([hidden])'); await modifierVol(T); await attendre(T, 200);
-  const via = await T.$$eval('#via-list .viachip', l => l.map(c => {
-    const r = c.getBoundingClientRect(), n = c.querySelector('.vc-n').getBoundingClientRect(), nom = c.querySelector('.vc-nom');
-    return { texte: c.innerText.replace(/\s+/g, ' '), coupe: nom.scrollWidth > nom.clientWidth, nVisible: n.right <= r.right + 0.5 && n.right <= innerWidth,
-      pastilles: [...c.querySelectorAll('.vc-p')].map(p => ({ t: p.textContent, zero: p.classList.contains('zero'), couleur: getComputedStyle(p.querySelector('b')).color, graisse: getComputedStyle(p.querySelector('b')).fontWeight })) };
-  }));
-  verifier(via[0].pastilles.map(x => x.t).join(' | ') === '3 att | 1 nuit | 0 appr' && via[1].pastilles.map(x => x.t).join(' | ') === '1 att | 1 appr', `nombres en pastilles : ${via.map(v => v.pastilles.map(x => x.t).join(' · ')).join(' / ')}`);
-  verifier(via[0].pastilles[2].zero && via[0].pastilles[2].couleur !== via[0].pastilles[0].couleur && via[0].pastilles[0].graisse === '800', `0 en gris (${via[0].pastilles[2].couleur}), autres en gras foncé (${via[0].pastilles[0].couleur}, 800)`);
-  verifier(via[0].coupe && via.every(v => v.nVisible), '390 px : nom très long raccourci « … », nombres visibles');
+  // v0.75 (R200) : les pastilles sont remplacées par une ligne par terrain (titre : drapeau + code ; compteurs Att. Jour / Att. Nuit / Appr.)
+  const via = await T.$$eval('#via-list .ter-esc', l => l.map(c => { const r = c.getBoundingClientRect(), t = c.querySelector('.ter-t');
+    return { n: [...c.querySelectorAll('output')].map(o => o.textContent).join('/'), ok: r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1 && t.getBoundingClientRect().right <= r.right }; }));
+  verifier(via[0].n === '2/1/0' && via[1].n === '1/0/1', `compteurs par terrain (jour / nuit / appr.) : ${via.map(v => v.n).join(' · ')}`);
+  verifier(via.every(v => v.ok), '390 px : lignes des terrains entières, rien ne dépasse');
   await T.locator('.sec.c-route, #via-list').first().screenshot({ path: join(CAPT, 'v031-05-tel-terrains.png') }).catch(() => T.locator('#via-list').screenshot({ path: join(CAPT, 'v031-05-tel-terrains.png') }));
   await fermerFiche(T);
 
@@ -406,13 +403,13 @@ try {
   const t360 = await appareil('360 px', nav, { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, { nasConfig: false });
   const S = t360.p;
   await S.click('#list .flight[data-id="v-via"]'); await S.waitForSelector('#v-saisie:not([hidden])'); await modifierVol(S); await attendre(S, 200);
-  const via360 = await S.$$eval('#via-list .viachip', l => l.map(c => { const r = c.getBoundingClientRect(), n = c.querySelector('.vc-n').getBoundingClientRect(), nom = c.querySelector('.vc-nom');
-    return { coupe: nom.scrollWidth > nom.clientWidth, ok: n.right <= r.right + 0.5 && r.right <= innerWidth && n.left >= r.left }; }));
-  verifier(via360[0].coupe && via360.every(v => v.ok), '360 px : nom très long raccourci, nombres toujours visibles');
+  const via360 = await S.$$eval('#via-list .ter-esc', l => l.map(c => { const r = c.getBoundingClientRect();
+    return { ok: r.right <= innerWidth && [...c.querySelectorAll('.mstep')].every(m => m.scrollWidth <= m.clientWidth + 1) }; }));
+  verifier(via360.length === 2 && via360.every(v => v.ok), '360 px : lignes des terrains et compteurs lisibles, rien ne dépasse');
   await S.locator('#via-list').screenshot({ path: join(CAPT, 'v031-10-tel-360-terrains.png') });
   await S.emulateMedia({ colorScheme: 'dark' }); await attendre(S, 100);
-  const sombre = await S.$$eval('#via-list .vc-p', l => l.map(p => { const s = getComputedStyle(p.querySelector('b')); return s.color; }));
-  verifier(new Set(sombre).size === 2 && !sombre.includes('rgb(19, 32, 46)'), `sombre : nombres lisibles (${[...new Set(sombre)].join(', ')})`);
+  const sombre = await S.$$eval('#via-list .ter-esc output', l => l.map(o => getComputedStyle(o).color));
+  verifier(sombre.length === 6 && !sombre.includes('rgb(19, 32, 46)'), `sombre : nombres lisibles (${[...new Set(sombre)].join(', ')})`);
   await S.locator('#via-list').screenshot({ path: join(CAPT, 'v031-11-tel-360-terrains-sombre.png') });
 
   console.log('iPad (WebKit, paysage)');

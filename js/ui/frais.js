@@ -3,9 +3,9 @@
 // Ce n'est pas une donnée du carnet EASA : cocher une case n'écrit que vol.frais (sans changer « Modifié le », sans alerte R150,
 // sans ligne « Anomalies traitées »).
 import { $, esc, toast, ouvrirOutil, proposerFichier, enchainerDates } from './commun.js';
-import { etat, reglage, enregistrerReglage, enregistrerVolsFrais, enConsultation } from '../etat.js';
+import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVolsFrais, enConsultation } from '../etat.js';
 import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, detachementDe, detachementsActifs, nuitsDe, cleBareme, cleDetachement,
-  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol } from '../frais.js';
+  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut } from '../frais.js';
 import { estSimulation as estSimulationFrais } from '../modele.js';
 import { terrain } from '../terrains.js';
 import { nomPays } from '../pays.js';
@@ -42,7 +42,8 @@ export function detachementsActuels() {
   return cacheDet.dets;
 }
 // v0.71 (R180) : le vol a des frais (sa propre case, ou sa date dans un détachement) : cercle noir de l'accueil
-export const aDesFrais = v => !estSimulationFrais(v) && !!typeDuVol(v, detachementsActuels());
+export const typeFraisCarte = v => (estSimulationFrais(v) ? null : typeDuVol(v, detachementsActuels()) || null); // v0.75 (R199)
+export const aDesFrais = v => !!typeFraisCarte(v);
 
 // ---------- Zone de la fiche du vol ----------
 // ctx : { id (vol enregistré) | null, date: () => 'AAAA-MM-JJ', change: () => void } ; vol nouveau : sa case est gardée ici
@@ -186,8 +187,9 @@ function choisirCase(t) {
 let dt = null, dtApres = null;
 export function ouvrirDetachement(det, { du, apres } = {}) {
   if (enConsultation()) return;
-  dt = det ? { ...det, nuits: { ...(det.nuits || {}) }, sansIdo: { ...(det.sansIdo || {}) }, repas: { ...(det.repas || {}) } }
-    : { id: nouvelId(), du, au: ajouterJours(du, 1), pays: 'France', nuits: {}, sansIdo: {}, repas: {}, nouveau: true };
+  // v0.75 (R198) : 2 repas par jour par défaut (détachement neuf, ou d'avant sans repas saisis) ; figé ici pour que changer un jour ne change pas les autres
+  dt = det ? { ...det, nuits: { ...(det.nuits || {}) }, sansIdo: { ...(det.sansIdo || {}) }, repas: { ...(det.repas || {}) }, repasDefaut: repasDefautDet(det) }
+    : { id: nouvelId(), du, au: ajouterJours(du, 1), pays: 'France', nuits: {}, sansIdo: {}, repas: {}, repasDefaut: REPAS_DET_DEFAUT, nouveau: true };
   dtApres = apres || null;
   $('#dt-du').value = dt.du; $('#dt-au').value = dt.au;
   $('#dt-del').hidden = !!dt.nouveau;
@@ -205,7 +207,7 @@ function rendreDetachement() {
   $('#dt-nuits').innerHTML = n.map(x => `<div class="dt-nuit${x.manuel ? ' modifie' : ''}"><span>Nuit du ${dateFr(x.date).slice(0, 5)}${x.code ? ` <small class="dt-code">${esc(x.code)}</small>` : ''}</span><input class="pays-in" data-nuit="${x.date}" autocomplete="off" aria-label="Nuit du ${dateFr(x.date)}">`
     // v0.73 (R191 / R192) : à droite du pays : la case IDO de la nuit et le compteur Repas du jour
     + `<span class="dt-ir"><button type="button" class="cbox" role="checkbox" data-ido="${x.date}" aria-checked="${!dt.sansIdo[x.date]}" aria-label="IDO nuit du ${dateFr(x.date)}">IDO</button>`
-    + `<span class="ctl"><span class="dt-rl">Repas</span><button type="button" data-rep="${x.date}" data-d="-1" aria-label="Repas du ${dateFr(x.date)} moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output>${dt.repas[x.date] || 0}</output>`
+    + `<span class="ctl"><span class="dt-rl">Repas</span><button type="button" data-rep="${x.date}" data-d="-1" aria-label="Repas du ${dateFr(x.date)} moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output>${repasJourDet(dt, x.date)}</output>`
     + `<button type="button" data-rep="${x.date}" data-d="1" aria-label="Repas du ${dateFr(x.date)} plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></span></div>`).join('')
     || '<p class="hint">Aucune nuit (un seul jour).</p>';
   for (const el of document.querySelectorAll('#dt-nuits [data-nuit]')) { const p = n.find(x => x.date === el.dataset.nuit).pays; poserPays(el, el.dataset.nuit.slice(0, 4), p); el.dataset.avantNuit = p || ''; } // barème de l'année de la nuit
@@ -232,9 +234,10 @@ async function enregistrerDetachement() {
   const err = erreurDetachement();
   if (err) { $('#dt-err').textContent = err; return; }
   const nuits = Object.fromEntries(Object.entries(dt.nuits).filter(([d, p]) => d >= dt.du && d < dt.au && p)); // v0.70 : un choix à la main est toujours gardé
-  const dans = o => Object.fromEntries(Object.entries(o || {}).filter(([d, v]) => d >= dt.du && d < dt.au && v)); // v0.73 : IDO / repas des nuits du détachement
+  const dans = (o, garde0) => Object.fromEntries(Object.entries(o || {}).filter(([d, v]) => d >= dt.du && d < dt.au && (v || (garde0 && v === 0)))); // v0.73 : IDO / repas des nuits du détachement
   const { nouveau, ...val } = dt;
-  if (await enregistrerReglage(cleDetachement(dt.id), { ...val, nuits, sansIdo: dans(dt.sansIdo), repas: dans(dt.repas), le: new Date().toISOString() }) === false) return;
+  // v0.75 (R198) : un repas saisi (même 0) est gardé ; les jours jamais touchés comptent repasDefaut (2)
+  if (await enregistrerReglage(cleDetachement(dt.id), { ...val, nuits, sansIdo: dans(dt.sansIdo), repas: dans(dt.repas, true), le: new Date().toISOString() }) === false) return;
   $('#dt-modal').hidden = true;
   const f = dtApres; dt = null; dtApres = null;
   if (f) await f();
@@ -491,7 +494,15 @@ function exporterPdf(annee) {
 }
 
 // ---------- Démarrage ----------
+// v0.75 (R198) : une seule fois : combien de jours de détachement (jamais touchés) passent à 2 repas
+async function annoncerRepasDetachement() {
+  if (reglage('annonceRepasDet')) return;
+  const n = joursRepasParDefaut(donneesFrais().detachements);
+  await ecrireReglageDiscret('annonceRepasDet', { n, le: new Date().toISOString() }); // réglage du téléphone : ne déclenche aucune synchro
+  if (n) toast(`Détachements : ${n} jour${n > 1 ? 's passent' : ' passe'} à 2 repas (compteur Repas modifiable)`, 5000);
+}
 export function initFrais() {
+  setTimeout(() => { annoncerRepasDetachement().catch(() => {}); }, 2500);
   $('#pl-frais').addEventListener('click', ecranFrais);
   $('#fe-zone').addEventListener('click', e => { const b = e.target.closest('[data-fe]'); if (b) choisirCase(b.dataset.fe); });
   // v0.70 (R178) : pays du J.1 changé à la main : gardé (paysManuel), sur tous les vols du jour
@@ -520,7 +531,7 @@ export function initFrais() {
     if (!dt) return;
     const i = e.target.closest('[data-ido]'), r = e.target.closest('[data-rep]');
     if (i) { if (dt.sansIdo[i.dataset.ido]) delete dt.sansIdo[i.dataset.ido]; else dt.sansIdo[i.dataset.ido] = true; rendreDetachement(); }
-    else if (r) { const n = Math.max(0, (dt.repas[r.dataset.rep] || 0) + Number(r.dataset.d)); if (n) dt.repas[r.dataset.rep] = n; else delete dt.repas[r.dataset.rep]; rendreDetachement(); }
+    else if (r) { dt.repas[r.dataset.rep] = Math.max(0, repasJourDet(dt, r.dataset.rep) + Number(r.dataset.d)); rendreDetachement(); } // v0.75 : 0 gardé
   });
   $('#dt-nuits').addEventListener('change', e => {
     const s = e.target.closest('[data-nuit]'); if (!s || !dt) return;

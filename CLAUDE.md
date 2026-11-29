@@ -282,6 +282,12 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   `#fe-rep-m|p`), fenêtre `[data-ido]` / `[data-rep]`, `#dt-ret`, barème `#fb-ido` / `#fb-repas`. Anciens tests de montants : IDO à 0 €.
 - v0.74 : R193 `[data-ter]` = code seul. R194 `#f-fn-h` supprimé (`FONCTIONS[].aide` n'est plus affiché). R195/R196 `.mstep.ms-jour|ms-nuit|ms-ifr`,
   `#ms-regles` (classe `ifr` posée par `choisirIFR`), variables `--ms-ink` / `--ms-s` / `--ms-bord`.
+- v0.75 : R197 `basculerIFR` (appui seulement ; VFR -> `#c-ifr` 0). R198 `repasJourDet` / `repasDefautDet` (frais.js) : `repasDefaut`
+  enregistré avec le détachement ; ancien sans repas saisi -> 2 ; un 0 saisi est gardé ; message unique `annonceRepasDet` (réglage local).
+  R199 `.fl-ft` + `.flight.avec-ft` (carnet.js, `typeFraisCarte`). R200-R202 : `F.s.attJour/attNuit` = TOTAUX, `F.s.approches` = arrivée ;
+  `arrivee()`, `afficherCompteurs()`, `changerEscale()` ; lignes `#via-list .ter-esc` (`data-ei`/`data-ek`/`data-ev`), `#ter-arr`, totaux
+  `#t-attJour|attNuit|approches` (`.ms-tot`) ; `F.apprEcart` garde un total d'approches plus petit que les terrains ; `[data-ter]` supprimé ;
+  compteurs de `#via-modal` cachés. Format des vols inchangé.
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.

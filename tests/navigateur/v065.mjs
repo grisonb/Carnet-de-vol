@@ -47,13 +47,15 @@ async function essai(nom, options, lf) {
     return { v: e.etat.vols.find(v => v.id === id), an: a.anomaliesDe(id).map(x => x.cle), c: (e.reglage('anomaliesCorrigees') || []).filter(x => x.volId === id).flatMap(x => x.l.map(y => y.cle)) }; }, id);
   const ouvrir = async id => { await p.click(`.flight[data-id="${id}"] .fl-route`); await p.waitForSelector('#v-saisie:not([hidden])'); await p.click('#f-edit'); };
   const terrainSansCode = async (n, att, appr = 0) => {
-    await p.click(`#via-list .viachip >> nth=${n}`); await p.waitForSelector('#via-modal:not([hidden])'); await p.waitForTimeout(120);
+    await p.click(`#via-list .ter-t >> nth=${n}`); await p.waitForSelector('#via-modal:not([hidden])'); await p.waitForTimeout(120);
     const r = { champ: await p.inputValue('#vm-icao'), msg: await p.textContent('#vm-name'), rouge: await p.evaluate(() => document.getElementById('vm-name').classList.contains('bad')),
       zone: await p.locator('#vm-ok').boundingBox() };
-    for (let k = 0; k < att; k++) await p.click('[data-vm="attJour"][data-d="1"]');
-    for (let k = 0; k < appr; k++) await p.click('[data-vm="approches"][data-d="1"]');
     await p.click('#vm-ok'); await p.waitForTimeout(150);
-    return { ...r, ferme: await p.isHidden('#via-modal') };
+    const ferme = await p.isHidden('#via-modal');
+    // v0.75 (R200) : compteurs réglés dans la ligne du terrain
+    for (let k = 0; k < att; k++) await p.click(`#via-list [data-ei="${n}"][data-ek="attJour"][data-d="1"]`);
+    for (let k = 0; k < appr; k++) await p.click(`#via-list [data-ei="${n}"][data-ek="approches"][data-d="1"]`);
+    return { ...r, ferme };
   };
   const enregistrer = async () => { await p.click('#f-ok'); await p.waitForTimeout(300); if (await p.isVisible('#tv-modal')) throw new Error('alerte R150 inattendue'); await p.waitForSelector('#v-carnet:not([hidden])'); };
 

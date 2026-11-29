@@ -112,7 +112,7 @@ const lignes = p => p.$$eval('#fa-l .lv', l => l.map(x => x.innerText.replace(/\
 const total = p => p.textContent('#fa-tot').then(t => t.replace(/\s/g, ' ').replace(/ /g, ' '));
 async function bareme(p, journee, pays) {
   if (await p.isHidden('#fb-plie')) await p.click('#fb-plier'); // v0.70 (R171) : liste des pays repliée
-  await p.fill('#fb-j', journee); await p.fill('#fb-ido', '0,00'); // v0.73 : IDO à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
+  await p.fill('#fb-j', journee); await p.fill('#fb-ido', '0,00'); await p.fill('#fb-repas', '0,00'); // v0.75 : repas à 0 € aussi (2 repas par jour de détachement par défaut) // v0.73 : IDO à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
   const rows = await p.$$('#fb-pays .fb-row');
   for (let i = 0; i < pays.length; i++) {
     if (i >= rows.length) await p.click('#fb-add');

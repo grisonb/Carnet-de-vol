@@ -1,5 +1,30 @@
 # Journal des versions
 
+## v0.75 — 29/11/2026
+
+Remarques R197 à R202. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF, CSV, atterrissages et approches vol par vol, anomalies identiques). Le format des vols et des sauvegardes ne change pas.
+
+**R197 : retour en VFR = temps IFR à 0h00.** Passer en IFR remplit toujours le temps IFR ; rebasculer en VFR le remet à 0h00, seulement
+au moment de l'appui (ouvrir un vol ne change rien ; un temps IFR tapé ensuite sur un vol VFR reste).
+
+**R198 : détachement, 2 repas par jour par défaut** (chaque jour qui a son compteur Repas), toujours modifiables ; un repas mis à 0 reste 0.
+Détachements d'avant jamais touchés : 2 repas par jour aussi ; ceux aux repas modifiés à la main : inchangés. Au premier lancement, un
+message dit combien de jours passent à 2 repas.
+
+**R199 : type de frais sur les cartes de l'accueil** : « Jour. », « J.1 », « J.2 » ou « Dét. » à gauche du rond cerclé ; avec un « ! »,
+à gauche du « ! » ; les dernières lignes de la carte s'arrêtent avant (aucun chevauchement à 360 et 393 px).
+
+**R200 + R201 + R202 : compteurs par terrain dans la fiche** (maquette) : blocs en premier ; une ligne par terrain intermédiaire (drapeau,
+code, « Intermédiaire ») puis la ligne « Arrivée », chacune avec Att. Jour, Att. Nuit, Appr. (− / +, jamais sous 0) ; elles remplacent
+les pastilles « 1 att · 0 appr » (la fenêtre du terrain ne sert plus qu'au code et à le retirer). « TOTAUX DU VOL » : Total Att. Jour,
+Total Att. Nuit, Total Appr. = somme des lignes, calculés tout de suite (bord en pointillé, sans boutons) ; ce sont eux qui vont au
+carnet EASA. Puis Règles, Temps IFR, Temps Nuit. Plus de code OACI sous les compteurs. Vols existants : arrivée = total − terrains
+intermédiaires (un ancien « att » seul compte en Att. Jour) ; si ce serait négatif, arrivée à 0 et total gardé tel quel.
+
+**Tests** : `tests/navigateur/v075.mjs`, `tests/unitaires/v075.test.js` ; anciens tests adaptés (lignes au lieu des pastilles, 2 repas par
+défaut, prix du repas à 0 dans les vieux barèmes de test) ; test complet ; contrôle local avec le vrai fichier.
+
 ## v0.74 — 29/11/2026
 
 Remarques R193 à R196. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

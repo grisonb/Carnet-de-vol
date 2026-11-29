@@ -82,7 +82,7 @@ const T = tel.p;
 const attendre = (p, ms) => p.waitForTimeout(ms);
 const etatFormulaire = p => p.evaluate(() => ({ ifr: document.getElementById('f-ifr').getAttribute('aria-checked'), cIfr: document.getElementById('c-ifr').value,
   cNuit: document.getElementById('c-nuit').value, appr: document.getElementById('s-approches').textContent, rem: document.getElementById('f-rem').value,
-  escales: document.querySelectorAll('#via-list .viachip').length }));
+  escales: document.querySelectorAll('#via-list .ter-esc').length })); // v0.75 : une ligne par terrain intermédiaire
 const propre = (f, nuit = '0h00') => f.ifr === 'false' && f.cIfr === '0h00' && f.cNuit === nuit && f.appr === '0' && f.rem === '' && f.escales === 0;
 const volEnregistre = (p, cond) => p.evaluate(async c => { const e = await import('./js/etat.js'); return e.etat.vols.find(new Function('v', `return ${c}`)) || null; }, cond);
 const ouvrirNpf = async id => { await T.waitForSelector('#npf-bandeau:not([hidden])', { timeout: 10000 }); await T.click('#npf-bandeau'); await T.waitForSelector('#npf-l');
@@ -127,20 +127,20 @@ try {
   const escale = async (code, appr) => {
     await T.click('#via-add'); await T.waitForSelector('#via-modal:not([hidden])'); await attendre(T, 150);
     await T.fill('#vm-icao', code); await T.dispatchEvent('#vm-icao', 'input');
-    for (let i = 0; i < appr; i++) await T.click('[data-vm="approches"][data-d="1"]');
     await T.click('#vm-ok');
+    // v0.75 (R200) : approches réglées dans la ligne du terrain (plus dans la fenêtre)
+    for (let i = 0; i < appr; i++) await T.click('#via-list .ter-esc:last-child [data-ek="approches"][data-d="1"]');
   };
   await T.click('#via-add'); await T.waitForSelector('#via-modal:not([hidden])'); await attendre(T, 150);
-  const compteurs = await T.$$eval('#via-modal .mstep .mlbl', l => l.map(x => x.textContent));
-  verifier(JSON.stringify(compteurs) === '["Att. Jour","Att. Nuit","Appr"]', `fenêtre du terrain intermédiaire : ${compteurs.join(' / ')} (même style)`);
+  verifier(await T.isHidden('#via-modal .vm-compteurs'), 'v0.75 : fenêtre du terrain intermédiaire sans compteurs (réglés dans sa ligne)');
   await T.fill('#vm-icao', 'LFTH'); await T.dispatchEvent('#vm-icao', 'input');
-  await T.click('[data-vm="approches"][data-d="1"]'); await T.click('[data-vm="approches"][data-d="1"]');
   await T.screenshot({ path: join(CAPT, 'v027-02-tel-terrain-intermediaire.png') });
   await T.click('#vm-ok');
+  await T.click('#via-list [data-ei="0"][data-ek="approches"][data-d="1"]'); await T.click('#via-list [data-ei="0"][data-ek="approches"][data-d="1"]');
   await escale('LFMD', 1);
   await T.click('[data-s="approches"][data-d="1"]');
-  const chips = await T.$$eval('#via-list .viachip', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  verifier(chips[0].endsWith('2 appr') && chips[1].endsWith('1 appr'), `terrains intermédiaires : ${chips.join(' | ')}`);
+  const chips = await T.$$eval('#via-list .ter-esc', l => l.map(x => `${x.querySelector('.ter-t b').textContent} ${x.querySelector('[data-ev$="-approches"]').textContent} appr`));
+  verifier(chips[0] === 'LFTH 2 appr' && chips[1] === 'LFMD 1 appr', `terrains intermédiaires : ${chips.join(' | ')}`);
   verifier(await T.textContent('#s-approches') === '1', 'compteur « Appr » principal = arrivée seulement (1)');
   verifier((await T.textContent('#rec-x')).includes('4 (arrivée 1 + terrains intermédiaires 3)'), 'récapitulatif : total 4');
   await T.screenshot({ path: join(CAPT, 'v027-03-tel-saisie-escales.png'), fullPage: true });
@@ -154,7 +154,7 @@ try {
   }, v3.id);
   verifier(pdfCsv.pdf === 4 && pdfCsv.csv === '4', `PDF ${pdfCsv.pdf}, CSV ${pdfCsv.csv} : le total`);
   await T.click(`#list .flight[data-id="${v3.id}"]`); await T.waitForSelector('#v-saisie:not([hidden])'); await modifierVol(T); await attendre(T, 200);
-  verifier(await T.textContent('#s-approches') === '1' && (await T.textContent('#via-list')).includes('2 appr'), 'vol rouvert : arrivée 1, terrains intermédiaires gardés');
+  verifier(await T.textContent('#s-approches') === '1' && await T.textContent('#via-list [data-ev="0-approches"]') === '2', 'vol rouvert : arrivée 1, terrains intermédiaires gardés');
   await fermerFiche(T);
 
   console.log('R63 : ancien vol et ancienne sauvegarde (sans le champ)');
@@ -169,9 +169,8 @@ try {
   }, ancien);
   verifier(restaure.ok && restaure.approches === 3 && restaure.r63 === 4, 'sauvegarde restaurée : ancien vol 3 (inchangé), nouveau vol 4 (gardé)');
   await T.click(`#list .flight[data-id="ancien-r63"]`); await T.waitForSelector('#v-saisie:not([hidden])'); await modifierVol(T); await attendre(T, 200);
-  // v0.31 (R74) : le 0 du terrain intermédiaire s'affiche en gris (« 0 appr »)
-  verifier(await T.textContent('#s-approches') === '3' && (await T.$$eval('#via-list .vc-p', l => l.filter(p => p.classList.contains('zero') && p.textContent === '0 appr').length)) === 1,
-    'ancien vol ouvert : ses 3 approches sur l\'arrivée, terrain intermédiaire à 0 (en gris)');
+  verifier(await T.textContent('#s-approches') === '3' && await T.textContent('#via-list [data-ev="0-approches"]') === '0' && await T.textContent('#t-approches') === '3',
+    'ancien vol ouvert : ses 3 approches sur l\'arrivée, terrain intermédiaire à 0, total 3');
   await fermerFiche(T);
 
   console.log('R63 : synchro vers le PC (et retour)');
@@ -185,9 +184,8 @@ try {
   verifier(surPc && surPc.approches === 4 && JSON.stringify(surPc.escales.map(e => e.approches)) === '[2,1]', 'PC : le vol arrive avec ses approches par terrain intermédiaire');
   await P.click('.tabs button[data-v="carnet"]');
   await P.click(`#list .flight[data-id="${v3.id}"]`); await P.waitForSelector('#v-saisie:not([hidden])'); await modifierVol(P); await attendre(P, 200);
-  await P.click('#via-list .viachip'); await P.waitForSelector('#via-modal:not([hidden])');
-  verifier(await P.textContent('#vm-approches') === '2', 'PC : terrain intermédiaire rouvert avec ses 2 approches');
-  await P.click('[data-vm="approches"][data-d="1"]'); await P.click('#vm-ok');
+  verifier(await P.textContent('#via-list [data-ev="0-approches"]') === '2', 'PC : terrain intermédiaire rouvert avec ses 2 approches');
+  await P.click('#via-list [data-ei="0"][data-ek="approches"][data-d="1"]');
   await P.click('#f-ok'); await P.waitForSelector('#v-carnet:not([hidden])');
   await P.evaluate(async () => (await import('./js/ui/synchro.js')).synchroniser());
   await T.evaluate(async () => (await import('./js/ui/synchro.js')).synchroniser());
@@ -206,7 +204,7 @@ try {
   await I.click('#list .flight'); await I.waitForSelector('#v-saisie:not([hidden])'); await modifierVol(I); await attendre(I, 300);
   verifier(await I.textContent('#s-approches') === '1', 'iPad : arrivée 1');
   await I.screenshot({ path: join(CAPT, 'v027-04-ipad-saisie-escales.png') });
-  await I.click('#via-list .viachip'); await I.waitForSelector('#via-modal:not([hidden])'); await attendre(I, 200);
+  await I.click('#via-list .ter-t'); await I.waitForSelector('#via-modal:not([hidden])'); await attendre(I, 200);
   await I.screenshot({ path: join(CAPT, 'v027-05-ipad-terrain-intermediaire.png') });
 
   verifier(bloquees.length === 0, `aucune adresse extérieure appelée (${bloquees.length})`);

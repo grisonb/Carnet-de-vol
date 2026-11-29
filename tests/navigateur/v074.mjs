@@ -34,8 +34,8 @@ const cases = () => p.evaluate(() => {
   const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const r = {};
-  for (const m of document.querySelectorAll('#v-saisie .c-vol .mstep')) {
-    const nom = m.querySelector('.mlbl').textContent.trim(), fond = getComputedStyle(m).backgroundColor;
+  for (const m of document.querySelectorAll('#v-saisie .c-vol .mstep:not(.ms-tot)')) { // v0.75 : sans les cases des totaux
+    const nom = m.querySelector('.mlbl').textContent.trim().replace(/^Total /, ''), fond = getComputedStyle(m).backgroundColor;
     const val = m.querySelector('output, input.tin, .swwrap span.on'), btn = m.querySelector('.ctl button');
     r[nom] = { fond, lbl: contraste(getComputedStyle(m.querySelector('.mlbl')).color, fond), val: val ? contraste(getComputedStyle(val).color, val.matches('input') ? getComputedStyle(val).backgroundColor : fond) : 99,
       btn: btn ? contraste(getComputedStyle(btn).backgroundColor === 'rgba(0, 0, 0, 0)' ? fond : getComputedStyle(btn).backgroundColor, fond) >= 1 && getComputedStyle(btn.querySelector('svg')).fill !== 'none' : true,
@@ -58,15 +58,15 @@ try {
   const neutre = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mstep'; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
 
   await p.click('.flight[data-id="v1"] .fl-route'); await p.waitForSelector('#v-saisie:not([hidden])');
-  console.log('R193 : code seul sous les compteurs');
-  const ter = await p.$$eval('#v-saisie [data-ter]', l => l.map(t => t.textContent));
-  verifier(JSON.stringify(ter) === '["LFXA","LFXA","LFXA"]', `« LFXA » sous Appr, Att. Jour et Att. Nuit, sans « à » (${ter.join(' / ')})`);
+  console.log('R193 : code seul (v0.75 : dans le titre de la ligne « Arrivée »)');
+  const ter = await p.textContent('#ter-arr-c');
+  verifier(ter === 'LFXA', `« LFXA » sans « à » (${ter})`);
 
   console.log('R195 / R196 : couleurs des cases');
   for (const mode of ['lecture', 'modification']) {
     if (mode === 'modification') await p.click('#f-edit');
     const c = await cases();
-    verifier(c['Att. Jour'].fond === BLEU && c['Att. Nuit'].fond === GRIS && c['Temps nuit'].fond === GRIS && c['Appr'].fond === TURQ && c['Temps IFR'].fond === TURQ && c['Règles'].fond === neutre,
+    verifier(c['Att. Jour'].fond === BLEU && c['Att. Nuit'].fond === GRIS && c['Temps Nuit'].fond === GRIS && c['Appr.'].fond === TURQ && c['Temps IFR'].fond === TURQ && c['Règles'].fond === neutre,
       `${mode} : Att. Jour bleu, Att. Nuit et Temps nuit gris, Appr et Temps IFR turquoise, Règles neutre en VFR`);
     const mal = Object.entries(c).filter(([, x]) => x.lbl < 4.5 || x.val < 4.5 || !x.btn).map(([n, x]) => `${n} ${x.lbl.toFixed(1)}/${x.val.toFixed(1)}`);
     verifier(!mal.length, `${mode} : libellés, chiffres et boutons lisibles (contraste ≥ 4,5:1)${mal.length ? ' — ' + mal.join(', ') : ''}`);

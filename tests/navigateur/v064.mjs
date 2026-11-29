@@ -74,12 +74,13 @@ try {
 
   console.log('R158 : altisurface sans code OACI');
   await ouvrir('alti');
-  await p.click('#via-list .viachip.sans-code'); await p.waitForSelector('#via-modal:not([hidden])');
+  await p.click('#via-list .ter-t.sans-code'); await p.waitForSelector('#via-modal:not([hidden])');
   verifier((await p.textContent('#vm-name')).includes('ALTISURFACE ESSAI'), `fenêtre du terrain : « ${await p.textContent('#vm-name')} »`);
-  await p.click('[data-vm="attJour"][data-d="1"]'); await p.click('[data-vm="approches"][data-d="1"]'); await p.click('#vm-ok');
+  await p.click('#vm-ok');
   verifier(await p.isHidden('#via-modal'), '« Valider » accepté sans code');
-  const bulle = await p.textContent('#via-list .viachip');
-  verifier(/1 att/.test(bulle) && /1 appr/.test(bulle) && bulle.includes('ALTISURFACE ESSAI'), `bulle : « ${bulle.replace(/\s+/g, ' ').trim()} »`);
+  await p.click('#via-list [data-ei="0"][data-ek="attJour"][data-d="1"]'); await p.click('#via-list [data-ei="0"][data-ek="approches"][data-d="1"]'); // v0.75 : dans la ligne
+  const bulle = `${await p.textContent('#via-list .ter-t')} ${await p.textContent('#via-list [data-ev="0-attJour"]')} att ${await p.textContent('#via-list [data-ev="0-approches"]')} appr`;
+  verifier(/1 att/.test(bulle) && /1 appr/.test(bulle) && bulle.includes('ALTISURFACE ESSAI'), `ligne : « ${bulle.replace(/\s+/g, ' ').trim()} »`);
   await enregistrer();
   let v = await vol('alti');
   verifier(v.escales[0].attJour === 1 && v.escales[0].approches === 1 && v.escales[0].nom === 'ALTISURFACE ESSAI' && !v.escales[0].code && v.approches === 1,
@@ -92,7 +93,7 @@ try {
   verifier(v.tempsNuit === 12 && v.attJour + v.attNuit === 2, 'atterrissages changés (2, le nouveau rangé de nuit par la règle R134) : nuit 0h12 gardée');
   await ouvrir('nuit'); await p.fill('#f-rem', 'REMARQUE ESSAI'); await enregistrer();
   verifier((await vol('nuit')).tempsNuit === 12, 'remarque changée : nuit 0h12 gardée');
-  await ouvrir('nesc'); await p.click('#via-list .viachip'); await p.click('[data-vm="attJour"][data-d="1"]'); await p.click('#vm-ok');
+  await ouvrir('nesc'); await p.click('#via-list .ter-t'); await p.click('#vm-ok'); await p.click('#via-list [data-ei="0"][data-ek="attJour"][data-d="1"]');
   verifier(await p.inputValue('#c-nuit') === '0h12' && await p.textContent('#f-bloc') === '1h16', 'terrain intermédiaire validé (cas du 0h12 -> 0h14) : nuit 0h12 et temps de vol FlyLog 1h16 gardés à l\'écran');
   await enregistrer();
   v = await vol('nesc');

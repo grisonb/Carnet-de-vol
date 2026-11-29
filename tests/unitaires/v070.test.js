@@ -16,7 +16,7 @@ let n = 0;
 const vol = (date, dep, arr, frais, h = '08:00') => ({ ...volVide(), id: `v${++n}`, date, hDep: h, hArr: h.replace(/^(\d\d)/, (_, x) => String(+x + 1).padStart(2, '0')), dep, arr,
   avionId: 'a1', tempsTotal: 60, tempsCdB: 60, modifieLe: '2025-10-01T08:00:00Z', ...(frais ? { frais: { le: '2025-11-20T10:00:00Z', ...frais } } : {}) });
 // v0.73 : ces tests vérifient le montant des frais SANS retenue IDO (IDO à 0 € ; les retenues sont testées dans v073)
-const L = (vols, detachements = []) => lignesFrais({ vols, detachements, baremes: new Map([['2025', { ido: 0 }]]), paysDe });
+const L = (vols, detachements = []) => lignesFrais({ vols, detachements, baremes: new Map([['2025', { ido: 0, repas: 0 }]]), paysDe });
 
 test('R172 : quatre cases, dans l\'ordre VOL JOURNÉE, DÉTACHEMENT, J.1, J.2', () => {
   assert.deepEqual(Object.values(LIBELLES), ['Vol journée', 'J.1', 'J.2', 'Détachement']);

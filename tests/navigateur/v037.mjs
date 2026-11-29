@@ -73,8 +73,9 @@ try {
   verifier(chips.includes('2 att') && chips.includes('1 att nuit') && chips.includes('3 appr') && !chips.some(x => /att\.|appr\./.test(x)), `carte du Carnet : ${chips.join(' | ')}`);
   await T.locator('.flight[data-id="v-att"]').screenshot({ path: join(CAPT, 'v037-01-tel-390-carte.png') });
   await ouvrir(T, 'v-att');
-  const via = await T.$$eval('#via-list .vc-p', l => l.map(x => x.textContent));
-  verifier(via.join(' | ') === '1 att | 1 appr', `terrain intermédiaire de la saisie : ${via.join(' | ')}`);
+  // v0.75 (R200) : plus de pastilles : la ligne du terrain intermédiaire porte ses compteurs (libellé « Appr. »)
+  const via = await T.$$eval('#via-list .ter-esc .mstep', l => l.map(x => `${x.querySelector('.mlbl').textContent} ${x.querySelector('output').textContent}`));
+  verifier(via.join(' | ') === 'Att. Jour 1 | Att. Nuit 0 | Appr. 1', `terrain intermédiaire de la saisie : ${via.join(' | ')}`);
 
   console.log('R90 : avion sur une seule ligne');
   let a = await ligneAvion(T);
@@ -142,7 +143,7 @@ try {
   await ouvrir(I, 'v-long');
   a = await ligneAvion(I);
   verifier(a.uneLigne && a.entier && !a.coupe && a.dedans, `iPad : « ${a.texte} » sur une ligne (${a.polices.join(' / ')} px)`);
-  verifier((await I.$$eval('#via-list .vc-p', l => l.length)) === 0 && (await I.$$eval('.flight[data-id="v-att"] .chip', l => l.map(x => x.textContent))).includes('3 appr'), 'iPad : « 3 appr » sans point');
+  verifier((await I.$$eval('#via-list .ter-esc', l => l.length)) === 0 && (await I.$$eval('.flight[data-id="v-att"] .chip', l => l.map(x => x.textContent))).includes('3 appr'), 'iPad : « 3 appr » sans point');
   await fermer(I);
 
   verifier(!bloquees.length, 'aucun appel hors de cet ordinateur' + (bloquees.length ? ' : ' + [...new Set(bloquees)].slice(0, 5).join(' ') : ''));

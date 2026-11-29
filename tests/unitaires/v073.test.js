@@ -55,9 +55,9 @@ test('détachement 3 nuits Euro-Europe 2025, une IDO décochée, 1 repas : (1 + 
   // barème : IDO changée à 55,00 -> 609 − 110 − 20 = 479
   x = L({ detachements: [d], baremes: new Map([['2025', { ido: 5500 }]]) })[0];
   assert.equal(e(x.montant), '479,00 €');
-  // ancien détachement (sans IDO ni repas enregistrés) : 3 IDO cochées
+  // ancien détachement (sans IDO ni repas enregistrés) : 3 IDO cochées ; v0.75 (R198) : 2 repas par jour (jamais touchés) : 609 − 150 − 120
   x = L({ detachements: [{ ...d, sansIdo: undefined, repas: undefined }] })[0];
-  assert.equal(x.nIdo, 3); assert.equal(e(x.montant), '459,00 €');
+  assert.equal(x.nIdo, 3); assert.equal(x.nRepas, 6); assert.equal(e(x.montant), '339,00 €');
 });
 
 test('synchro et sauvegarde : IDO et repas de la journée partagés (réglage « fraisjour- »)', () => {

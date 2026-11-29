@@ -91,7 +91,7 @@ try {
   verifier(s[0] === 0 && s[1] === 4, 'arrivée : tout le code sélectionné aussi');
   await p.tap('#via-add'); await p.waitForSelector('#via-modal:not([hidden])'); await attendre(200);
   await p.keyboard.type('LFMD'); await p.click('#vm-ok');
-  await p.tap('#via-list .viachip'); await p.waitForSelector('#via-modal:not([hidden])'); await attendre(150);
+  await p.tap('#via-list .ter-t'); await p.waitForSelector('#via-modal:not([hidden])'); await attendre(150);
   s = await selection('#vm-icao');
   verifier(s[0] === 0 && s[1] === 4 && s[2] === 'LFMD', 'terrain intermédiaire : tout le code sélectionné au toucher');
   await p.keyboard.type('LFKB'); await p.click('#vm-ok');

@@ -99,15 +99,15 @@ try {
   console.log('Brouillon P : avion par nom, escales, Att. Jour / Nuit, pélicandrome sans code, copilote inconnu');
   await ouvrir('npf-p'); await p.waitForSelector('#v-saisie:not([hidden])');
   const b = await p.evaluate(() => ({ ac: document.getElementById('ac-reg').textContent + ' ' + document.getElementById('ac-sub').textContent,
-    via: [...document.querySelectorAll('#via-list .viachip')].map(x => x.innerText.replace(/\s+/g, ' ').trim()),
-    sansCode: document.querySelectorAll('#via-list .viachip.sans-code').length,
-    j: document.getElementById('s-attJour').textContent, n: document.getElementById('s-attNuit').textContent, copi: document.getElementById('f-copi').value,
+    via: [...document.querySelectorAll('#via-list .ter-esc')].map(x => { const n = k => Number(x.querySelector(`[data-ev$="-${k}"]`).textContent); return `${x.querySelector('.ter-t b').textContent} ${n('attJour') + n('attNuit')} att${n('attNuit') ? ` ${n('attNuit')} nuit` : ''}`; }), // v0.75 : une ligne par terrain intermédiaire
+    sansCode: document.querySelectorAll('#via-list .ter-t.sans-code').length,
+    j: document.getElementById('t-attJour').textContent, n: document.getElementById('t-attNuit').textContent, copi: document.getElementById('f-copi').value,
     add: !document.getElementById('npf-copi-add').hidden && document.getElementById('npf-copi-add').textContent, txt: document.getElementById('npf-txt').textContent,
     nuit: document.getElementById('c-nuit').value }));
   verifier(b.ac.includes('M73') && b.ac.includes(m73.immat), 'avion trouvé par son nom « M73 » : ' + b.ac);
   verifier(b.via.length === 4 && /LFHO.*2 att\b/.test(b.via[0]) && /LFLU.*1 att\b/.test(b.via[1]) && /LFHO.*1 att 1 nuit/.test(b.via[2]), // v0.37 (R89) : « att » sans point
     'escales dans l\'ordre LFHO ×2 → LFLU → LFHO (dont 1 atterrissage de nuit) : ' + b.via.slice(0, 3).join(' | '));
-  verifier(b.sansCode === 1 && b.via[3].includes('Code ?') && b.via[3].includes('PELICANDROME-SANS-CODE') && b.txt.includes('sans code OACI'),
+  verifier(b.sansCode === 1 && b.via[3].includes('PELICANDROME-SANS-CODE') && b.txt.includes('sans code OACI'),
     'pélicandrome sans code OACI : son nom s\'affiche, à compléter (pas de blocage) : ' + b.via[3]);
   verifier(b.j === '3' && b.n === '3', `totaux = sommes : Att. Jour ${b.j} (2 + 1), Att. Nuit ${b.n} (LFHO 20h30 + pélicandrome 20h50 + arrivée 21h30)`);
   verifier(b.nuit !== '0h00', `temps de nuit calculé le long du trajet, pélicandrome compris : ${b.nuit}`);
@@ -119,10 +119,10 @@ try {
   await p.evaluate(() => { document.getElementById('f-copi-z').scrollIntoView({ block: 'center' }); });
   await p.screenshot({ path: join(CAPT, 'v016-03b-brouillon-copi.png') });
   // Compléter le code du pélicandrome dans le brouillon
-  await p.click('#via-list .viachip.sans-code'); await p.waitForSelector('#via-modal:not([hidden])');
+  await p.click('#via-list .ter-t.sans-code'); await p.waitForSelector('#via-modal:not([hidden])');
   await p.fill('#vm-icao', 'LFMV'); await p.click('#vm-ok');
-  const via4 = await p.$$eval('#via-list .viachip', l => l.map(x => x.innerText.replace(/\s+/g, ' ').trim())[3]);
-  verifier(via4.startsWith('LFMV') && via4.includes('1 nuit') && !(await p.$('#via-list .viachip.sans-code')), 'code complété : LFMV, ses atterrissages gardés : ' + via4);
+  const via4 = await p.evaluate(() => [...document.querySelectorAll('#via-list .ter-esc')].map(x => { const n = k => Number(x.querySelector(`[data-ev$="-${k}"]`).textContent); return `${x.querySelector('.ter-t b').textContent} ${n('attJour') + n('attNuit')} att${n('attNuit') ? ` ${n('attNuit')} nuit` : ''}`; })[3]);
+  verifier(via4.startsWith('LFMV') && via4.includes('1 nuit') && !(await p.$('#via-list .ter-t.sans-code')), 'code complété : LFMV, ses atterrissages gardés : ' + via4);
   await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await attendre(500);
   let vols = await tout('vols');
   const vp = vols.find(v => v.npfId === 'npf-p');
@@ -153,7 +153,7 @@ try {
 
   console.log('Vol R au format 1');
   await ouvrir('npf-r'); await p.waitForSelector('#v-saisie:not([hidden])');
-  const r = await p.evaluate(() => ({ via: [...document.querySelectorAll('#via-list .viachip')].map(x => x.innerText.replace(/\s+/g, ' ').trim()),
+  const r = await p.evaluate(() => ({ via: [...document.querySelectorAll('#via-list .ter-esc')].map(x => { const n = k => Number(x.querySelector(`[data-ev$="-${k}"]`).textContent); return `${x.querySelector('.ter-t b').textContent} ${n('attJour') + n('attNuit')} att${n('attNuit') ? ` ${n('attNuit')} nuit` : ''}`; }),
     ac: document.getElementById('ac-reg').textContent + ' ' + document.getElementById('ac-sub').textContent }));
   verifier(r.ac.includes('F-XZZA') && r.via.length === 1 && r.via[0].startsWith('LFKB'), 'format 1 lu comme en v0.15 (immatriculation, escale LFKB)');
   await fermerFiche(p);

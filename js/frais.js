@@ -21,6 +21,20 @@ export const PREFIXE_JOUR = 'fraisjour-';
 export const cleJour = date => PREFIXE_JOUR + date;
 export const estCleFrais = c => typeof c === 'string' && (c.startsWith(PREFIXE_DETACHEMENT) || c.startsWith(PREFIXE_BAREME) || c.startsWith(PREFIXE_JOUR));
 export const IDO_DEFAUT = 5000, REPAS_DEFAUT = 2000; // 50,00 € par nuit, 20,00 € par repas (modifiables dans le barème de l'année)
+// v0.75 (R198) : détachement : 2 repas par jour par défaut (chaque jour qui a son compteur Repas : les jours des nuits).
+// « repasDefaut » enregistré avec le détachement (2) ; détachement d'avant la v0.75 : 2 si aucun repas n'a été saisi (jamais touché),
+// sinon 0 comme avant (repas modifiés à la main : rien ne change). Un repas saisi (même 0) est toujours gardé tel quel.
+export const REPAS_DET_DEFAUT = 2;
+export const repasDefautDet = d => (d && d.repasDefaut !== undefined && d.repasDefaut !== null ? d.repasDefaut
+  : Object.keys((d && d.repas) || {}).length ? 0 : REPAS_DET_DEFAUT);
+export function repasJourDet(d, j) {
+  const v = ((d && d.repas) || {})[j];
+  if (v !== undefined && v !== null) return Math.max(0, Math.round(Number(v) || 0));
+  return d && j >= d.du && j < d.au ? repasDefautDet(d) : 0;
+}
+// jours qui passent à 2 repas avec la v0.75 (détachements d'avant, jamais touchés) : pour le message affiché une fois
+export const joursRepasParDefaut = dets => (dets || []).filter(d => d && !d.supprime && (d.repasDefaut === undefined || d.repasDefaut === null)
+  && !Object.keys(d.repas || {}).length && d.du && d.au && d.du < d.au).reduce((t, d) => t + jours(d.du, d.au).length - 1, 0);
 export const LIBELLES = { journee: 'Vol journée', j1: 'J.1', j2: 'J.2', detachement: 'Détachement' };
 
 // ---------- Montants ----------
@@ -291,10 +305,10 @@ export function lignesFrais({ vols, detachements = [], baremes = new Map(), pays
   for (const x of lignes) {
     let nIdo = 0, nRepas = 0;
     if (x.type === 'detachement') {
-      const d = parDet.get(x.detachementId) || {}, sans = d.sansIdo || {}, rp = d.repas || {};
+      const d = parDet.get(x.detachementId) || {}, sans = d.sansIdo || {};
       for (const n of x.nuits) n.ido = !sans[n.date];
       nIdo = x.nuits.filter(n => n.ido).length;
-      nRepas = jours(x.du, x.au).reduce((t, j) => t + Math.max(0, Math.round(Number(rp[j]) || 0)), 0);
+      nRepas = jours(x.du, x.au).reduce((t, j) => t + repasJourDet(d, j), 0);
     } else if (x.sorte === 'paire') { nIdo = idoDu(x.du) ? 1 : 0; nRepas = repasDu(x.du) + repasDu(x.au); if (x.nuits[0]) x.nuits[0].ido = nIdo === 1; }
     else if (x.type === 'journee') nRepas = repasDu(x.du);
     const b = baremeDe(baremes, x.annee), brut = x.montant || 0;

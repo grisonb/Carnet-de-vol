@@ -1210,3 +1210,35 @@ body.consultation #f-ok{display:none!important}
 :root[data-theme="dark"] #v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .ctl button,:root[data-theme="dark"] #v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .tin{background:var(--surface)}
 /* v0.74 : écrans étroits (≤ 380 px) : les compteurs − n + tiennent dans leur case colorée (avant : 6 px de trop, invisible sans fond) */
 @media (max-width:380px){#v-saisie .c-vol .mstep .ctl{gap:1px}#v-saisie .c-vol .mstep .ctl button{width:31px}#v-saisie .c-vol .mstep output{min-width:20px}}
+/* v0.75 (R199) : type de frais (« Jour. », « J.1 », « J.2 », « Dét. ») à gauche du rond cerclé ; avec un « ! », à gauche du « ! ».
+   Les dernières lignes de la carte s'arrêtent avant (aucun chevauchement). */
+.fl-ft{position:absolute;right:35px;bottom:12px;height:16px;line-height:16px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap;pointer-events:none;letter-spacing:.01em}
+.flight.avec-an .fl-ft{right:65px}
+.flight.avec-ft .chips,.flight.avec-ft .fl-rem,.flight.avec-ft .fl-voir{padding-right:64px}
+.flight.avec-ft.avec-an .chips,.flight.avec-ft.avec-an .fl-rem,.flight.avec-ft.avec-an .fl-voir{padding-right:92px}
+/* v0.75 (R200 / R201 / R202) : une ligne par terrain (maquette) : carte blanche, titre « drapeau CODE Intermédiaire / Arrivée »,
+   trois compteurs ; puis « TOTAUX DU VOL » : cases calculées (bord en pointillé, sans boutons) ; puis Règles, Temps IFR, Temps Nuit */
+.ter-lignes:empty{display:none}
+.ter-ligne{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;margin:8px 0}
+.ter-t{display:flex;align-items:center;gap:0;margin:0 0 6px 2px;padding:2px 0;font:inherit;font-size:17px;font-weight:800;color:var(--ink);background:none;border:0;text-align:left;min-height:28px;max-width:100%}
+.ter-t .flag{margin:0 7px 0 0;flex:none}
+.ter-t b{font-family:var(--f-num);letter-spacing:.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ter-t small{margin-left:7px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;flex:none}
+button.ter-t{cursor:pointer}
+button.ter-t.sans-code b{color:var(--feu)}
+.tot-titre{margin:12px 4px 6px;font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.tot-row{margin-bottom:8px}
+#v-saisie .mstep.ms-tot{border:1.5px dashed #aab3c2;padding:7px 3px}
+#v-saisie .mstep.ms-tot .mlbl{text-align:center;line-height:1.15}
+#v-saisie .mstep.ms-tot .tot-v{font-size:22px;font-weight:800;line-height:34px;min-height:34px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #v-saisie .mstep.ms-tot{border-color:#6b7789}}
+:root[data-theme="dark"] #v-saisie .mstep.ms-tot{border-color:#6b7789}
+/* v0.75 : les trois totaux ont la même hauteur, chiffres alignés en bas (libellé sur une ou deux lignes) */
+#v-saisie .tot-row{align-items:stretch}
+#v-saisie .mstep.ms-tot{grid-template-rows:1fr auto;align-items:start}
+#v-saisie .mstep.ms-tot .tot-v{align-self:end}
+/* v0.75 : rangées des totaux et de Règles / Temps IFR / Temps Nuit : écart de 7 px (colonnes de largeur entière à 360 et 393 px :
+   « 0h00 » centré au pixel près dans Temps IFR, maintenant au milieu) */
+#v-saisie .c-vol > .condrow{gap:7px}
+@media (max-width:380px){#v-saisie .c-vol .ms-regles .swwrap{gap:2px}#v-saisie .c-vol .ms-regles{padding-left:2px;padding-right:2px}}
+@media (max-width:380px){#v-saisie .c-vol > .condrow:not(.tot-row) .mlbl{white-space:nowrap}#v-saisie .c-vol > .condrow:not(.tot-row) .mstep{padding-left:1px;padding-right:1px}}

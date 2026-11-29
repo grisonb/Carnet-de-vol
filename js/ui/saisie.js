@@ -66,9 +66,10 @@ function noms() {
     $(n).classList.toggle('bad', inconnu);
     $(`[data-ajt="${i}"]`).hidden = !inconnu;
   }
-  // v0.73 (R188) : sous Appr, Att. Jour, Att. Nuit : le terrain d'arrivée (« LFML ») ; rien si l'arrivée est vide
+  // v0.75 (R200) : ligne « Arrivée » : drapeau + code OACI du terrain d'arrivée (plus de code sous les compteurs)
   const arr = $('#f-arr').value.trim().toUpperCase();
-  for (const t of document.querySelectorAll('#v-saisie [data-ter]')) { t.textContent = arr; t.hidden = !arr; } // v0.74 (R193) : le code seul
+  $('#ter-arr-fl').innerHTML = arr ? drapeau(terrain(arr)?.pays) : ''; // terrain absent de la table : drapeau neutre (comme les intermédiaires)
+  $('#ter-arr-c').textContent = arr || (F && F.arrPos && F.arrPos.nom) || '—';
 }
 // R48 : bouton « LF » (réglage prefixeLF, mémorisé) : les cases terrain gardent « LF » et on ne tape que les 2 dernières
 // lettres. Pour un terrain hors LF : effacer le « LF » (retour arrière) libère la case, ou désactiver le bouton ; un
@@ -173,7 +174,30 @@ function points() {
 }
 
 // ---------- Recalculs automatiques (toujours modifiables ensuite) ----------
-function sortie(k) { const el = $('#s-' + k); if (el) el.textContent = F.s[k]; }
+// v0.75 (R200 / R201 / R202) : F.s.attJour / F.s.attNuit = TOTAUX du vol (ce qui va au carnet) ; F.s.approches = approches de l'arrivée.
+// Lignes affichées : chaque terrain intermédiaire (ses propres nombres) et l'arrivée = total − terrains intermédiaires (jamais sous 0).
+// Totaux affichés (non modifiables) : jour / nuit = F.s ; approches = arrivée + terrains intermédiaires (+ écart d'un vol enregistré
+// dont le total était plus petit que ses terrains intermédiaires : gardé tel quel tant qu'on ne touche pas aux approches).
+const arrivee = () => { const e = sommeEsc(); return { attJour: Math.max(0, F.s.attJour - e.j), attNuit: Math.max(0, F.s.attNuit - e.n), approches: F.s.approches }; };
+const totalApproches = () => F.s.approches + approchesEscales(F.escales) + (F.apprEcart || 0);
+function afficherCompteurs() {
+  if (!F) return;
+  const a = arrivee();
+  for (const k of ['attJour', 'attNuit', 'approches']) { const el = $('#s-' + k); if (el) el.textContent = a[k]; }
+  $('#t-attJour').textContent = F.s.attJour; $('#t-attNuit').textContent = F.s.attNuit; $('#t-approches').textContent = totalApproches();
+  F.escales.forEach((e, i) => { for (const k of ['attJour', 'attNuit', 'approches']) { const el = document.querySelector(`#via-list [data-ev="${i}-${k}"]`); if (el) el.textContent = Number(e[k]) || 0; } });
+}
+function sortie() { afficherCompteurs(); }
+// v0.75 : − / + d'un terrain intermédiaire : ce terrain seulement (jamais sous 0) ; les totaux = somme des lignes, tout de suite
+function changerEscale(i, k, d) {
+  const e = F.escales[i]; if (!e) return;
+  const a = arrivee(), n = Math.max(0, (Number(e[k]) || 0) + d);
+  if (n === (Number(e[k]) || 0)) return;
+  F.escales[i] = { ...e, [k]: n };
+  if (k === 'approches') F.apprEcart = 0;
+  else { const s2 = sommeEsc(); F.s.attJour = a.attJour + s2.j; F.s.attNuit = a.attNuit + s2.n; F.attEsc = s2; }
+  afficherCompteurs(); recap(); apercu();
+}
 
 // v0.64 (R159) : un vol enregistré garde ses valeurs calculées (temps de vol, colonne avion, temps de fonction, IFR, nuit,
 // jour / nuit des atterrissages de l'arrivée) tant que ce dont elles dépendent n'a pas changé : avant, valider un terrain
@@ -234,7 +258,7 @@ function recalculer() {
 // vol fini de jour : tous de jour ; commencé de jour et fini de nuit : 1 de nuit, les autres de jour ; entièrement de
 // nuit : tous de nuit. « De nuit » = même règle que le temps de nuit (estNuit), à l'heure d'arrivée bloc au terrain
 // d'arrivée (au départ pour le début). Heures ou terrains inconnus : rien n'est changé. Le total ne change jamais ici.
-const sommeEsc = () => ({ j: F.escales.reduce((s, e) => s + (e.attJour || 0), 0), n: F.escales.reduce((s, e) => s + (e.attNuit || 0), 0) });
+const sommeEsc = () => ({ j: F.escales.reduce((s, e) => s + (Number(e.attJour) || 0), 0), n: F.escales.reduce((s, e) => s + (Number(e.attNuit) || 0), 0) });
 const signatureAtt = i => JSON.stringify([i ? [i.ma, i.mb] : null, $('#f-dep').value.trim().toUpperCase(), $('#f-arr').value.trim().toUpperCase(),
   F.escales.map(e => e.code || e.nom || ''), F.arrPos]); // v0.64 (R159) : sans les nombres d'atterrissages des terrains intermédiaires
 function repartirAtt(i = instants(), p = points()) {
@@ -247,7 +271,7 @@ function repartirAtt(i = instants(), p = points()) {
   F.s.attJour = esc.j + r.jour; F.s.attNuit = esc.n + r.nuit;
   majAtt();
 }
-function majAtt() { sortie('attJour'); sortie('attNuit'); recap(); }
+function majAtt() { afficherCompteurs(); recap(); }
 
 // v0.32 (R76) : ancien vol : le temps de vol, la nuit, l'IFR, les atterrissages et les colonnes déjà saisis ne sont
 // JAMAIS remplacés par un calcul ; la nuit calculée (si les heures et les terrains la permettent) est seulement proposée
@@ -313,12 +337,20 @@ function colonneAuto() {
 const approchesEscales = escales => (escales || []).reduce((s, e) => s + (Number(e.approches) || 0), 0);
 let vmEdit = -1, VM = { attJour: 1, attNuit: 0, approches: 0 };
 const pastilleNombre = (n, lib) => `<span class="vc-p${n ? '' : ' zero'}"><b>${n}</b> ${lib}</span>`;
+// v0.75 (R200) : une ligne par terrain intermédiaire, dans l'ordre du vol : drapeau + code (ou nom sans code) + « Intermédiaire »,
+// trois compteurs − / + (Att. Jour, Att. Nuit, Appr.) réglés directement ; le titre ouvre la fenêtre du terrain (code, retirer)
+const CPT_TER = [['attJour', 'Att. Jour', 'ms-jour', 'Atterrissages jour'], ['attNuit', 'Att. Nuit', 'ms-nuit', 'Atterrissages nuit'], ['approches', 'Appr.', 'ms-ifr', 'Approches']];
 function rendreEscales() {
-  $('#via-list').innerHTML = F.escales.map((v, i) =>
-    `<button type="button" class="viachip${v.code ? '' : ' sans-code'}" data-vi="${i}">${v.code ? drapeau(terrain(v.code)?.pays) : ''}<b>${esc(v.code || 'Code ?')}</b> `
-    + `<span class="vc-nom">${esc(terrain(v.code)?.nom || v.nom || '')}</span>`
-    // v0.31 (R74) : chaque nombre dans une pastille à droite (toujours visible, 0 en gris) ; le nom long est raccourci « … »
-    + `<span class="vc-n">${pastilleNombre(v.attJour + v.attNuit, 'att')}${v.attNuit ? pastilleNombre(v.attNuit, 'nuit') : ''}${pastilleNombre(Number(v.approches) || 0, 'appr')}</span></button>`).join('');
+  $('#via-list').innerHTML = F.escales.map((v, i) => {
+    const nom = v.code ? esc(v.code) : esc(nomSansCode(v) || 'Code ?'), ou = v.code || nomSansCode(v) || 'terrain';
+    return `<div class="ter-ligne ter-esc"><button type="button" class="ter-t${v.code && formeCode(v.code) ? '' : ' sans-code'}" data-vi="${i}" aria-label="Terrain intermédiaire ${esc(ou)} : changer le code ou retirer">`
+      + `${v.code ? drapeau(terrain(v.code)?.pays) : ''}<b>${nom}</b> <small>Intermédiaire</small></button><div class="condrow">`
+      + CPT_TER.map(([k, lib, cls, aria]) => `<div class="mstep ${cls}"><span class="mlbl">${lib}</span><span class="ctl">`
+        + `<button type="button" data-ei="${i}" data-ek="${k}" data-d="-1" aria-label="${aria} ${esc(ou)} moins">${MOINS}</button><output data-ev="${i}-${k}">${Number(v[k]) || 0}</output>`
+        + `<button type="button" data-ei="${i}" data-ek="${k}" data-d="1" aria-label="${aria} ${esc(ou)} plus">${PLUS}</button></span></div>`).join('')
+      + '</div></div>';
+  }).join('');
+  afficherCompteurs();
 }
 // v0.64 (R158) : terrain intermédiaire sans code OACI (altisurface saisie par son nom, pélicandrome NPF) : ses atterrissages et
 // approches se modifient comme les autres ; le nom reste tel quel (le code peut rester vide)
@@ -671,7 +703,7 @@ function recap() {
   const qui = $('#f-copi').value.trim();
   rows.push(['Nom du CdB', F.fonction === 'cdb' || F.fonction === 'inst' ? 'SELF' : (qui || 'à remplir')]);
   if (F.fonction !== 'copi' && champPersonneVisible(a, F.fonction)) rows.push([f.autre, qui || 'à remplir']);
-  const totalAppr = F.s.approches + approchesEscales(F.escales);
+  const totalAppr = totalApproches();
   if (totalAppr) rows.push(['Approches', F.escales.some(e => e.approches) ? `${totalAppr} (arrivée ${F.s.approches} + terrains intermédiaires ${totalAppr - F.s.approches})` : String(totalAppr)]);
   $('#rec-x').innerHTML = rows.map(r => `<div class="tline"><span>${esc(r[0])}</span><b class="rv">${esc(r[1])}</b></div>`).join('');
 }
@@ -684,6 +716,13 @@ function choisirIFR(v) {
   $('#ms-regles').classList.toggle('ifr', !!v); // v0.74 (R196) : Règles turquoise en IFR
   if (v) poser('#c-ifr', F.bloc);
   recap();
+}
+// v0.75 (R197) : bascule à la main (appui sur VFR / IFR) : en IFR le temps IFR = temps de vol (comme avant) ; retour en VFR :
+// temps IFR remis à 0h00. Seulement au moment de l'appui (l'ouverture d'un vol ne change rien ; un temps IFR tapé ensuite reste)
+function basculerIFR() {
+  const v = !F.ifr;
+  choisirIFR(v);
+  if (!v) { poser('#c-ifr', 0); recap(); }
 }
 
 // ---------- LOC / UTC ----------
@@ -779,7 +818,8 @@ export function ouvrirSaisie(vol, opts = {}) {
   // v0.35 (R85) : valeurs par défaut d'un nouveau vol : jamais tirées d'un vol de simulation
   const dernier = etat.vols.find(x => !estSimulation(x));
   const v = vol ? structuredClone(vol) : volVide();
-  F = { vol: vol || null, mode: vol ? (vol.mode || 'loc') : 'loc', escales: (v.escales || []).map(e => ({ ...e })),
+  // v0.75 (R200) : terrain intermédiaire avec un seul compteur « att » (sans jour / nuit) : en Att. Jour
+  F = { vol: vol || null, mode: vol ? (vol.mode || 'loc') : 'loc', escales: (v.escales || []).map(e => (e.attJour === undefined && e.attNuit === undefined && e.att !== undefined ? { ...e, attJour: Number(e.att) || 0, attNuit: 0 } : { ...e })),
     avionId: v.avionId, etiquettes: [...(v.etiquettes || [])], fonction: v.fonction || 'cdb',
     lignes: lignesPourSaisie(v), compteurs: { ...v.compteurs }, ajoutes: [...(v.compteursAjoutes || [])], // v0.56 (R144)
     s: { approches: Math.max(0, (v.approches || 0) - approchesEscales(v.escales)), attJour: v.attJour, attNuit: v.attNuit },
@@ -790,6 +830,7 @@ export function ouvrirSaisie(vol, opts = {}) {
     arrPos: v.arriveePosition ? { ...v.arriveePosition } : null,
     groupe: !!(vol && vol.volsGroupes) }; // v0.58 (R149)
   F.attSig = undefined; F.attEsc = sommeEsc(); // v0.54 (R134) : atterrissages des escales à l'ouverture
+  F.apprEcart = Math.min(0, (v.approches || 0) - approchesEscales(F.escales)); // v0.75 : total plus petit que les terrains intermédiaires : gardé
   // v0.53 (R130) : instructeur / examinateur du vol (jamais repris d'un vol précédent)
   const ieInst = vol && v.fonction !== 'dc' && nomReel(v.nomInstructeur), ieExam = vol && nomReel(v.nomExaminateur);
   // v0.55 (R136) : nom montré selon la règle d'affichage ; tant qu'on n'y touche pas, le texte enregistré reste tel quel
@@ -852,7 +893,7 @@ export function ouvrirSaisie(vol, opts = {}) {
   if (a && !vol) F.etiquettes = etiquettesPourAvion(F.etiquettes, a);
   appliquerEquipage();
   noms(); rendreEscales(); rendreEtiquettes(); rendreCompteurs(); rendreLignes(); rendreVG();
-  for (const k of ['approches', 'attJour', 'attNuit']) sortie(k);
+  afficherCompteurs();
   choisirIFR(F.ifr);
   if (vol && !brouillon) {
     // On montre exactement ce qui est enregistré (aucun recalcul tant qu'on ne touche à rien)
@@ -1034,7 +1075,7 @@ async function enregistrer() {
   }
   v.tempsNuit = nuit; v.tempsIFR = ifr; v.regleIFR = F.ifr;
   if (F.nuitMain) v.nuitManuelle = true; else delete v.nuitManuelle; // v0.64 (R159)
-  v.approches = F.s.approches + approchesEscales(F.escales); v.attJour = F.s.attJour; v.attNuit = F.s.attNuit; // R63 : total
+  v.approches = totalApproches(); v.attJour = F.s.attJour; v.attNuit = F.s.attNuit; // R63 : total
   v.missions = F.lignes.map(l => l.t.trim()).filter(Boolean);
   v.feux = nbFeux();
   v.compteurs = { ...v.compteurs, ...F.compteurs };
@@ -1183,19 +1224,24 @@ export function initSaisie({ fermer }) {
   $('#v-saisie').addEventListener('click', e => {
     const b = e.target.closest('[data-s]');
     if (b) {
-      const k = b.dataset.s, d = Number(b.dataset.d);
+      // v0.75 (R200) : compteurs de la ligne « Arrivée » (jamais sous 0) ; les totaux suivent (= somme des lignes)
+      const k = b.dataset.s, d = Number(b.dataset.d), a = arrivee(), e2 = sommeEsc();
+      if (k !== 'approches') { F.s.attJour = a.attJour + e2.j; F.s.attNuit = a.attNuit + e2.n; } // total recalculé depuis les lignes
+      if (k === 'attJour' && d < 0 && a.attJour === 0) return majAtt();
       if (k === 'attJour' && F.groupe) { F.s.attJour = Math.max(0, F.s.attJour + d); return majAtt(); } // v0.58 (R149) : à la main
       if (k === 'attJour') { F.s.attJour = Math.max(0, F.s.attJour + d); repartirAtt(); return; } // v0.54 (R134) : nouveau total, la règle répartit
-      if (k === 'attNuit') { // v0.54 (R134) : correction à la main, le total ne change pas (sauf si plus aucun atterrissage de jour)
-        if (d > 0) { if (F.s.attJour > 0) F.s.attJour--; F.s.attNuit++; } else if (F.s.attNuit > 0) { F.s.attNuit--; F.s.attJour++; }
+      if (k === 'attNuit') { // v0.54 (R134) : correction à la main, le total ne change pas (sauf s'il n'y a plus d'atterrissage de jour à l'arrivée)
+        if (d > 0) { if (a.attJour > 0) F.s.attJour--; F.s.attNuit++; } else if (a.attNuit > 0) { F.s.attNuit--; F.s.attJour++; }
         return majAtt();
       }
-      F.s[k] = Math.max(0, F.s[k] + d); sortie(k); recap();
+      F.s[k] = Math.max(0, F.s[k] + d); F.apprEcart = 0; afficherCompteurs(); recap();
     }
+    const ec = e.target.closest('[data-ei]');
+    if (ec) changerEscale(Number(ec.dataset.ei), ec.dataset.ek, Number(ec.dataset.d)); // v0.75 (R200)
     const c = e.target.closest('[data-c]');
     if (c) { const k = c.dataset.c; F.compteurs[k] = Math.max(0, (F.compteurs[k] || 0) + Number(c.dataset.d)); $('#c-' + k).textContent = F.compteurs[k]; }
   });
-  $('#f-ifr').addEventListener('click', () => choisirIFR(!F.ifr));
+  $('#f-ifr').addEventListener('click', basculerIFR);
   for (const s of ['#c-nuit', '#c-ifr', '#f-copi']) $(s).addEventListener('input', recap);
   // v0.32 (R76) : appliquer la nuit calculée (seulement si on le demande)
   $('#nuit-appl').addEventListener('click', () => {

@@ -103,7 +103,7 @@ const remplir = async (p, vols) => {
     const db = await new Promise(ok => { const r = indexedDB.open('carnet-de-vol'); r.onsuccess = () => ok(r.result); });
     const t = db.transaction(['avions', 'vols', 'reglages'], 'readwrite'); for (const a of avs) t.objectStore('avions').put(a); for (const v of vs) t.objectStore('vols').put(v);
     t.objectStore('reglages').delete('migrationFraisJ1'); // comme avant la mise à jour
-    t.objectStore('reglages').put({ cle: 'bareme-2025', valeur: { annee: '2025', ido: 0 } }); // v0.73 : IDO à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
+    t.objectStore('reglages').put({ cle: 'bareme-2025', valeur: { annee: '2025', ido: 0, repas: 0 } }); // v0.73 : IDO à 0 € ; v0.75 : repas à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, vols]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');

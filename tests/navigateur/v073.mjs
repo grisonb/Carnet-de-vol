@@ -123,12 +123,12 @@ try {
     `Mission, Remarques, Trace du vol, Frais d'escale, Temps du carnet (${ordre.join(' · ')})`);
 
   console.log('R188 : terrain sous les compteurs d\'atterrissage');
-  const ter = () => p.$$eval('#v-saisie [data-ter]', l => l.map(t => (t.hidden ? '' : t.textContent)));
-  verifier(JSON.stringify(await ter()) === '["LFTH","LFTH","LFTH"]', `« LFTH » sous (v0.74 : sans « à ») Appr, Att. Jour et Att. Nuit (${(await ter()).join(' / ')})`);
+  const ter = async () => [await p.textContent('#ter-arr-c')]; // v0.75 (R200) : le code est dans le titre de la ligne « Arrivée »
+  verifier(JSON.stringify(await ter()) === '["LFTH"]', `« LFTH » sous (v0.74 : sans « à ») Appr, Att. Jour et Att. Nuit (${(await ter()).join(' / ')})`);
   await p.click('#f-edit'); await p.fill('#f-arr', 'LFXB'); await p.dispatchEvent('#f-arr', 'input'); await p.waitForTimeout(100);
-  verifier(JSON.stringify(await ter()) === '["LFXB","LFXB","LFXB"]', 'arrivée changée : « LFXB »');
+  verifier(JSON.stringify(await ter()) === '["LFXB"]', 'arrivée changée : « LFXB »');
   await p.fill('#f-arr', ''); await p.dispatchEvent('#f-arr', 'input'); await p.waitForTimeout(100);
-  verifier(JSON.stringify(await ter()) === '["","",""]', 'arrivée vide : rien');
+  verifier(JSON.stringify(await ter()) === '["—"]', 'arrivée vide : « — »');
   await p.click('#cancel'); if (await p.isVisible('#ab-yes')) await p.click('#ab-yes'); await p.waitForSelector('#v-carnet:not([hidden])');
 
   console.log('R187 : bandeau arrondi qui flotte');
@@ -198,7 +198,10 @@ try {
   await p.fill('#dt-du', '2025-07-06'); await p.dispatchEvent('#dt-du', 'change'); await p.fill('#dt-au', '2025-07-09'); await p.dispatchEvent('#dt-au', 'change');
   await p.fill('#dt-pays', 'espagne'); await p.dispatchEvent('#dt-pays', 'change'); await p.waitForTimeout(100);
   const nuits = () => p.$$eval('#dt-nuits .dt-nuit', l => l.map(n => [n.querySelector('[data-ido]').getAttribute('aria-checked'), n.querySelector('output').textContent].join('/')));
-  verifier(JSON.stringify(await nuits()) === '["true/0","true/0","true/0"]', 'chaque nuit : IDO cochée, 0 repas');
+  // v0.75 (R198) : 2 repas par jour par défaut ; on les remet à 0 pour garder le calcul de la v0.73
+  verifier(JSON.stringify(await nuits()) === '["true/2","true/2","true/2"]', 'chaque nuit : IDO cochée, 2 repas (v0.75)');
+  for (const d of ['2025-07-06', '2025-07-07', '2025-07-08']) for (let k = 0; k < 2; k++) await p.click(`#dt-nuits [data-rep="${d}"][data-d="-1"]`);
+  verifier(JSON.stringify(await nuits()) === '["true/0","true/0","true/0"]', 'repas remis à 0 (jamais sous 0)');
   await p.click('#dt-nuits [data-ido="2025-07-07"]'); await p.click('#dt-nuits [data-rep="2025-07-08"][data-d="1"]'); await p.waitForTimeout(100);
   verifier(JSON.stringify(await nuits()) === '["true/0","false/0","true/1"]' && (await p.textContent('#dt-montant')).replace(/\s/g, ' ') === '489,00 €',
     `(1 + 1 + 1,5) × 174,00 − 2 × 50,00 − 1 × 20,00 = ${await p.textContent('#dt-montant')}`);
@@ -258,7 +261,7 @@ try {
   vieux.reglages = vieux.reglages.filter(x => !x.cle.startsWith('fraisjour-')).map(x => (x.cle.startsWith('detachement-') ? { ...x, valeur: (({ sansIdo, repas, ...r }) => r)(x.valeur) } : x.cle.startsWith('bareme-') ? { ...x, valeur: (({ ido, repas, ...r }) => r)(x.valeur) } : x));
   const f2 = join(CAPT, 'v073-ancienne.json'); writeFileSync(f2, JSON.stringify(vieux)); await restaurer(f2);
   const lc = await lignes(C.p);
-  verifier(eur(lc[idDet].m) === '459,00' && eur(lc['j2|2025-11-17'].m) === '211,00' && eur(lc['journee|2025-12-03'].m) === '87,00', 'ancienne sauvegarde : IDO cochées, 0 repas, 50,00 € (459,00 / 211,00 / 87,00)');
+  verifier(eur(lc[idDet].m) === '339,00' && eur(lc['j2|2025-11-17'].m) === '211,00' && eur(lc['journee|2025-12-03'].m) === '87,00', 'ancienne sauvegarde : IDO cochées, 0 repas (v0.75 : détachement jamais touché -> 2 repas par jour), 50,00 € (339,00 / 211,00 / 87,00)');
 
   verifier(await carnetEASA(p) === easa0, 'PDF EASA, CSV et totaux d\'heures inchangés');
   verifier(!bloquees.length, 'aucun appel hors de cet ordinateur' + (bloquees.length ? ' : ' + [...new Set(bloquees)].slice(0, 5).join(' ') : ''));
