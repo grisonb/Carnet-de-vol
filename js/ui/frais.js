@@ -5,7 +5,7 @@
 import { $, esc, toast, ouvrirOutil, proposerFichier, enchainerDates } from './commun.js';
 import { etat, reglage, enregistrerReglage, enregistrerVolsFrais, enConsultation } from '../etat.js';
 import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, detachementDe, detachementsActifs, nuitsDe, cleBareme, cleDetachement,
-  PREFIXE_DETACHEMENT, PREFIXE_BAREME, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol } from '../frais.js';
+  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol } from '../frais.js';
 import { estSimulation as estSimulationFrais } from '../modele.js';
 import { terrain } from '../terrains.js';
 import { nomPays } from '../pays.js';
@@ -18,13 +18,14 @@ import { nouvelId } from '../modele.js';
 
 // ---------- Données ----------
 export function donneesFrais() {
-  const detachements = [], baremes = new Map();
+  const detachements = [], baremes = new Map(), jours = new Map();
   for (const [k, v] of Object.entries(etat.reglages)) {
     if (!v) continue;
     if (k.startsWith(PREFIXE_DETACHEMENT)) detachements.push(v);
     else if (k.startsWith(PREFIXE_BAREME)) baremes.set(k.slice(PREFIXE_BAREME.length), v);
+    else if (k.startsWith(PREFIXE_JOUR)) jours.set(k.slice(PREFIXE_JOUR.length), v); // v0.73 : IDO et repas de la journée
   }
-  return { vols: etat.vols, detachements, baremes, paysDe };
+  return { vols: etat.vols, detachements, baremes, paysDe, jours };
 }
 // v0.70 (R178) : code OACI -> nom du pays (même correspondance que les drapeaux ; outre-mer à part)
 export const paysDe = code => nomPays((terrain(code) || {}).pays);
@@ -48,22 +49,34 @@ export const aDesFrais = v => !estSimulationFrais(v) && !!typeDuVol(v, detacheme
 // (fraisNouveau) et enregistrée avec le vol. v0.71 (R183) : les changements faits dans la fiche (cases, pays de la nuit) restent
 // EN ATTENTE (attente : id -> vol avec sa nouvelle case) jusqu'à « Valider » (validerFrais) ; « Fermer » les abandonne.
 const NOUVEAU = '__nouveau-vol__';
-let ctx = null, fraisNouveau = null, attente = new Map();
-export function afficherFrais(c) { ctx = c; fraisNouveau = null; attente = new Map(); rendreFrais(); }
+// v0.73 (R191 / R192) : IDO et repas de la journée changés dans la fiche : en attente aussi (attenteJours : date -> { ido, repas })
+let ctx = null, fraisNouveau = null, attente = new Map(), attenteJours = new Map();
+export function afficherFrais(c) { ctx = c; fraisNouveau = null; attente = new Map(); attenteJours = new Map(); rendreFrais(); }
 export const fraisPourNouveauVol = () => fraisNouveau;
-export const fraisEnAttente = () => attente.size > 0;
+export const fraisEnAttente = () => attente.size > 0 || attenteJours.size > 0;
 // Case en attente pour ce vol (undefined : rien en attente)
 export const fraisAttenduPour = id => (attente.has(id) ? attente.get(id).frais : undefined);
-export function abandonnerFrais() { attente = new Map(); fraisNouveau = null; }
+export function abandonnerFrais() { attente = new Map(); attenteJours = new Map(); fraisNouveau = null; }
 // Enregistre les cases en attente (sauf celle du vol `sauf`, enregistrée avec lui), « Modifié le » gardé
 export async function validerFrais({ sauf = null } = {}) {
   const liste = [...attente.values()].filter(x => x.id !== sauf).map(x => { const v = etat.vols.find(y => y.id === x.id); return v ? { ...v, frais: x.frais } : null; }).filter(Boolean);
-  attente = new Map();
+  const jours = [...attenteJours.entries()];
+  attente = new Map(); attenteJours = new Map();
   if (liste.length && await enregistrerVolsFrais(liste) === false) return false;
+  const le = new Date().toISOString();
+  for (const [date, j] of jours) if (await enregistrerReglage(cleJour(date), { ...(etat.reglages[cleJour(date)] || {}), ...j, le }) === false) return false;
   return true;
 }
 const volsVus = () => (attente.size ? etat.vols.map(v => attente.get(v.id) || v) : etat.vols);
-const lignesVues = () => (attente.size ? lignesFrais({ ...donneesFrais(), vols: volsVus() }) : lignesActuelles());
+// IDO et repas d'une journée (en attente d'abord) : { ido (cochée d'office), repas (0) }
+const joursVus = () => { const m = new Map(donneesFrais().jours); for (const [d, j] of attenteJours) m.set(d, { ...(m.get(d) || {}), ...j }); return m; };
+export const jourFrais = date => { const j = joursVus().get(date) || {}; return { ido: j.ido !== false, repas: Math.max(0, Math.round(Number(j.repas) || 0)) }; };
+const lignesVues = () => (fraisEnAttente() ? lignesFrais({ ...donneesFrais(), vols: volsVus(), jours: joursVus() }) : lignesActuelles());
+function changerJour(date, patch) {
+  attenteJours.set(date, { ...(attenteJours.get(date) || {}), ...patch });
+  rendreFrais();
+  if (ctx && ctx.change) ctx.change();
+}
 const volEnregistre = () => (ctx && ctx.id ? etat.vols.find(v => v.id === ctx.id) || null : null);
 const dateCourante = () => { const v = volEnregistre(); return v ? v.date : (ctx && ctx.date()) || ''; };
 const volsDuJour = date => volsVus().filter(v => v.date === date && !estSimulationFrais(v));
@@ -120,6 +133,15 @@ export function rendreFrais() {
     $('#fe-pays-z').classList.toggle('manuel', p.manuel);
   }
   $('#fe-voir').hidden = !det;
+  // v0.73 (R191 / R192) : IDO (nuit du J.1) et repas de la journée, sur la même ligne ; J.2 et vol journée : repas seul
+  const ir = !det && date && ['journee', 'j1', 'j2'].includes(type);
+  $('#fe-ir').hidden = !ir;
+  if (ir) {
+    const j = jourFrais(date);
+    $('#fe-ido').hidden = type !== 'j1'; $('#fe-sans-ido').hidden = type === 'j1';
+    $('#fe-ido').setAttribute('aria-checked', String(j.ido));
+    $('#fe-rep').textContent = String(j.repas);
+  }
   let info = '';
   const b = baremeDe(d.baremes, (date || aujourdhui()).slice(0, 4)), n = date && type ? volsDuJour(date).filter(v => (v.frais && v.frais.type) === type).length : 0;
   const tous = n > 1 ? ` (${n} vols cochés ce jour)` : '';
@@ -129,8 +151,10 @@ export function rendreFrais() {
   else if (type === 'j1' || type === 'j2') {
     if (!l || l.incomplet) info = type === 'j1' ? 'J.1 incomplet : coche aussi le J.2 du lendemain' : 'J.2 incomplet : coche aussi le J.1 de la veille';
     else if (l.manquant && !l.pays) info = 'Pays de la nuit à choisir sur le J.1';
-    else info = `${type === 'j1' ? `Avec le J.2 du ${dateFr(l.au).slice(0, 5)}` : `Avec le J.1 du ${dateFr(l.du).slice(0, 5)}`} : 2 jours, nuit ${l.pays}, ${l.detail.replace(' indemnité', '')} = ${montantLigne(l)}`;
+    else info = `${type === 'j1' ? `Avec le J.2 du ${dateFr(l.au).slice(0, 5)}` : `Avec le J.1 du ${dateFr(l.du).slice(0, 5)}`} : 2 jours, nuit ${l.pays}, ${l.detail.replace(' indemnité', '')} = ${euros(l.brut ?? l.montant)}`;
   }
+  // v0.73 (R191 / R192) : montant après les retenues IDO et repas
+  if (info && l && l.retenue && !det) info += ` · après IDO et repas : ${montantLigne(l)}`;
   $('#fe-info').textContent = info;
   $('#fe-info').hidden = !info;
 }
@@ -162,7 +186,8 @@ function choisirCase(t) {
 let dt = null, dtApres = null;
 export function ouvrirDetachement(det, { du, apres } = {}) {
   if (enConsultation()) return;
-  dt = det ? { ...det, nuits: { ...(det.nuits || {}) } } : { id: nouvelId(), du, au: ajouterJours(du, 1), pays: 'France', nuits: {}, nouveau: true };
+  dt = det ? { ...det, nuits: { ...(det.nuits || {}) }, sansIdo: { ...(det.sansIdo || {}) }, repas: { ...(det.repas || {}) } }
+    : { id: nouvelId(), du, au: ajouterJours(du, 1), pays: 'France', nuits: {}, sansIdo: {}, repas: {}, nouveau: true };
   dtApres = apres || null;
   $('#dt-du').value = dt.du; $('#dt-au').value = dt.au;
   $('#dt-del').hidden = !!dt.nouveau;
@@ -177,12 +202,19 @@ function rendreDetachement() {
   const valide = dt.du && dt.au && dt.du <= dt.au && dt.du >= '1900' && (Date.parse(dt.au) - Date.parse(dt.du)) / 864e5 <= 366;
   const d0 = donneesFrais(), n = valide ? nuitsDe(dt, { vols: etat.vols.filter(v => v.date >= dt.du && v.date <= dt.au && !estSimulationFrais(v)), paysDe: c => nomAuto(d0.baremes, annee, paysDe(c)) }) : [];
   // v0.70 (R178) : nuit = pays du dernier atterrissage du jour (code affiché) ; choisie à la main : gardée, en jaune
-  $('#dt-nuits').innerHTML = n.map(x => `<div class="dt-nuit${x.manuel ? ' modifie' : ''}"><span>Nuit du ${dateFr(x.date).slice(0, 5)}${x.code ? ` <small class="dt-code">${esc(x.code)}</small>` : ''}</span><input class="pays-in" data-nuit="${x.date}" autocomplete="off" aria-label="Nuit du ${dateFr(x.date)}"></div>`).join('')
+  $('#dt-nuits').innerHTML = n.map(x => `<div class="dt-nuit${x.manuel ? ' modifie' : ''}"><span>Nuit du ${dateFr(x.date).slice(0, 5)}${x.code ? ` <small class="dt-code">${esc(x.code)}</small>` : ''}</span><input class="pays-in" data-nuit="${x.date}" autocomplete="off" aria-label="Nuit du ${dateFr(x.date)}">`
+    // v0.73 (R191 / R192) : à droite du pays : la case IDO de la nuit et le compteur Repas du jour
+    + `<span class="dt-ir"><button type="button" class="cbox" role="checkbox" data-ido="${x.date}" aria-checked="${!dt.sansIdo[x.date]}" aria-label="IDO nuit du ${dateFr(x.date)}">IDO</button>`
+    + `<span class="ctl"><span class="dt-rl">Repas</span><button type="button" data-rep="${x.date}" data-d="-1" aria-label="Repas du ${dateFr(x.date)} moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output>${dt.repas[x.date] || 0}</output>`
+    + `<button type="button" data-rep="${x.date}" data-d="1" aria-label="Repas du ${dateFr(x.date)} plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></span></div>`).join('')
     || '<p class="hint">Aucune nuit (un seul jour).</p>';
   for (const el of document.querySelectorAll('#dt-nuits [data-nuit]')) { const p = n.find(x => x.date === el.dataset.nuit).pays; poserPays(el, el.dataset.nuit.slice(0, 4), p); el.dataset.avantNuit = p || ''; } // barème de l'année de la nuit
   const d = donneesFrais(), autres = d.detachements.filter(x => x.id !== dt.id);
   const ls = valide ? lignesFrais({ vols: etat.vols, detachements: [...autres, dt], baremes: d.baremes, paysDe }).filter(x => x.detachementId === dt.id) : [];
   const l = ls.length > 1 ? { ...ls[0], montant: ls.reduce((s2, x) => s2 + x.montant, 0), manquant: ls.some(x => x.manquant), vols: ls.flatMap(x => x.vols), detail: ls.map(x => x.detail).join(' + ') } : ls[0] || null;
+  // v0.73 : retenues (IDO, repas) et total, retenues en rouge
+  $('#dt-ret').innerHTML = ls.flatMap(x => calculLignes(x)).filter(c => c.k !== 'base').map(c => `<div class="${c.k}">${esc(c.t)}</div>`).join('');
+  $('#dt-ret').hidden = !$('#dt-ret').innerHTML;
   const vols = l ? l.vols : [];
   $('#dt-vols').textContent = vols.length ? `Vols de la période : ${vols.map(v => dateFr(v.date).slice(0, 5)).join(', ')} (cochés « Détachement » tout seuls)` : 'Aucun vol à ces dates (les jours sans vol comptent aussi).';
   $('#dt-calc').textContent = l ? `${l.zone === 'monde' ? 'Zone Monde' : 'Zone euro'}, ${l.jours} jour${l.jours > 1 ? 's' : ''} : ${l.detail}` : '';
@@ -200,8 +232,9 @@ async function enregistrerDetachement() {
   const err = erreurDetachement();
   if (err) { $('#dt-err').textContent = err; return; }
   const nuits = Object.fromEntries(Object.entries(dt.nuits).filter(([d, p]) => d >= dt.du && d < dt.au && p)); // v0.70 : un choix à la main est toujours gardé
+  const dans = o => Object.fromEntries(Object.entries(o || {}).filter(([d, v]) => d >= dt.du && d < dt.au && v)); // v0.73 : IDO / repas des nuits du détachement
   const { nouveau, ...val } = dt;
-  if (await enregistrerReglage(cleDetachement(dt.id), { ...val, nuits, le: new Date().toISOString() }) === false) return;
+  if (await enregistrerReglage(cleDetachement(dt.id), { ...val, nuits, sansIdo: dans(dt.sansIdo), repas: dans(dt.repas), le: new Date().toISOString() }) === false) return;
   $('#dt-modal').hidden = true;
   const f = dtApres; dt = null; dtApres = null;
   if (f) await f();
@@ -254,6 +287,9 @@ function htmlBareme(b) {
       ${b.officiel ? `<p class="hint fb-src">Barème du bulletin intégré (${esc(b.source)}). Un montant saisi passe avant ; laissé vide : celui du bulletin.</p>` : ''}
       <div class="fb-j"><label for="fb-j">Vol journée${b.officiel ? ` <span class="fb-tag fb-t-${b.journeeModifiee ? 'modifie' : 'bulletin'}">${b.journeeModifiee ? 'modifié' : 'bulletin'}</span>` : ''}</label>
         <input id="fb-j" inputmode="decimal" placeholder="${b.journeeOfficielle !== null ? montantTexte(b.journeeOfficielle) : 'Montant'}" value="${montantTexte(b.journee)}"></div>
+      <!-- v0.73 (R191 / R192) : retenues de l'année (50,00 et 20,00 par défaut) -->
+      <div class="fb-j"><label for="fb-ido">IDO (par nuit)${b.idoModifie ? ' <span class="fb-tag fb-t-modifie">modifié</span>' : ''}</label><input id="fb-ido" inputmode="decimal" placeholder="${montantTexte(IDO_DEFAUT)}" value="${montantTexte(b.ido)}"></div>
+      <div class="fb-j"><label for="fb-repas">Repas (par repas)${b.repasModifie ? ' <span class="fb-tag fb-t-modifie">modifié</span>' : ''}</label><input id="fb-repas" inputmode="decimal" placeholder="${montantTexte(REPAS_DEFAUT)}" value="${montantTexte(b.repas)}"></div>
       <button type="button" class="fb-plier" id="fb-plier" aria-expanded="false" aria-controls="fb-plie"><span><b>Pays (${pays.length})</b>${nm ? `<small class="fb-nm">${nm} modifié${nm > 1 ? 's' : ''} par toi</small>` : ''}</span><span class="fb-fl" id="fb-fl">▼ Afficher</span></button>
       <div id="fb-plie" hidden>
       ${pays.length > 8 ? '<input class="search fb-q" id="fb-q" placeholder="Rechercher un pays" autocomplete="off" aria-label="Rechercher un pays">' : ''}
@@ -283,7 +319,11 @@ function lireBareme(annee) {
     } else pays.push({ nom, montant: m, zone });
   }
   const journee = b0.officiel && j === b0.journeeOfficielle ? null : j;
-  return { b: { annee: String(annee), journee, pays } };
+  // v0.73 : IDO et repas : gardés seulement s'ils diffèrent des montants par défaut (vide : par défaut)
+  const ido = lireMontant($('#fb-ido').value), repas = lireMontant($('#fb-repas').value);
+  if (Number.isNaN(ido)) return { err: 'IDO : montant invalide (ex. 50,00)' };
+  if (Number.isNaN(repas)) return { err: 'Repas : montant invalide (ex. 20,00)' };
+  return { b: { annee: String(annee), journee, pays, ido: ido === null || ido === IDO_DEFAUT ? null : ido, repas: repas === null || repas === REPAS_DEFAUT ? null : repas } };
 }
 export function ecranAnneeFrais(annee) {
   anneeOuverte = String(annee);
@@ -294,7 +334,7 @@ export function ecranAnneeFrais(annee) {
       ${b.jours.map((j, i) => `${i ? `<div class="lv-h fr-j2"><span>${esc(j.titre)}</span></div>` : `<div class="lv-h"><span>${esc(j.titre)}</span><span class="fr-m${x.manquant ? ' manquant' : ''}">${esc(b.montant)}</span></div>`}
       ${j.etapes ? `<div class="traj">${esc(j.etapes)}</div>` : ''}`).join('')}
       ${b.pastilles.length ? `<div class="fr-nus">${b.pastilles.map(t => `<span class="nu">${esc(t)}</span>`).join('')}</div>` : ''}
-      <div class="lv-q">${esc(b.bas)}</div></div>`; };
+      <div class="lv-q">${esc(b.bas)}</div>${htmlCalc(b.calc)}</div>`; };
   const c = ouvrirOutil(`Frais d'escale ${anneeOuverte}`, `${htmlBareme(b)}
     <div id="fa-l">${a.lignes.map(ligne).join('') || '<p class="hint">Aucune ligne cette année.</p>'}</div>
     <div class="tline fr-tot"><span>Total ${anneeOuverte}</span><b id="fa-tot">${euros(a.total)}</b></div>
@@ -338,7 +378,7 @@ const pdfTexte = s => String(s ?? '').replace(/→/g, '->').replace(/[–—−]
 export function modelePdf(annee, donnees = donneesFrais()) {
   const a = anneeFrais(lignesFrais(donnees), annee), b = baremeDe(donnees.baremes, annee);
   const r = a.resume;
-  const bareme = [`vol journée ${b.journee === null || b.journee === undefined ? 'montant manquant' : euros(b.journee)}`,
+  const bareme = [`vol journée ${b.journee === null || b.journee === undefined ? 'montant manquant' : euros(b.journee)}`, `IDO ${euros(b.ido)} par nuit`, `repas ${euros(b.repas)} par repas`,
     ...b.pays.map(p => `${p.nom} ${p.montant === null || p.montant === undefined ? 'montant manquant' : euros(p.montant)} (${p.zone === 'monde' ? 'Monde' : 'Euro-Europe'})`)].join(' · ');
   const vol = v => {
     const av = etat.avions.get(v.avionId), dx = dixiemesAvion(av, reglage('dixiemesTypes'));
@@ -357,19 +397,23 @@ export function modelePdf(annee, donnees = donneesFrais()) {
     lignes: chrono.map(x => {
       const b = blocsLigne(x);
       return { titre: b.jours[0].titre, montant: b.montant, jours: b.jours, pastilles: b.pastilles, partie: b.partie,
-        detail: [x.type === 'detachement' && x.nuits.length ? `Nuits : ${x.nuits.map(n => `${dateFr(n.date).slice(0, 5)} ${n.pays}`).join(' · ')}` : '', b.bas].filter(Boolean).join(' — '),
-        vols: x.vols.map(vol) };
+        detail: [x.type === 'detachement' && x.nuits.length ? `Nuits : ${x.nuits.map(n => `${dateFr(n.date).slice(0, 5)} ${n.pays}${n.ido ? '' : ' (sans IDO)'}`).join(' · ')}` : '', b.bas].filter(Boolean).join(' — '),
+        calc: b.calc, vols: x.vols.map(vol) };
     }),
   };
 }
+// v0.73 : calcul détaillé, retenues en rouge
+const htmlCalc = c => (c.length ? `<div class="fr-calc">${c.map(l => `<div class="${l.k}">${esc(l.t)}</div>`).join('')}</div>` : '');
 // Blocs d'une ligne (liste et PDF) : jours [{ titre, etapes }], montant, pastilles, texte du bas
 export function blocsLigne(x) {
   const montant = montantLigne(x), pastilles = nuitsAilleurs(x);
   const partie = x.partie ? `${x.partie === 'debut' ? 'Début' : 'Suite'} du détachement du ${dateFr(x.detachementDu)} au ${dateFr(x.detachementAu)}` : '';
-  const bas = [lieuLigne(x), x.detail].filter(Boolean).join(' · ');
-  if (x.type === 'detachement') return { jours: [{ titre: titreLigne(x), etapes: x.pays || '' }], montant, pastilles, partie, bas: partie ? `${partie} · ${bas}` : bas };
-  if (x.sorte === 'paire') return { jours: x.jourVols.map((j, i) => ({ titre: `${dateFr(j.date)} · ${i ? 'J.2' : 'J.1'}`, etapes: j.etapes })), montant, pastilles, partie, bas };
-  return { jours: [{ titre: titreLigne(x), etapes: x.etapes || '' }], montant, pastilles, partie, bas };
+  // v0.73 (R191 / R192) : le calcul (frais, − IDO, − repas, total) est à part (calc) ; en bas : le lieu, et pourquoi 0 € s'il y a lieu
+  const calc = calculLignes(x);
+  const bas = [lieuLigne(x), calc.length ? '' : x.detail].filter(Boolean).join(' · ');
+  if (x.type === 'detachement') return { jours: [{ titre: titreLigne(x), etapes: x.pays || '' }], montant, pastilles, partie, bas: partie ? `${partie} · ${bas}` : bas, calc };
+  if (x.sorte === 'paire') return { jours: x.jourVols.map((j, i) => ({ titre: `${dateFr(j.date)} · ${i ? 'J.2' : 'J.1'}`, etapes: j.etapes })), montant, pastilles, partie, bas, calc };
+  return { jours: [{ titre: titreLigne(x), etapes: x.etapes || '' }], montant, pastilles, partie, bas, calc };
 }
 const COLS = [['Date', 17], ['Dép.', 13], ['Heure', 12], ['Arr.', 13], ['Heure', 12], ['Type', 13], ['Immat.', 17], ['Tps vol', 13], ['Fonction', 15], ['Remarque', 0]];
 export function dessinerPdf(jsPDF, m) {
@@ -415,6 +459,13 @@ export function dessinerPdf(jsPDF, m) {
     doc.setTextColor(80);
     for (const d of doc.splitTextToSize(pdfTexte(l.detail), L)) { page(5); txt(d, G, y); y += 4; }
     doc.setTextColor(0);
+    // v0.73 (R191 / R192) : calcul détaillé ligne par ligne, retenues en rouge, total en gras
+    for (const c of l.calc || []) {
+      page(5); doc.setFont('helvetica', c.k === 'total' ? 'bold' : 'normal');
+      if (c.k === 'moins') doc.setTextColor(178, 59, 46);
+      txt(c.t, G + 2, y); y += 4; doc.setTextColor(0);
+    }
+    doc.setFont('helvetica', 'normal');
     if (!l.vols.length) { y += 2; continue; }
     page(12);
     doc.setFontSize(7.5); doc.setFont('helvetica', 'bold');
@@ -451,6 +502,12 @@ export function initFrais() {
     const le = new Date().toISOString(), date = dateCourante();
     mettreEnAttente(volsAvecNouveau().filter(v => v.date === date && ((v.id === (ctx.id || NOUVEAU)) || (v.frais && v.frais.type === 'j1'))).map(v => ({ ...v, frais: { ...(v.id === NOUVEAU ? fraisNouveau : v.frais), pays: p, paysManuel: true, le } })));
   });
+  // v0.73 (R191 / R192) : IDO et repas (en attente jusqu'à Valider, R183)
+  $('#fe-ido').addEventListener('click', () => { if (!ctx || enConsultation()) return; const d = dateCourante(); if (d) changerJour(d, { ido: !jourFrais(d).ido }); });
+  for (const [sel, pas] of [['#fe-rep-m', -1], ['#fe-rep-p', 1]]) $(sel).addEventListener('click', () => {
+    if (!ctx || enConsultation()) return; const d = dateCourante(); if (!d) return;
+    const n = Math.max(0, jourFrais(d).repas + pas); if (n !== jourFrais(d).repas) changerJour(d, { repas: n });
+  });
   $('#fe-voir').addEventListener('click', () => { const det = detachementDe(donneesFrais().detachements, dateCourante()); if (det) ouvrirDetachement(det); });
   $('#dt-no').addEventListener('click', () => { $('#dt-modal').hidden = true; dt = null; dtApres = null; });
   $('#dt-ok').addEventListener('click', enregistrerDetachement);
@@ -459,6 +516,12 @@ export function initFrais() {
   for (const k of ['du', 'au']) $(`#dt-${k}`).addEventListener('change', () => { if (!dt) return; dt[k] = $(`#dt-${k}`).value; $('#dt-err').textContent = ''; rendreDetachement(); });
   // (rien n'est redessiné si le pays ne change pas : sinon la nuit qu'on vient de toucher serait remplacée)
   $('#dt-pays').addEventListener('change', () => { if (!dt) return; const p = lirePays($('#dt-pays')); if (!p || p === dt.pays) return; dt.pays = p; rendreDetachement(); });
+  $('#dt-nuits').addEventListener('click', e => {
+    if (!dt) return;
+    const i = e.target.closest('[data-ido]'), r = e.target.closest('[data-rep]');
+    if (i) { if (dt.sansIdo[i.dataset.ido]) delete dt.sansIdo[i.dataset.ido]; else dt.sansIdo[i.dataset.ido] = true; rendreDetachement(); }
+    else if (r) { const n = Math.max(0, (dt.repas[r.dataset.rep] || 0) + Number(r.dataset.d)); if (n) dt.repas[r.dataset.rep] = n; else delete dt.repas[r.dataset.rep]; rendreDetachement(); }
+  });
   $('#dt-nuits').addEventListener('change', e => {
     const s = e.target.closest('[data-nuit]'); if (!s || !dt) return;
     const p = lirePays(s); if (!p || p === s.dataset.avantNuit) return;

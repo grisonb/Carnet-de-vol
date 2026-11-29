@@ -15,7 +15,12 @@ import { baremeOfficiel } from './baremes-officiels.js';
 export const PREFIXE_DETACHEMENT = 'detachement-', PREFIXE_BAREME = 'bareme-';
 export const cleDetachement = id => PREFIXE_DETACHEMENT + id;
 export const cleBareme = annee => PREFIXE_BAREME + annee;
-export const estCleFrais = c => typeof c === 'string' && (c.startsWith(PREFIXE_DETACHEMENT) || c.startsWith(PREFIXE_BAREME));
+// v0.73 (R191 / R192) : IDO et repas d'une journée (J.1, J.2, vol journée) : réglage partagé « fraisjour-AAAA-MM-JJ » = { ido, repas, le }
+// (sans réglage : IDO cochée, 0 repas : les lignes déjà saisies sont reprises ainsi, sans rien écrire)
+export const PREFIXE_JOUR = 'fraisjour-';
+export const cleJour = date => PREFIXE_JOUR + date;
+export const estCleFrais = c => typeof c === 'string' && (c.startsWith(PREFIXE_DETACHEMENT) || c.startsWith(PREFIXE_BAREME) || c.startsWith(PREFIXE_JOUR));
+export const IDO_DEFAUT = 5000, REPAS_DEFAUT = 2000; // 50,00 € par nuit, 20,00 € par repas (modifiables dans le barème de l'année)
 export const LIBELLES = { journee: 'Vol journée', j1: 'J.1', j2: 'J.2', detachement: 'Détachement' };
 
 // ---------- Montants ----------
@@ -60,8 +65,12 @@ export function baremeDe(baremes, annee) {
   }
   if (!idx.has('FRANCE')) pays.unshift({ nom: 'France', montant: null, zone: 'euro', periodes: [], source: 'ajoute' });
   const ju = u && u.journee !== null && u.journee !== undefined ? u.journee : null;
+  const saisi = k => (u && Number.isFinite(u[k]) ? u[k] : null);
   return { annee: a, journee: ju ?? (off ? off.journee : null), journeeOfficielle: off ? off.journee : null, journeeModifiee: ju !== null && off ? ju !== off.journee : false,
-    officiel: !!off, source: off ? off.source : '', pays };
+    officiel: !!off, source: off ? off.source : '', pays,
+    // v0.73 (R191 / R192) : retenues IDO (par nuit) et repas (par repas) ; 50,00 et 20,00 par défaut
+    ido: saisi('ido') ?? IDO_DEFAUT, repas: saisi('repas') ?? REPAS_DEFAUT,
+    idoModifie: saisi('ido') !== null && saisi('ido') !== IDO_DEFAUT, repasModifie: saisi('repas') !== null && saisi('repas') !== REPAS_DEFAUT };
 }
 export const paysDuBareme = (b, nom) => (b.pays || []).find(p => norm(p.nom) === norm(nom)) || null;
 // Montant d'un pays à une date (montants datés : la période qui contient la date, sinon le montant de base)
@@ -205,7 +214,8 @@ export function reprendreJ2(vols) {
 // Toutes les lignes : [{ id, type ('journee' | 'j2' | 'detachement'), sorte ('j1' | 'j2' | 'paire'), annee, du, au, jours, nuits, vols,
 // jourVols: [{ date, vols, etapes }], etapes, montant, manquant, incomplet, detail, detachementId, partie }]
 // paysDe(code OACI) -> nom du pays (R178)
-export function lignesFrais({ vols, detachements = [], baremes = new Map(), paysDe = () => null }) {
+// jours : Map date -> { ido, repas } (réglages « fraisjour- ») ; v0.73 : chaque ligne a ses retenues (brut, nIdo, nRepas, montant net)
+export function lignesFrais({ vols, detachements = [], baremes = new Map(), paysDe = () => null, jours: joursFrais = new Map() }) {
   const dets = detachementsActifs(detachements), lignes = [];
   const reels = (vols || []).filter(v => v && v.date && !estSimulation(v));
   const tri = l => [...l].sort((a, b) => (a.date + (a.hDep || '')).localeCompare(b.date + (b.hDep || '')));
@@ -274,6 +284,24 @@ export function lignesFrais({ vols, detachements = [], baremes = new Map(), pays
     lignes.push({ id: `j2i|${s}`, type: 'j2', sorte: 'j2', annee: s.slice(0, 4), du: s, au: s, jours: 1, nuits: [], vols: j.vols, jourVols: [j], etapes: j.etapes, montant: 0, manquant: false,
       detail: 'Coche aussi le J.1 de la veille', incomplet: true });
   }
+  // v0.73 (R191 / R192) : retenues IDO et repas ; le total d'une ligne ne descend jamais sous 0 €
+  const jourDe = d => joursFrais.get(d) || {};
+  const idoDu = d => jourDe(d).ido !== false, repasDu = d => Math.max(0, Math.round(Number(jourDe(d).repas) || 0));
+  const parDet = new Map(dets.map(d => [d.id, d]));
+  for (const x of lignes) {
+    let nIdo = 0, nRepas = 0;
+    if (x.type === 'detachement') {
+      const d = parDet.get(x.detachementId) || {}, sans = d.sansIdo || {}, rp = d.repas || {};
+      for (const n of x.nuits) n.ido = !sans[n.date];
+      nIdo = x.nuits.filter(n => n.ido).length;
+      nRepas = jours(x.du, x.au).reduce((t, j) => t + Math.max(0, Math.round(Number(rp[j]) || 0)), 0);
+    } else if (x.sorte === 'paire') { nIdo = idoDu(x.du) ? 1 : 0; nRepas = repasDu(x.du) + repasDu(x.au); if (x.nuits[0]) x.nuits[0].ido = nIdo === 1; }
+    else if (x.type === 'journee') nRepas = repasDu(x.du);
+    const b = baremeDe(baremes, x.annee), brut = x.montant || 0;
+    if (x.incomplet || x.manquant) { Object.assign(x, { brut, nIdo: 0, nRepas: 0, idoM: b.ido, repasM: b.repas, retenue: 0 }); continue; }
+    const retenue = nIdo * b.ido + nRepas * b.repas;
+    Object.assign(x, { brut, nIdo, nRepas, idoM: b.ido, repasM: b.repas, retenue, plancher: brut - retenue < 0, montant: Math.max(0, brut - retenue) });
+  }
   return lignes.sort((a, b) => b.du.localeCompare(a.du) || b.id.localeCompare(a.id));
 }
 
@@ -309,4 +337,17 @@ export function lieuLigne(x) {
 // v0.70 (R174) : nuits d'un détachement passées dans un autre pays que le sien : « Nuit 06/01 : FIMP »
 export const nuitsAilleurs = x => (x.type === 'detachement' ? x.nuits.filter(n => n.pays && x.pays && n.pays.toUpperCase() !== x.pays.toUpperCase())
   .map(n => `Nuit ${dateFr(n.date).slice(0, 5)} : ${n.code || n.pays}`) : []);
+// v0.73 (R191 / R192) : calcul détaillé (liste et PDF) : [{ t, k: 'base' | 'moins' | 'total' }]
+const court = d => { const m = /^(.+?) indemnités? × (.+?) €$/.exec(d || ''); return m ? (m[1].includes('+') ? `(${m[1]}) × ${m[2]}` : `${m[1]} × ${m[2]}`) : String(d || '').replace(/ €/g, ''); };
+export function calculLignes(x) {
+  if (!x || x.incomplet || x.manquant) return [];
+  const brut = x.brut ?? x.montant, l = [];
+  if (x.type === 'journee' || (x.type === 'detachement' && !x.nuits.length && x.zone !== 'monde')) l.push({ t: `frais ½ journée ${euros(brut)}`, k: 'base' });
+  else if (x.sorte === 'paire') l.push({ t: `(frais J.1 + J.2) ${court(x.detail)} = ${euros(brut)}`, k: 'base' });
+  else l.push({ t: `frais des nuits ${court(x.detail)} = ${euros(brut)}`, k: 'base' });
+  if (x.nIdo) l.push({ t: `− ${x.nIdo} IDO × ${euros(x.idoM)}`, k: 'moins' });
+  if (x.nRepas) l.push({ t: `− ${x.nRepas} repas × ${euros(x.repasM)}`, k: 'moins' });
+  if (x.retenue) l.push({ t: `= ${euros(x.montant)}${x.plancher ? ' (jamais sous 0 €)' : ''}`, k: 'total' });
+  return l;
+}
 export const montantLigne = x => (x.incomplet ? '0,00 €' : x.manquant ? 'Montant manquant' : euros(x.montant));

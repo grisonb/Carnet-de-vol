@@ -142,7 +142,7 @@ try {
     await p.setViewportSize({ width: largeur, height: 852 }); await ouvrir('f1');
     await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(200);
     const b = await bandeau();
-    verifier(b.haut <= 1 && b.bas > 40 && b.x.vis && b.crayon.vis && !b.ok.vis && b.titre === 'Vol', `${largeur} px : défilé jusqu'en bas, bandeau toujours en haut (Fermer, « Vol », crayon)`);
+    verifier(b.haut <= 10 && b.bas > 40 && b.x.vis && b.crayon.vis && !b.ok.vis && b.titre === 'Vol', `${largeur} px : défilé jusqu'en bas, bandeau toujours en haut (Fermer, « Vol », crayon)`);
     verifier([b.x, b.crayon].every(x => x.rond && x.l >= 48 && x.h >= 48) && b.x.fond.includes('240, 58, 43') && b.crayon.fond.includes('47, 143, 224') && !b.deborde,
       `${largeur} px : Fermer rouge et crayon bleu, ronds brillants de ${b.x.l} px, rien ne déborde`);
     await p.screenshot({ path: join(CAPT, `v071-bandeau-lecture-${largeur}.png`) });

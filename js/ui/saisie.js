@@ -66,6 +66,9 @@ function noms() {
     $(n).classList.toggle('bad', inconnu);
     $(`[data-ajt="${i}"]`).hidden = !inconnu;
   }
+  // v0.73 (R188) : sous Appr, Att. Jour, Att. Nuit : le terrain d'arrivée (« à LFML ») ; rien si l'arrivée est vide
+  const arr = $('#f-arr').value.trim().toUpperCase();
+  for (const t of document.querySelectorAll('#v-saisie [data-ter]')) { t.textContent = arr ? `à ${arr}` : ''; t.hidden = !arr; }
 }
 // R48 : bouton « LF » (réglage prefixeLF, mémorisé) : les cases terrain gardent « LF » et on ne tape que les 2 dernières
 // lettres. Pour un terrain hors LF : effacer le « LF » (retour arrière) libère la case, ou désactiver le bouton ; un

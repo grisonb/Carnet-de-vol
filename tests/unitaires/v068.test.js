@@ -10,7 +10,8 @@ import { creerSauvegarde, texteTableur } from '../../js/sauvegarde.js';
 import { calculerTotaux } from '../../js/totaux.js';
 import { volVide } from '../../js/modele.js';
 
-const B26 = { annee: '2026', journee: 8700, pays: [{ nom: 'France', montant: 17400, zone: 'euro' }, { nom: 'Espagne', montant: 17400, zone: 'euro' },
+// v0.73 : ces tests vérifient le montant des frais SANS retenue IDO (IDO à 0 € ; les retenues sont testées dans v073)
+const B26 = { annee: '2026', journee: 8700, ido: 0, pays: [{ nom: 'France', montant: 17400, zone: 'euro' }, { nom: 'Espagne', montant: 17400, zone: 'euro' },
   { nom: 'Portugal', montant: 17400, zone: 'euro' }, { nom: 'Canada', montant: 20375, zone: 'monde' }, { nom: 'Maroc', montant: null, zone: 'monde' }] };
 const baremes = new Map([['2026', B26]]);
 const vol = (id, date, frais, champs = {}) => ({ ...volVide(), id, date, hDep: '09:00', hArr: '10:24', dep: 'LFTW', arr: 'LFTW', avionId: 'a1', tempsTotal: 84, tempsCdB: 84,

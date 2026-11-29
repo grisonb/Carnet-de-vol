@@ -109,30 +109,16 @@
       <div class="condrow">
         <div class="mstep"><span class="mlbl">Règles</span>
           <div class="swwrap"><span id="lbl-vfr" class="on">VFR</span><button type="button" class="sw" id="f-ifr" role="switch" aria-checked="false" aria-label="VFR ou IFR"><span></span></button><span id="lbl-ifr">IFR</span></div></div>
-        <div class="mstep"><span class="mlbl">Appr</span><span class="ctl"><button type="button" data-s="approches" data-d="-1" aria-label="Approches moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-approches">0</output><button type="button" data-s="approches" data-d="1" aria-label="Approches plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></div>
+        <div class="mstep"><span class="mlbl">Appr</span><span class="ctl"><button type="button" data-s="approches" data-d="-1" aria-label="Approches moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-approches">0</output><button type="button" data-s="approches" data-d="1" aria-label="Approches plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
         <div class="mstep"><label class="mlbl" for="c-ifr">Temps IFR</label><input id="c-ifr" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
       </div>
       <div class="condrow">
-        <div class="mstep"><span class="mlbl">Att. Jour</span><span class="ctl"><button type="button" data-s="attJour" data-d="-1" aria-label="Atterrissages jour moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attJour">1</output><button type="button" data-s="attJour" data-d="1" aria-label="Atterrissages jour plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></div>
-        <div class="mstep"><span class="mlbl">Att. Nuit</span><span class="ctl"><button type="button" data-s="attNuit" data-d="-1" aria-label="Atterrissages nuit moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attNuit">0</output><button type="button" data-s="attNuit" data-d="1" aria-label="Atterrissages nuit plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></div>
+        <div class="mstep"><span class="mlbl">Att. Jour</span><span class="ctl"><button type="button" data-s="attJour" data-d="-1" aria-label="Atterrissages jour moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attJour">1</output><button type="button" data-s="attJour" data-d="1" aria-label="Atterrissages jour plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
+        <div class="mstep"><span class="mlbl">Att. Nuit</span><span class="ctl"><button type="button" data-s="attNuit" data-d="-1" aria-label="Atterrissages nuit moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attNuit">0</output><button type="button" data-s="attNuit" data-d="1" aria-label="Atterrissages nuit plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
         <div class="mstep"><label class="mlbl" for="c-nuit">Temps nuit</label><input id="c-nuit" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
       </div>
       <!-- v0.32 (R76) : ancien vol : le calcul de nuit ne remplace jamais le temps saisi ; on le propose seulement -->
       <p class="nuit-calc" id="nuit-calc" role="status" hidden><span id="nuit-calc-t"></span><button type="button" class="linkbtn" id="nuit-appl">Appliquer</button></p>
-    </div>
-
-    <div class="sec c-carte" id="carte-zone">
-      <!-- v0.55 (R139) : « Importer » une trace (GPX, KML, KMZ, IGC, GeoJSON, CSV) ; la croix la retire (retour à la trace ADS-B) -->
-      <div class="tr-tete"><h3>Trace du vol</h3><button type="button" class="ghost tr-imp" id="tr-imp" hidden>Importer</button></div>
-      <input type="file" id="file-trace" accept=".gpx,.kml,.kmz,.igc,.geojson,.json,.csv,.txt,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,text/csv" hidden>
-      <div class="tr-info" id="tr-info" hidden><span id="tr-nom"></span><button type="button" class="x" id="tr-x" aria-label="Retirer la trace importée"></button></div>
-      <div class="carte-mini" id="carte-mini" hidden role="button" tabindex="0" aria-label="Ouvrir la trace en plein écran"></div>
-      <!-- v0.59 (R151) : profil altitude / vitesse sol (affichage seulement) -->
-      <div class="profil" id="profil" hidden><div class="pf-val vide" id="pf-val" aria-live="polite"></div>
-        <svg id="pf-svg" class="pf-svg" role="img" aria-label="Profil : altitude et vitesse sol selon l'heure"></svg>
-        <div class="pf-leg" id="pf-leg"></div></div>
-      <p class="hint" id="carte-txt" role="status"></p>
-      <p class="carte-source" id="carte-source"></p>
     </div>
 
     <div class="sec c-av">
@@ -177,6 +163,26 @@
       </div>
     </div>
 
+    <!-- v0.73 (R189 / R190) : sous la mission : Remarques, Trace du vol, Frais d'escale, Temps du carnet -->
+    <div class="sec c-rq">
+      <h3>Remarques</h3>
+      <div class="field"><label for="f-rem">Remarques et visas (apparaissent dans le PDF officiel)</label><textarea id="f-rem" autocapitalize="sentences" rows="3"></textarea></div>
+    </div>
+
+    <div class="sec c-carte" id="carte-zone">
+      <!-- v0.55 (R139) : « Importer » une trace (GPX, KML, KMZ, IGC, GeoJSON, CSV) ; la croix la retire (retour à la trace ADS-B) -->
+      <div class="tr-tete"><h3>Trace du vol</h3><button type="button" class="ghost tr-imp" id="tr-imp" hidden>Importer</button></div>
+      <input type="file" id="file-trace" accept=".gpx,.kml,.kmz,.igc,.geojson,.json,.csv,.txt,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,text/csv" hidden>
+      <div class="tr-info" id="tr-info" hidden><span id="tr-nom"></span><button type="button" class="x" id="tr-x" aria-label="Retirer la trace importée"></button></div>
+      <div class="carte-mini" id="carte-mini" hidden role="button" tabindex="0" aria-label="Ouvrir la trace en plein écran"></div>
+      <!-- v0.59 (R151) : profil altitude / vitesse sol (affichage seulement) -->
+      <div class="profil" id="profil" hidden><div class="pf-val vide" id="pf-val" aria-live="polite"></div>
+        <svg id="pf-svg" class="pf-svg" role="img" aria-label="Profil : altitude et vitesse sol selon l'heure"></svg>
+        <div class="pf-leg" id="pf-leg"></div></div>
+      <p class="hint" id="carte-txt" role="status"></p>
+      <p class="carte-source" id="carte-source"></p>
+    </div>
+
     <!-- v0.68 (R166) : frais d'escale (une seule case à la fois, ou aucune ; « Détachement » : dates du détachement). v0.70 : 4 cases sur 2 lignes, valables pour toute la journée -->
     <div class="sec fe-sec" id="fe-zone">
       <h3>Frais d'escale</h3>
@@ -187,6 +193,11 @@
         <button type="button" class="cbox" role="checkbox" aria-checked="false" data-fe="j2">J.2</button>
       </div>
       <div class="fe-pays" id="fe-pays-z" hidden><label for="fe-pays">Pays de la nuit</label><input id="fe-pays" class="pays-in" autocomplete="off" autocapitalize="words" placeholder="Tape les premières lettres"></div>
+      <!-- v0.73 (R191 / R192) : IDO (nuit du J.1, cochée d'office) et repas de la journée (compteur comme les Largages) -->
+      <div class="fe-ir" id="fe-ir" hidden>
+        <button type="button" class="cbox" role="checkbox" aria-checked="true" id="fe-ido">IDO</button><span class="fe-sans-ido" id="fe-sans-ido" hidden>pas d'IDO (pas de nuit)</span>
+        <div class="step fe-rep"><span>Repas</span><span class="ctl"><button type="button" id="fe-rep-m" aria-label="Repas moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="fe-rep">0</output><button type="button" id="fe-rep-p" aria-label="Repas plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></div>
+      </div>
       <p class="hint fe-info" id="fe-info"></p>
       <button type="button" class="linkbtn" id="fe-voir" hidden>Voir le détachement ›</button>
     </div>
@@ -202,12 +213,7 @@
       </div>
     </div>
 
-    <div class="sec c-rq">
-      <h3>Remarques</h3>
-      <div class="field"><label for="f-rem">Remarques et visas (apparaissent dans le PDF officiel)</label><textarea id="f-rem" autocapitalize="sentences" rows="3"></textarea></div>
-    </div>
-
-    <div id="del-zone" hidden class="sec">
+        <div id="del-zone" hidden class="sec">
       <h3>Supprimer</h3>
       <button type="button" id="del" class="ghost" style="color:var(--feu);border-color:var(--feu)">Supprimer ce vol</button>
       <div id="del-confirm" hidden style="display:grid;gap:8px"><p>Supprimer définitivement ce vol du carnet ?</p>
@@ -499,6 +505,7 @@
   <div id="dt-nuits"></div>
   <p class="hint" id="dt-vols"></p>
   <p class="hint" id="dt-calc"></p>
+  <div class="fr-calc" id="dt-ret" hidden></div>
   <div class="tline dt-tot"><span>Montant</span><b id="dt-montant"></b></div>
   <p class="apname bad" id="dt-err"></p>
   <div class="row2"><button type="button" class="ghost annuler" id="dt-no">Annuler</button><button type="button" class="ghost vert" id="dt-ok">Enregistrer</button></div>

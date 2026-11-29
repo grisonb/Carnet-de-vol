@@ -1,5 +1,31 @@
 # Journal des versions
 
+## v0.73 — 29/11/2026
+
+Remarques R187 à R192. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF, CSV, anomalies identiques).
+
+**R187 : bandeau du vol arrondi** (maquette B) : carte blanche arrondie qui flotte en haut, petit trait bleu au-dessus, mêmes arrondis
+et même ombre que les cartes de vol ; rien de visible entre le haut de l'écran et la carte pendant le défilement. Boutons inchangés.
+
+**R188 : terrain sous Appr, Att. Jour et Att. Nuit** (« à LFML », petit gris) ; suit l'arrivée ; rien si l'arrivée est vide.
+
+**R189 + R190 : ordre des zones de la fiche** : sous la Mission, Remarques, Trace du vol, Frais d'escale, Temps du carnet.
+
+**R191 + R192 : IDO et repas.** IDO cochée d'office pour chaque nuit à l'extérieur (nuit du J.1, chaque nuit de détachement),
+décochable une par une ; Repas : compteur (0 par défaut) par journée (tous les vols du jour). Chaque IDO retire le montant IDO de
+l'année (50,00 € par défaut), chaque repas le montant repas (20,00 €) : deux lignes sous « Vol journée » dans le barème de chaque
+année, modifiables. Fiche : IDO et Repas sur une ligne sous « Pays de la nuit » (J.1) ; J.2 et vol journée : Repas seul, « pas d'IDO
+(pas de nuit) ». Fenêtre Détachement : IDO et Repas sur chaque nuit. Liste et PDF : calcul détaillé (frais, − IDO, − repas, total),
+retenues en rouge ; total d'une ligne jamais sous 0 € ; résumé et total de l'année avec les retenues. Données : réglage partagé
+« fraisjour-AAAA-MM-JJ » { ido, repas } (synchro, sauvegarde), détachement `sansIdo` / `repas`, barème `ido` / `repas`. Reprise : sans
+rien enregistrer, les lignes déjà saisies ont l'IDO cochée et 0 repas ; une ancienne sauvegarde restaurée aussi. Comme les autres
+changements sans crayon : Valider apparaît, rien n'est enregistré avant.
+
+**Tests** : `tests/unitaires/v073.test.js`, `tests/navigateur/v073.mjs` ; v068 à v071 (unitaires et navigateur) : barèmes inventés avec
+l'IDO à 0 € (ils vérifient les montants sans retenue), calcul à part de la ligne grise ; v044, v071 : bandeau flottant ; test complet ;
+contrôle local avec le vrai fichier.
+
 ## v0.72 — 28/11/2026
 
 Remarques R185 et R186. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

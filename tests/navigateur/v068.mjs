@@ -112,7 +112,7 @@ const lignes = p => p.$$eval('#fa-l .lv', l => l.map(x => x.innerText.replace(/\
 const total = p => p.textContent('#fa-tot').then(t => t.replace(/\s/g, ' ').replace(/ /g, ' '));
 async function bareme(p, journee, pays) {
   if (await p.isHidden('#fb-plie')) await p.click('#fb-plier'); // v0.70 (R171) : liste des pays repliée
-  await p.fill('#fb-j', journee);
+  await p.fill('#fb-j', journee); await p.fill('#fb-ido', '0,00'); // v0.73 : IDO à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
   const rows = await p.$$('#fb-pays .fb-row');
   for (let i = 0; i < pays.length; i++) {
     if (i >= rows.length) await p.click('#fb-add');
@@ -250,10 +250,10 @@ try {
   const titres = m.lignes.map(x => x.titre);
   verifier(titres[0] === '01/01/2026 · Détachement 4 jours (partie 2026)' && m.lignes[0].detail.includes('Suite du détachement') && titres[1] === '02/06/2026 · J.1' && titres[2] === '14/06/2026 · Vol journée' && titres[3] === '20/06/2026 · J.2 incomplet' && titres.at(-1) === '01/09/2026 · Détachement 2 jours', `ordre chronologique : ${titres.join(' | ')}`);
   const j2 = m.lignes[1];
-  verifier(j2.vols.length === 2 && JSON.stringify(j2.vols[0].slice(0, 9)) === JSON.stringify(['02/06/26', 'LFTW', '09h00', 'LFMN', '10h24', 'DH8D', 'F-XZZA', '1.4', 'CdB']) && j2.jours.map(j => j.titre).join(' | ') === '02/06/2026 · J.1 | 03/06/2026 · J.2' && j2.detail === 'Nuit France · 2 vols · 1,5 indemnité × 174,00 €',
+  verifier(j2.vols.length === 2 && JSON.stringify(j2.vols[0].slice(0, 9)) === JSON.stringify(['02/06/26', 'LFTW', '09h00', 'LFMN', '10h24', 'DH8D', 'F-XZZA', '1.4', 'CdB']) && j2.jours.map(j => j.titre).join(' | ') === '02/06/2026 · J.1 | 03/06/2026 · J.2' && j2.detail === 'Nuit France · 2 vols' && j2.calc[0].t.replace(/\u202f/g, ' ') === '(frais J.1 + J.2) 1,5 × 174,00 = 261,00 €',
     `lignes du carnet sous chaque ligne (Dash en dixièmes : ${j2.vols[0][7]}, heures de bloc ${j2.vols[0][2]})`);
   const d4 = m.lignes.find(x => x.titre === '06/07/2026 · Détachement 4 jours');
-  verifier(d4.detail === 'Nuits : 06/07 Espagne · 07/07 Portugal · 08/07 Portugal — 06/07 → 09/07/2026 · 3 nuits · 2 vols · 1 + 1 + 1,5 indemnité × 174,00 €' && d4.jours[0].etapes === 'Espagne'
+  verifier(d4.detail === 'Nuits : 06/07 Espagne · 07/07 Portugal · 08/07 Portugal — 06/07 → 09/07/2026 · 3 nuits · 2 vols' && d4.calc[0].t === 'frais des nuits (1 + 1 + 1,5) × 174,00 = 609,00 €' && d4.jours[0].etapes === 'Espagne'
     && JSON.stringify(d4.pastilles) === '["Nuit 07/07 : Portugal","Nuit 08/07 : Portugal"]', `détail : nuits et calcul (« ${d4.detail} »)`);
   const pdf = await p.evaluate(async () => { const f = await import('./js/ui/frais.js'), d = f.dessinerPdf(window.jspdf.jsPDF, f.modelePdf('2026')), s = d.output();
     return { pages: d.getNumberOfPages(), euro: s.includes('1 829,25 \x80'), resume: s.includes('(RÉSUMÉ)') || s.includes('(R\xc9SUM\xc9)'), dix: s.includes('(1.4)') }; });

@@ -236,7 +236,7 @@ async function lecture(nom, p) {
   verifier(e.fond === 'rgb(237, 241, 245)', `${nom} : la fiche du vol garde son fond (${e.fond})`);
   // v0.71 (R182) : crayon = rond bleu brillant
   const crayon = await p.evaluate(() => { const s = getComputedStyle(document.querySelector('#f-edit')), r = document.querySelector('#f-edit').getBoundingClientRect(); return { c: s.backgroundImage, droite: innerWidth - r.right }; });
-  verifier(crayon.c.includes('radial-gradient') && crayon.c.includes('47, 143, 224') && crayon.droite < 30, `${nom} : crayon bleu en haut à droite`);
+  verifier(crayon.c.includes('radial-gradient') && crayon.c.includes('47, 143, 224') && crayon.droite < 40, `${nom} : crayon bleu en haut à droite`);
   await p.screenshot({ path: join(CAPT, `v044-lecture-${nom.replace(/\W+/g, '-')}.png`), fullPage: true });
   await essaisLecture(nom, p);
   // LF / LOC / UTC restent utilisables (affichage seulement)

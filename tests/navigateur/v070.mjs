@@ -103,6 +103,7 @@ const remplir = async (p, vols) => {
     const db = await new Promise(ok => { const r = indexedDB.open('carnet-de-vol'); r.onsuccess = () => ok(r.result); });
     const t = db.transaction(['avions', 'vols', 'reglages'], 'readwrite'); for (const a of avs) t.objectStore('avions').put(a); for (const v of vs) t.objectStore('vols').put(v);
     t.objectStore('reglages').delete('migrationFraisJ1'); // comme avant la mise à jour
+    t.objectStore('reglages').put({ cle: 'bareme-2025', valeur: { annee: '2025', ido: 0 } }); // v0.73 : IDO à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, vols]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
@@ -157,7 +158,7 @@ try {
   await fermer(p);
   await annee(p, '2025');
   let k = await carte(p, 'j2|2025-11-17');
-  verifier(JSON.stringify(k.h) === '["17/11/2025 · J.1 261,00 €","18/11/2025 · J.2"]' && JSON.stringify(k.traj) === '["LFTW → LFTH → LFPB","LFPB → LFRN → LEMD → LFPB → LFTW"]' && k.bas === 'Nuit France · 6 vols · 1,5 indemnité × 174,00 €',
+  verifier(JSON.stringify(k.h) === '["17/11/2025 · J.1 261,00 €","18/11/2025 · J.2"]' && JSON.stringify(k.traj) === '["LFTW → LFTH → LFPB","LFPB → LFRN → LEMD → LFPB → LFTW"]' && k.bas === 'Nuit France · 6 vols' /* v0.73 : calcul à part (.calc) */,
     `une carte, deux lignes avec leur trajet, un montant en haut, le calcul en bas (${k.h.join(' / ')})`);
   verifier(k.fs[0] === k.fs[1] && Number(k.tb.fw) >= 700 && k.tb.bg !== 'rgba(0, 0, 0, 0)' && k.tb.bl === '3px', 'en-têtes de la même taille ; trajet en gras dans une bande avec un trait à gauche');
   await p.click('#ou-x');
@@ -179,7 +180,7 @@ try {
   const rond = await p.$$eval('#list .flight', l => Object.fromEntries(l.map(c => [c.dataset.id, c.querySelector('.fl-rep').classList.contains('frais')])));
   verifier(rond.c1 && rond.c2 && rond.c3 && rond.a1 && rond.b4 && !rond.e1, 'cercle noir sur tous les vols cochés');
   await annee(p, '2025'); k = await carte(p, 'journee|2025-12-03');
-  verifier(k.h[0] === '03/12/2025 · Vol journée 87,00 €' && JSON.stringify(k.traj) === '["LFTW → LFTH → LFPB → LFTW"]' && k.bas === '3 vols · ½ indemnité zone euro', `« 03/12/2025 · Vol journée », trajet LFTW → LFTH → LFPB → LFTW (${k.bas})`);
+  verifier(k.h[0] === '03/12/2025 · Vol journée 87,00 €' && JSON.stringify(k.traj) === '["LFTW → LFTH → LFPB → LFTW"]' && k.bas === '3 vols', `« 03/12/2025 · Vol journée », trajet LFTW → LFTH → LFPB → LFTW (${k.bas})`);
   await p.click('#ou-x');
   await cocher(p, 'c3', 'journee'); await fermer(p);
   v = await vols(p); verifier(v.c1.frais.type === 'journee' && v.c2.frais.type === 'journee' && v.c3.frais.type === null, 'décoché sur un vol : les deux autres restent cochés');

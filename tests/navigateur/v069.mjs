@@ -29,8 +29,9 @@ const VOLS = [
 ];
 // Avant la mise à jour : barème 2025 déjà saisi à la main (Espagne 180,00, vol journée 90,00) ; barème 2026 saisi (France 180,00)
 const REGLAGES = [
-  { cle: 'bareme-2025', valeur: { annee: '2025', journee: 9000, pays: [{ nom: 'France', montant: 17400, zone: 'euro' }, { nom: 'Espagne', montant: 18000, zone: 'euro' }], le: L } },
-  { cle: 'bareme-2026', valeur: { annee: '2026', journee: 9000, pays: [{ nom: 'France', montant: 18000, zone: 'euro' }], le: L } },
+  { cle: 'bareme-2025', valeur: { annee: '2025', journee: 9000, ido: 0, pays: [{ nom: 'France', montant: 17400, zone: 'euro' }, { nom: 'Espagne', montant: 18000, zone: 'euro' }], le: L } },
+  // v0.73 : IDO à 0 € (ce test vérifie les montants sans retenue ; retenues testées dans v073)
+  { cle: 'bareme-2026', valeur: { annee: '2026', journee: 9000, ido: 0, pays: [{ nom: 'France', montant: 18000, zone: 'euro' }], le: L } },
   { cle: 'detachement-x', valeur: { id: 'x', du: '2025-12-30', au: '2026-01-02', pays: 'France', nuits: {}, le: L } },
 ];
 

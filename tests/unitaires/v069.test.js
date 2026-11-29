@@ -50,7 +50,8 @@ test('R169 : ce qui est saisi à la main passe avant (« modifié ») ; pays ajo
 });
 
 test('R167 : détachement du 30/12/2025 au 02/01/2026 coupé en deux lignes (Euro : 348,00 + 270,00 ; Monde : 2 + 2 jours)', () => {
-  const baremes = new Map([['2026', { annee: '2026', journee: 9000, pays: [{ nom: 'France', montant: 18000, zone: 'euro' }, { nom: 'Canada', montant: 21000, zone: 'monde' }] }]]);
+  // v0.73 : ces tests vérifient le montant des frais SANS retenue IDO (IDO à 0 € ; les retenues sont testées dans v073)
+  const baremes = new Map([['2025', { ido: 0 }], ['2026', { annee: '2026', journee: 9000, ido: 0, pays: [{ nom: 'France', montant: 18000, zone: 'euro' }, { nom: 'Canada', montant: 21000, zone: 'monde' }] }]]);
   const vols = [vol('a', '2025-12-30'), vol('b', '2026-01-02')];
   let l = lignesFrais({ vols, detachements: [{ id: 'x', du: '2025-12-30', au: '2026-01-02', pays: 'France', nuits: {} }], baremes });
   const p25 = l.find(x => x.annee === '2025'), p26 = l.find(x => x.annee === '2026');

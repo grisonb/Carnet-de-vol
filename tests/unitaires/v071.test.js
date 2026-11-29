@@ -11,7 +11,8 @@ const vol = (id, date, h, frais) => ({ ...volVide(), id, date, hDep: h, hArr: h,
 const appliquer = (vols, ch) => { const m = new Map(ch.map(v => [v.id, v])); return vols.map(v => m.get(v.id) || v); };
 const appui = (vols, id, t) => appliquer(vols, changerCase(vols, id, t, `2025-12-0${++n % 9 + 1}T10:00:00Z`));
 const types = vols => Object.fromEntries(vols.map(v => [v.id, (v.frais && v.frais.type) || null]));
-const L = vols => lignesFrais({ vols, baremes: new Map(), paysDe: () => 'France' });
+// v0.73 : ces tests vérifient le montant des frais SANS retenue IDO (IDO à 0 € ; les retenues sont testées dans v073)
+const L = vols => lignesFrais({ vols, baremes: new Map([['2025', { ido: 0 }]]), paysDe: () => 'France' });
 
 test('R180 : cocher VOL JOURNÉE sur un vol coche les trois ; décocher le 2e laisse les deux autres ; plus aucun : plus de ligne', () => {
   let v = [vol('a', '2025-12-03', '07:00'), vol('b', '2025-12-03', '10:00'), vol('c', '2025-12-03', '14:00')];

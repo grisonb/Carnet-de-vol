@@ -274,6 +274,12 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   bandeau `.formhead` sticky, boutons `.brillant` (#cancel rouge, #f-edit bleu, #f-ok vert). R184 commun.js `enchainerDates(du, au)`.
 - v0.72 : plus de `#save` (R186) : `#f-ok` (Valider) = seul enregistrement ; `valider()` enregistre puis FERME la fiche (R185) ;
   dans les tests : `click('#f-ok')`.
+- v0.73 : R187 `.formhead` = carte flottante (top 8 px, ombre pleine `--bg` au-dessus, trait bleu `::before`). R188 `[data-ter]` (`noms()`).
+  R189/R190 ordre : c-mi, c-rq, carte-zone, fe-zone, c-tp. R191/R192 frais.js : réglage PARTAGÉ `fraisjour-<date>` { ido, repas, le }
+  (`cleJour`, `PREFIXE_JOUR`, dans `estCleFrais`) ; détachement `sansIdo` { date: true }, `repas` { date: n } ; barème `ido` / `repas`
+  (`IDO_DEFAUT` 5000, `REPAS_DEFAUT` 2000) ; `lignesFrais({ …, jours })` : `brut`, `nIdo`, `nRepas`, `retenue`, `montant` net (≥ 0) ;
+  `calculLignes(x)` [{ t, k: base | moins | total }] (liste `.fr-calc`, PDF). ui/frais.js `attenteJours`, `jourFrais`, `#fe-ir` (`#fe-ido`,
+  `#fe-rep-m|p`), fenêtre `[data-ido]` / `[data-rep]`, `#dt-ret`, barème `#fb-ido` / `#fb-repas`. Anciens tests de montants : IDO à 0 €.
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.
