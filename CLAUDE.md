@@ -280,6 +280,8 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   (`IDO_DEFAUT` 5000, `REPAS_DEFAUT` 2000) ; `lignesFrais({ …, jours })` : `brut`, `nIdo`, `nRepas`, `retenue`, `montant` net (≥ 0) ;
   `calculLignes(x)` [{ t, k: base | moins | total }] (liste `.fr-calc`, PDF). ui/frais.js `attenteJours`, `jourFrais`, `#fe-ir` (`#fe-ido`,
   `#fe-rep-m|p`), fenêtre `[data-ido]` / `[data-rep]`, `#dt-ret`, barème `#fb-ido` / `#fb-repas`. Anciens tests de montants : IDO à 0 €.
+- v0.74 : R193 `[data-ter]` = code seul. R194 `#f-fn-h` supprimé (`FONCTIONS[].aide` n'est plus affiché). R195/R196 `.mstep.ms-jour|ms-nuit|ms-ifr`,
+  `#ms-regles` (classe `ifr` posée par `choisirIFR`), variables `--ms-ink` / `--ms-s` / `--ms-bord`.
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.

@@ -1,5 +1,21 @@
 # Journal des versions
 
+## v0.74 — 29/11/2026
+
+Remarques R193 à R196. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF, CSV, anomalies identiques).
+
+**R193** : sous Appr, Att. Jour et Att. Nuit, le code OACI seul (« LFTW »), sans « à ».
+
+**R194** : plus de phrase « Carnet EASA : temps en colonne… » sous la fonction (CdB, Copi., DC, Inst.) ; aucun calcul ni PDF changé.
+
+**R195 + R196 : couleurs des cases de la fiche** (maquette, Règles « C. sans couleur » en VFR) : Att. Jour bleu pastel ; Att. Nuit et
+Temps nuit gris pastel ; Appr et Temps IFR turquoise pastel ; Règles neutre en VFR, turquoise en IFR avec l'interrupteur turquoise
+(change dès qu'on bascule). Textes, chiffres et boutons − / + lisibles (contraste ≥ 4,5:1) ; lecture et modification ; mode sombre.
+Écrans étroits (≤ 380 px) : boutons − / + un peu resserrés pour tenir dans leur case (6 px de trop avant, invisibles sans fond).
+
+**Tests** : `tests/navigateur/v074.mjs` ; v073 (code sans « à ») ; test complet ; contrôle local avec le vrai fichier.
+
 ## v0.73 — 29/11/2026
 
 Remarques R187 à R192. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

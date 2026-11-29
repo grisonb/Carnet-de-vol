@@ -107,15 +107,15 @@
       <!-- v0.32 (R76) : ancien vol sans heures : l'autre heure bloc est calculée avec le temps de vol déjà saisi -->
       <p class="hint" id="f-ancien" hidden>Ancien vol sans heures : tape le départ (ou l'arrivée), l'autre heure est calculée avec le temps de vol déjà saisi, qui ne change pas.</p>
       <div class="condrow">
-        <div class="mstep"><span class="mlbl">Règles</span>
+        <div class="mstep ms-regles" id="ms-regles"><span class="mlbl">Règles</span>
           <div class="swwrap"><span id="lbl-vfr" class="on">VFR</span><button type="button" class="sw" id="f-ifr" role="switch" aria-checked="false" aria-label="VFR ou IFR"><span></span></button><span id="lbl-ifr">IFR</span></div></div>
-        <div class="mstep"><span class="mlbl">Appr</span><span class="ctl"><button type="button" data-s="approches" data-d="-1" aria-label="Approches moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-approches">0</output><button type="button" data-s="approches" data-d="1" aria-label="Approches plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
-        <div class="mstep"><label class="mlbl" for="c-ifr">Temps IFR</label><input id="c-ifr" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
+        <div class="mstep ms-ifr"><span class="mlbl">Appr</span><span class="ctl"><button type="button" data-s="approches" data-d="-1" aria-label="Approches moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-approches">0</output><button type="button" data-s="approches" data-d="1" aria-label="Approches plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
+        <div class="mstep ms-ifr"><label class="mlbl" for="c-ifr">Temps IFR</label><input id="c-ifr" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
       </div>
       <div class="condrow">
-        <div class="mstep"><span class="mlbl">Att. Jour</span><span class="ctl"><button type="button" data-s="attJour" data-d="-1" aria-label="Atterrissages jour moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attJour">1</output><button type="button" data-s="attJour" data-d="1" aria-label="Atterrissages jour plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
-        <div class="mstep"><span class="mlbl">Att. Nuit</span><span class="ctl"><button type="button" data-s="attNuit" data-d="-1" aria-label="Atterrissages nuit moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attNuit">0</output><button type="button" data-s="attNuit" data-d="1" aria-label="Atterrissages nuit plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
-        <div class="mstep"><label class="mlbl" for="c-nuit">Temps nuit</label><input id="c-nuit" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
+        <div class="mstep ms-jour"><span class="mlbl">Att. Jour</span><span class="ctl"><button type="button" data-s="attJour" data-d="-1" aria-label="Atterrissages jour moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attJour">1</output><button type="button" data-s="attJour" data-d="1" aria-label="Atterrissages jour plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
+        <div class="mstep ms-nuit"><span class="mlbl">Att. Nuit</span><span class="ctl"><button type="button" data-s="attNuit" data-d="-1" aria-label="Atterrissages nuit moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output id="s-attNuit">0</output><button type="button" data-s="attNuit" data-d="1" aria-label="Atterrissages nuit plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span><small class="m-ter" data-ter hidden></small></div>
+        <div class="mstep ms-nuit"><label class="mlbl" for="c-nuit">Temps nuit</label><input id="c-nuit" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
       </div>
       <!-- v0.32 (R76) : ancien vol : le calcul de nuit ne remplace jamais le temps saisi ; on le propose seulement -->
       <p class="nuit-calc" id="nuit-calc" role="status" hidden><span id="nuit-calc-t"></span><button type="button" class="linkbtn" id="nuit-appl">Appliquer</button></p>
@@ -144,7 +144,7 @@
         <div class="pwrap"><input id="ie-nom" autocapitalize="characters" autocomplete="off" placeholder="Trigramme, prénom ou nom" aria-label="Instructeur ou examinateur"></div>
         <div id="ie-res" class="acres" hidden></div>
       </div>
-      <p class="hint" id="f-fn-h"></p>
+      <!-- v0.74 (R194) : plus de phrase « Carnet EASA : temps en colonne… » sous la fonction -->
     </div>
 
     <div class="sec c-mi">

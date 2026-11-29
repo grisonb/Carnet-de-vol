@@ -124,9 +124,9 @@ try {
 
   console.log('R188 : terrain sous les compteurs d\'atterrissage');
   const ter = () => p.$$eval('#v-saisie [data-ter]', l => l.map(t => (t.hidden ? '' : t.textContent)));
-  verifier(JSON.stringify(await ter()) === '["à LFTH","à LFTH","à LFTH"]', `« à LFTH » sous Appr, Att. Jour et Att. Nuit (${(await ter()).join(' / ')})`);
+  verifier(JSON.stringify(await ter()) === '["LFTH","LFTH","LFTH"]', `« LFTH » sous (v0.74 : sans « à ») Appr, Att. Jour et Att. Nuit (${(await ter()).join(' / ')})`);
   await p.click('#f-edit'); await p.fill('#f-arr', 'LFXB'); await p.dispatchEvent('#f-arr', 'input'); await p.waitForTimeout(100);
-  verifier(JSON.stringify(await ter()) === '["à LFXB","à LFXB","à LFXB"]', 'arrivée changée : « à LFXB »');
+  verifier(JSON.stringify(await ter()) === '["LFXB","LFXB","LFXB"]', 'arrivée changée : « LFXB »');
   await p.fill('#f-arr', ''); await p.dispatchEvent('#f-arr', 'input'); await p.waitForTimeout(100);
   verifier(JSON.stringify(await ter()) === '["","",""]', 'arrivée vide : rien');
   await p.click('#cancel'); if (await p.isVisible('#ab-yes')) await p.click('#ab-yes'); await p.waitForSelector('#v-carnet:not([hidden])');

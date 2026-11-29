@@ -66,9 +66,9 @@ function noms() {
     $(n).classList.toggle('bad', inconnu);
     $(`[data-ajt="${i}"]`).hidden = !inconnu;
   }
-  // v0.73 (R188) : sous Appr, Att. Jour, Att. Nuit : le terrain d'arrivée (« à LFML ») ; rien si l'arrivée est vide
+  // v0.73 (R188) : sous Appr, Att. Jour, Att. Nuit : le terrain d'arrivée (« LFML ») ; rien si l'arrivée est vide
   const arr = $('#f-arr').value.trim().toUpperCase();
-  for (const t of document.querySelectorAll('#v-saisie [data-ter]')) { t.textContent = arr ? `à ${arr}` : ''; t.hidden = !arr; }
+  for (const t of document.querySelectorAll('#v-saisie [data-ter]')) { t.textContent = arr; t.hidden = !arr; } // v0.74 (R193) : le code seul
 }
 // R48 : bouton « LF » (réglage prefixeLF, mémorisé) : les cases terrain gardent « LF » et on ne tape que les 2 dernières
 // lettres. Pour un terrain hors LF : effacer le « LF » (retour arrière) libère la case, ou désactiver le bouton ; un
@@ -418,7 +418,6 @@ function choisirFonction(r) {
   const f = FONCTIONS[r];
   choisir('#f-fn', ['cdb', 'copi', 'dc', 'inst'].indexOf(r));
   $('#f-copi-l').textContent = f.autre;
-  $('#f-fn-h').textContent = f.aide;
   $('#p-add').setAttribute('aria-label', 'Ajouter ' + f.ajout);
   $('#f-copi-z').hidden = !champPersonneVisible(avion(), r);
   rendreIE();
@@ -682,6 +681,7 @@ function choisirIFR(v) {
   F.ifr = v;
   $('#f-ifr').setAttribute('aria-checked', String(v));
   $('#lbl-vfr').classList.toggle('on', !v); $('#lbl-ifr').classList.toggle('on', v);
+  $('#ms-regles').classList.toggle('ifr', !!v); // v0.74 (R196) : Règles turquoise en IFR
   if (v) poser('#c-ifr', F.bloc);
   recap();
 }

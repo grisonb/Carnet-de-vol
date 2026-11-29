@@ -1189,3 +1189,24 @@ body.consultation #f-ok{display:none!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fr-calc .moins{color:#ff8a80}}
 :root[data-theme="dark"] .fr-calc .moins{color:#ff8a80}
 .dt-ir .dt-rl{font-weight:700;font-size:14px;margin:0 2px 0 6px}
+/* v0.74 (R195 / R196) : fonds pastel des cases de la fiche (maquette, Règles « C. sans couleur » en VFR) : Att. Jour bleu, Att. Nuit et
+   Temps nuit gris, Appr et Temps IFR turquoise ; Règles neutre en VFR, turquoise en IFR (interrupteur turquoise). Lecture et modification. */
+#v-saisie .mstep.ms-jour{background:#dbeafb;--ms-ink:#13202e;--ms-s:#3d5470;--ms-bord:#a9c6ec}
+#v-saisie .mstep.ms-nuit{background:#cdd3de;--ms-ink:#13202e;--ms-s:#4a5466;--ms-bord:#a7b0c0}
+#v-saisie .mstep.ms-ifr,#v-saisie .mstep.ms-regles.ifr{background:#d6f2ef;--ms-ink:#0f4f4a;--ms-s:#2f6f69;--ms-bord:#9fd8d1}
+#v-saisie .mstep[class*="ms-"]:is(.ms-jour,.ms-nuit,.ms-ifr,.ms-regles.ifr) .mlbl,#v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr,.ms-regles.ifr) output,
+#v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr,.ms-regles.ifr) .swwrap span{color:var(--ms-ink)}
+#v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .m-ter{color:var(--ms-s)}
+#v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .ctl button,#v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .tin{background:#fff;border-color:var(--ms-bord);color:var(--ms-ink)}
+#v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .ctl button svg.ip{fill:var(--ms-ink)}
+#v-saisie .ms-regles.ifr .sw[aria-checked="true"]{background:#1f8a80}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #v-saisie .mstep.ms-jour{background:#1c3350;--ms-ink:#e7edf3;--ms-s:#a9bdd6;--ms-bord:#3a5878}
+  :root:not([data-theme="light"]) #v-saisie .mstep.ms-nuit{background:#2a3240;--ms-ink:#e7edf3;--ms-s:#aeb8c8;--ms-bord:#4a5568}
+  :root:not([data-theme="light"]) #v-saisie .mstep.ms-ifr,:root:not([data-theme="light"]) #v-saisie .mstep.ms-regles.ifr{background:#143a37;--ms-ink:#d6f2ef;--ms-s:#9fd8d1;--ms-bord:#2f6f69}
+  :root:not([data-theme="light"]) #v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .ctl button,:root:not([data-theme="light"]) #v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .tin{background:var(--surface)}}
+:root[data-theme="dark"] #v-saisie .mstep.ms-jour{background:#1c3350;--ms-ink:#e7edf3;--ms-s:#a9bdd6;--ms-bord:#3a5878}
+:root[data-theme="dark"] #v-saisie .mstep.ms-nuit{background:#2a3240;--ms-ink:#e7edf3;--ms-s:#aeb8c8;--ms-bord:#4a5568}
+:root[data-theme="dark"] #v-saisie .mstep.ms-ifr,:root[data-theme="dark"] #v-saisie .mstep.ms-regles.ifr{background:#143a37;--ms-ink:#d6f2ef;--ms-s:#9fd8d1;--ms-bord:#2f6f69}
+:root[data-theme="dark"] #v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .ctl button,:root[data-theme="dark"] #v-saisie .mstep:is(.ms-jour,.ms-nuit,.ms-ifr) .tin{background:var(--surface)}
+/* v0.74 : écrans étroits (≤ 380 px) : les compteurs − n + tiennent dans leur case colorée (avant : 6 px de trop, invisible sans fond) */
+@media (max-width:380px){#v-saisie .c-vol .mstep .ctl{gap:1px}#v-saisie .c-vol .mstep .ctl button{width:31px}#v-saisie .c-vol .mstep output{min-width:20px}}
