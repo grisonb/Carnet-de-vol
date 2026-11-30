@@ -1,5 +1,27 @@
 # Journal des versions
 
+## v0.78 — 30/11/2026
+
+Remarques R208 et R209. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF, CSV, minutes, atterrissages et approches, anomalies identiques). Format des vols inchangé.
+
+**R209 (bug) : jour « Au » du détachement.** Cause : la fenêtre n'affichait qu'une ligne par NUIT, construite « une par jour sauf le
+dernier » (`nuitsDe` : `jours(du, au).slice(0, -1)`) : un détachement du 1 au 15 s'arrêtait au 14 et le 15 n'avait pas ses repas (pas
+une question d'heure UTC). Le jour « Au » est le jour du RETOUR : il apparaît maintenant (« Retour le 15/07 ») avec ses 2 repas par
+défaut (modifiables), sans nuit, sans IDO, sans pays de nuit. Nuits et IDO : du « Du » à la veille du « Au » (01 -> 15 : 14) ; zone
+euro : 13 + 1,5 = 14,5 indemnités (comme avant) ; zone Monde : 1 par jour, « Au » compris (15, comme avant). Exemple 01 -> 15/07/2025
+France : 2 523,00 − 14 IDO × 50,00 − 30 repas × 20,00 = 1 223,00 €. Seulement pour les détachements enregistrés à partir de la v0.78
+(`auInclus`) ; ceux d'avant ne changent pas (avec la règle corrigée : seulement les 2 repas du jour du retour, − 40,00 €, s'ils
+n'avaient pas de repas saisis à la main).
+
+**R208 : fiche ouverte depuis Plus › Frais d'escale** (maquette) : ligne de plusieurs vols -> liste des vols (route + heures) pour
+choisir, un seul vol -> ouvert directement ; « Frais d'escale » en tout premier, encadré en bleu, utilisable tout de suite ; le reste
+grisé et non modifiable ; « Modifier » ne débloque que les terrains intermédiaires (ajouter, changer le code ou retirer en touchant
+son titre, compteurs Att. Jour / Att. Nuit / Appr.) ; Valider enregistre et ferme ; Fermer abandonne. Depuis l'accueil : inchangé.
+
+**Tests** : `tests/navigateur/v078.mjs`, `tests/unitaires/v078.test.js` ; tests des frais d'escale (v0.68 à v0.75) ; contrôle local
+avec le vrai fichier. Ni test rapide ni test complet (demande).
+
 ## v0.77 — 29/11/2026
 
 Remarque R207. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF,

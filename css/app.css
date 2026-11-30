@@ -1251,3 +1251,23 @@ button.ter-t.sans-code b{color:var(--feu)}
 #v-saisie .ter-ligne .mstep .ctl button{width:32px}
 #v-saisie .mstep.ms-tot .mlbl{white-space:nowrap}
 @media (max-width:380px){#v-saisie .ter-ligne .mstep .ctl{gap:2px}#v-saisie .ter-ligne .mstep .ctl button{width:31px}#v-saisie .ter-ligne .mstep output{min-width:18px}}
+/* v0.78 (R208) : fiche ouverte depuis Plus › Frais d'escale (maquette) : frais en premier, encadrés en bleu ; le reste grisé.
+   Après « Modifier » : seules les lignes « Intermédiaire » et « + Ajouter un terrain intermédiaire » sont actives. */
+.via-tag,.via-add2{display:none}
+#v-saisie.depuis-frais #fe-zone{border:2px solid #1f4e8c;box-shadow:0 2px 8px rgba(31,78,140,.18)}
+#v-saisie.depuis-frais .sec:not(#fe-zone),#v-saisie.depuis-frais .an-cadre,#v-saisie.depuis-frais .npf-zone{opacity:.42;filter:grayscale(.6)}
+#v-saisie.frais-escales .sec.c-vol:not(#fe-zone){opacity:1;filter:none}
+#v-saisie.frais-escales .c-vol>:not(#via-list):not(#via-add2):not(#via-tag){opacity:.42;filter:grayscale(.6)}
+#v-saisie.frais-escales .via-tag{display:block;width:max-content;max-width:100%;margin:10px 0 0;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#5d6676;border-radius:6px;padding:2px 7px}
+#v-saisie.frais-escales .ter-esc{border:2px solid #2f8fe0;box-shadow:0 0 0 3px rgba(47,143,224,.15)}
+#v-saisie.frais-escales .via-add2{display:block;width:100%;margin:8px 0;padding:10px;border:1.5px dashed #2f8fe0;border-radius:12px;background:var(--surface);color:#1660b0;font:inherit;font-weight:800;font-size:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #v-saisie.frais-escales .via-add2{color:#8fc3f5}}
+:root[data-theme="dark"] #v-saisie.frais-escales .via-add2{color:#8fc3f5}
+/* liste des vols d'une ligne de frais (Plus › Frais d'escale) */
+.fv-liste{display:grid;gap:8px}
+.fv-v{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink)}
+.fv-v b{display:block;font-size:17px;font-weight:800}.fv-v small{display:block;color:var(--muted);font-size:14px;font-weight:600;margin-top:2px}
+/* v0.78 (R209) : jour du retour (jour « Au ») dans la fenêtre du détachement : repas seulement (pas de nuit, pas d'IDO, pas de pays) */
+.dt-retour{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.dt-retour>span:first-child{font-weight:700;line-height:1.2}
+.dt-retour small{display:block;color:var(--muted);font-weight:600;font-size:13px}

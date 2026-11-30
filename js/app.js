@@ -61,15 +61,15 @@ async function demarrer() {
     if (retourEcran) { const f = retourEcran; retourEcran = null; montrer('plus'); f(); return; }
     montrer('carnet');
   } });
-  const ouvrirDepuisPlus = (id, retour) => {
+  const ouvrirDepuisPlus = (id, retour, opts = {}) => {
     const v = etat.vols.find(x => x.id === id);
     if (!v) return;
     $('#outil').hidden = true; $('#ou-c').innerHTML = '';
     retourEcran = retour;
-    ouvrirVol(v);
+    ouvrirSaisie(v, opts); montrer('saisie'); // v0.78 (R208) : { depuisFrais }
   };
   document.addEventListener('ouvrir-vol-traite', e => ouvrirDepuisPlus(e.detail, ecranAnomaliesTraitees));
-  document.addEventListener('ouvrir-vol-retour', e => ouvrirDepuisPlus(e.detail.id, e.detail.retour));
+  document.addEventListener('ouvrir-vol-retour', e => ouvrirDepuisPlus(e.detail.id, e.detail.retour, { depuisFrais: !!e.detail.depuisFrais }));
   initTotaux();
   initPlus();
   initRegles();

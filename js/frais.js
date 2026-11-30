@@ -30,7 +30,7 @@ export const repasDefautDet = d => (d && d.repasDefaut !== undefined && d.repasD
 export function repasJourDet(d, j) {
   const v = ((d && d.repas) || {})[j];
   if (v !== undefined && v !== null) return Math.max(0, Math.round(Number(v) || 0));
-  return d && j >= d.du && j < d.au ? repasDefautDet(d) : 0;
+  return dansJoursRepas(d, j) ? repasDefautDet(d) : 0;
 }
 // jours qui passent à 2 repas avec la v0.75 (détachements d'avant, jamais touchés) : pour le message affiché une fois
 export const joursRepasParDefaut = dets => (dets || []).filter(d => d && !d.supprime && (d.repasDefaut === undefined || d.repasDefaut === null)
@@ -133,6 +133,15 @@ const derniere = (vols, date) => vols.filter(v => v.date === date).sort((a, b) =
 export function paysAuto(vols, date, paysDe = () => null) { const v = derniere(vols, date); return v ? { pays: paysDe(v.arr), code: v.arr || '' } : null; }
 // Nuits d'un détachement : [{ date, pays, code, manuel }] (une par jour sauf le dernier). Choix à la main (d.nuits) d'abord ; sinon pays du
 // dernier atterrissage du jour ; jour sans vol (ou code inconnu) : pays de la nuit précédente ; la première : pays du détachement.
+// v0.78 (R209) : le jour « Au » est le jour du RETOUR : il apparaît dans la fenêtre (c'était le bug : la liste n'avait que les nuits,
+// « une par jour sauf le dernier »), avec ses repas (2 par défaut, modifiables), mais SANS nuit, sans IDO, sans pays de nuit.
+// Nuits = du « Du » à la veille du « Au » (01 -> 15 : 14 nuits ; zone euro 13 + 1,5) ; zone Monde : 1 par jour, « Au » compris.
+// Seulement pour un détachement enregistré à partir de la v0.78 (auInclus) ; ceux d'avant : calcul d'avant (aucun montant changé sans accord).
+export const auInclus = d => !!(d && d.auInclus && d.du && d.au && d.du <= d.au);
+export const dansNuitsDet = (d, j) => !!d && j >= d.du && j < d.au; // nuits à l'extérieur (IDO, pays de la nuit)
+export const dansJoursRepas = (d, j) => !!d && j >= d.du && (auInclus(d) ? j <= d.au : j < d.au); // jours qui ont un compteur Repas
+// détachements d'avant la v0.78 (sans jour de retour affiché, ni ses repas)
+export const detachementsSansJourRetour = dets => detachementsActifs(dets).filter(d => !d.auInclus);
 export function nuitsDe(d, { vols = [], paysDe = () => null } = {}) {
   let prec = d.pays || 'France';
   return jours(d.du, d.au).slice(0, -1).map(date => {

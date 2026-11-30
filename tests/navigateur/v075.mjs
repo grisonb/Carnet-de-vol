@@ -114,7 +114,7 @@ try {
   verifier(await repasFenetre() === '2,1,0', `compteur Repas modifiable, jamais sous 0 (${await repasFenetre()})`);
   await p.click('#dt-ok'); await p.waitForTimeout(300);
   l = await lig(); const neuf = Object.entries(l).find(([k]) => k !== 'dj' && k !== 'dm');
-  verifier(neuf && neuf[1] === 3, `détachement neuf enregistré : 2 + 1 + 0 = ${neuf && neuf[1]} repas (un 0 reste 0)`);
+  verifier(neuf && neuf[1] === 5, `détachement neuf enregistré : 2 + 1 + 0 + 2 (jour du retour, v0.78) = ${neuf && neuf[1]} repas (un 0 reste 0)`);
   await fermer();
 
   console.log('R197 : retour en VFR = temps IFR à 0h00');

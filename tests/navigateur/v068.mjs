@@ -225,7 +225,10 @@ try {
     const m = await p.evaluate(() => ({ deborde: document.documentElement.scrollWidth > innerWidth, petites: [...document.querySelectorAll('#ou-c button, #ou-c input, #ou-c select, #fa-l .lv')].filter(e => e.getBoundingClientRect().height < 40 && e.offsetParent).map(e => e.id || e.className) }));
     verifier(!m.deborde && !m.petites.length, `${largeur} px : année lisible, zones d'appui ≥ 40 px${m.petites.length ? ' — ' + m.petites.join(',') : ''}`);
     await p.screenshot({ path: join(CAPT, `v068-annee-${largeur}.png`), fullPage: true }); }
-  await p.click('#fa-l [data-ligne="j2|2026-06-02"]'); await p.waitForSelector('#v-saisie:not([hidden])');
+  await p.click('#fa-l [data-ligne="j2|2026-06-02"]');
+  // v0.78 (R208) : ligne de plusieurs vols (J.1 + J.2) : d'abord la liste des vols, puis le vol choisi
+  if (await p.waitForSelector('#fv-l', { timeout: 2000 }).catch(() => null)) await p.click('#fv-l .fv-v >> nth=0');
+  await p.waitForSelector('#v-saisie:not([hidden])');
   verifier((await p.inputValue('#f-date')) === '2026-06-02', 'appui sur une ligne : le vol s\'ouvre');
   await p.click('#cancel'); await p.waitForSelector('#fa-l');
   verifier(await p.isVisible('#fa-l'), 'en le fermant : retour à l\'année');

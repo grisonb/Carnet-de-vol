@@ -5,7 +5,7 @@
 import { $, esc, toast, ouvrirOutil, proposerFichier, enchainerDates } from './commun.js';
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVolsFrais, enConsultation } from '../etat.js';
 import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, detachementDe, detachementsActifs, nuitsDe, cleBareme, cleDetachement,
-  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut } from '../frais.js';
+  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol, dansNuitsDet, dansJoursRepas, auInclus, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut } from '../frais.js';
 import { estSimulation as estSimulationFrais } from '../modele.js';
 import { terrain } from '../terrains.js';
 import { nomPays } from '../pays.js';
@@ -15,6 +15,7 @@ import { dixiemesAvion } from '../vols-groupes.js';
 import { remarqueCarnet } from '../missions.js';
 import { nomFichier } from '../sauvegarde.js';
 import { nouvelId } from '../modele.js';
+import { ligneHeures } from './carnet.js'; // v0.78 (R208) : heures des vols dans la liste de choix
 
 // ---------- Données ----------
 export function donneesFrais() {
@@ -189,7 +190,7 @@ export function ouvrirDetachement(det, { du, apres } = {}) {
   if (enConsultation()) return;
   // v0.75 (R198) : 2 repas par jour par défaut (détachement neuf, ou d'avant sans repas saisis) ; figé ici pour que changer un jour ne change pas les autres
   dt = det ? { ...det, nuits: { ...(det.nuits || {}) }, sansIdo: { ...(det.sansIdo || {}) }, repas: { ...(det.repas || {}) }, repasDefaut: repasDefautDet(det) }
-    : { id: nouvelId(), du, au: ajouterJours(du, 1), pays: 'France', nuits: {}, sansIdo: {}, repas: {}, repasDefaut: REPAS_DET_DEFAUT, nouveau: true };
+    : { id: nouvelId(), du, au: ajouterJours(du, 1), pays: 'France', nuits: {}, sansIdo: {}, repas: {}, repasDefaut: REPAS_DET_DEFAUT, auInclus: true, nouveau: true }; // v0.78 (R209) : jour « Au » inclus
   dtApres = apres || null;
   $('#dt-du').value = dt.du; $('#dt-au').value = dt.au;
   $('#dt-del').hidden = !!dt.nouveau;
@@ -209,7 +210,11 @@ function rendreDetachement() {
     + `<span class="dt-ir"><button type="button" class="cbox" role="checkbox" data-ido="${x.date}" aria-checked="${!dt.sansIdo[x.date]}" aria-label="IDO nuit du ${dateFr(x.date)}">IDO</button>`
     + `<span class="ctl"><span class="dt-rl">Repas</span><button type="button" data-rep="${x.date}" data-d="-1" aria-label="Repas du ${dateFr(x.date)} moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output>${repasJourDet(dt, x.date)}</output>`
     + `<button type="button" data-rep="${x.date}" data-d="1" aria-label="Repas du ${dateFr(x.date)} plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></span></div>`).join('')
-    || '<p class="hint">Aucune nuit (un seul jour).</p>';
+    || (auInclus(dt) ? '' : '<p class="hint">Aucune nuit (un seul jour).</p>');
+  // v0.78 (R209) : le jour « Au » = jour du retour : affiché avec ses repas, sans nuit, sans IDO, sans pays
+  if (valide && auInclus(dt)) $('#dt-nuits').insertAdjacentHTML('beforeend', `<div class="dt-retour" data-retour="${dt.au}"><span>Retour le ${dateFr(dt.au).slice(0, 5)} <small>pas de nuit</small></span>`
+    + `<span class="dt-ir"><span class="ctl"><span class="dt-rl">Repas</span><button type="button" data-rep="${dt.au}" data-d="-1" aria-label="Repas du ${dateFr(dt.au)} moins"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.75h16v2.5H4z"/></svg></button><output>${repasJourDet(dt, dt.au)}</output>`
+    + `<button type="button" data-rep="${dt.au}" data-d="1" aria-label="Repas du ${dateFr(dt.au)} plus"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button></span></span></div>`);
   for (const el of document.querySelectorAll('#dt-nuits [data-nuit]')) { const p = n.find(x => x.date === el.dataset.nuit).pays; poserPays(el, el.dataset.nuit.slice(0, 4), p); el.dataset.avantNuit = p || ''; } // barème de l'année de la nuit
   const d = donneesFrais(), autres = d.detachements.filter(x => x.id !== dt.id);
   const ls = valide ? lignesFrais({ vols: etat.vols, detachements: [...autres, dt], baremes: d.baremes, paysDe }).filter(x => x.detachementId === dt.id) : [];
@@ -233,11 +238,11 @@ function erreurDetachement() {
 async function enregistrerDetachement() {
   const err = erreurDetachement();
   if (err) { $('#dt-err').textContent = err; return; }
-  const nuits = Object.fromEntries(Object.entries(dt.nuits).filter(([d, p]) => d >= dt.du && d < dt.au && p)); // v0.70 : un choix à la main est toujours gardé
-  const dans = (o, garde0) => Object.fromEntries(Object.entries(o || {}).filter(([d, v]) => d >= dt.du && d < dt.au && (v || (garde0 && v === 0)))); // v0.73 : IDO / repas des nuits du détachement
+  const nuits = Object.fromEntries(Object.entries(dt.nuits).filter(([d, p]) => dansNuitsDet(dt, d) && p)); // nuits seulement (pas le jour du retour) // v0.70 : un choix à la main est toujours gardé
+  const dans = (o, garde0, dedans = dansNuitsDet) => Object.fromEntries(Object.entries(o || {}).filter(([d, v]) => dedans(dt, d) && (v || (garde0 && v === 0)))); // v0.73 : IDO / repas des nuits du détachement
   const { nouveau, ...val } = dt;
   // v0.75 (R198) : un repas saisi (même 0) est gardé ; les jours jamais touchés comptent repasDefaut (2)
-  if (await enregistrerReglage(cleDetachement(dt.id), { ...val, nuits, sansIdo: dans(dt.sansIdo), repas: dans(dt.repas, true), le: new Date().toISOString() }) === false) return;
+  if (await enregistrerReglage(cleDetachement(dt.id), { ...val, nuits, sansIdo: dans(dt.sansIdo), repas: dans(dt.repas, true, dansJoursRepas), le: new Date().toISOString() }) === false) return;
   $('#dt-modal').hidden = true;
   const f = dtApres; dt = null; dtApres = null;
   if (f) await f();
@@ -328,6 +333,18 @@ function lireBareme(annee) {
   if (Number.isNaN(repas)) return { err: 'Repas : montant invalide (ex. 20,00)' };
   return { b: { annee: String(annee), journee, pays, ido: ido === null || ido === IDO_DEFAUT ? null : ido, repas: repas === null || repas === REPAS_DEFAUT ? null : repas } };
 }
+// v0.78 (R208) : vol ouvert depuis Frais d'escale : une ligne de plusieurs vols propose d'abord la liste (route + heures) ;
+// un seul vol : ouvert directement. La fiche s'ouvre « depuis les frais » (frais en premier, le reste grisé).
+const ouvrirDepuisFrais = (id, annee) => document.dispatchEvent(new CustomEvent('ouvrir-vol-retour', { detail: { id, retour: () => ecranAnneeFrais(annee), depuisFrais: true } }));
+function choisirVolFrais(x, annee) {
+  const vols = [...new Map(x.vols.map(v => [v.id, v])).values()];
+  if (vols.length === 1) { ouvrirDepuisFrais(vols[0].id, annee); return; }
+  const jours = [...new Set(vols.map(v => v.date))].sort();
+  const c = ouvrirOutil(`${jours.map(j => dateFr(j)).join(' – ')} · ${vols.length} vols`,
+    `<div class="fv-liste" id="fv-l">${vols.map(v => `<button type="button" class="fv-v" data-fv="${esc(v.id)}"><span><b>${esc([v.dep, ...(v.escales || []).map(e => e.code || e.nom), v.arr].filter(Boolean).join(' → '))}</b>`
+      + `<small>${jours.length > 1 ? esc(dateFr(v.date).slice(0, 5)) + ' · ' : ''}${esc(ligneHeures(v))}</small></span><span class="pch" aria-hidden="true">›</span></button>`).join('')}</div>`);
+  c.querySelector('#fv-l').addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (b) ouvrirDepuisFrais(b.dataset.fv, annee); });
+}
 export function ecranAnneeFrais(annee) {
   anneeOuverte = String(annee);
   const d = donneesFrais(), b = baremeDe(d.baremes, annee), a = anneeFrais(lignesActuelles(), annee);
@@ -365,7 +382,7 @@ export function ecranAnneeFrais(annee) {
     const el = e.target.closest('[data-ligne]'); if (!el) return;
     const x = a.lignes.find(l => l.id === el.dataset.ligne); if (!x) return;
     if (x.detachementId) { ouvrirDetachement(d.detachements.find(t => t.id === x.detachementId)); return; }
-    if (x.vols[0]) document.dispatchEvent(new CustomEvent('ouvrir-vol-retour', { detail: { id: x.vols[0].id, retour: () => ecranAnneeFrais(annee) } }));
+    if (x.vols[0]) choisirVolFrais(x, annee);
   });
   c.querySelector('#fa-l').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ligne]')) { e.preventDefault(); e.target.click(); } });
   c.querySelector('#fa-pdf').addEventListener('click', () => exporterPdf(annee));

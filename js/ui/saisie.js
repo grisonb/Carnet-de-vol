@@ -937,7 +937,31 @@ export function ouvrirSaisie(vol, opts = {}) {
     arriveePosition: F.arrPos, brouillon: true, simulation: F.simulation } : (vol || null));
   // v0.44 (R112) : un vol enregistré s'ouvre en LECTURE SEULE (crayon -> modification) ; nouveau vol, brouillon NPF : modification
   fixerLecture(!!vol && !brouillon && !opts.modifier);
+  // v0.78 (R208) : ouvert depuis Plus › Frais d'escale : frais en premier (encadrés), le reste grisé ; le crayon ne débloque que
+  // les terrains intermédiaires. Depuis l'accueil (ou tout autre chemin) : fiche inchangée.
+  modeFrais = vol && !brouillon && opts.depuisFrais ? 'lecture' : null;
+  appliquerModeFrais();
   requestAnimationFrame(ajusterDate); // v0.46 (R118)
+}
+
+// ---------- v0.78 (R208) : fiche ouverte depuis Frais d'escale ----------
+let modeFrais = null, feAncre = null; // null | 'lecture' | 'escales'
+const AUTORISES_ESCALES = '#cancel, #f-ok, #fe-zone, #via-list, #via-add2';
+export const modeFiche = () => modeFrais;
+function appliquerModeFrais() {
+  const s = $('#v-saisie'), fe = $('#fe-zone');
+  if (!feAncre) { feAncre = document.createComment('place des frais d\'escale'); fe.before(feAncre); }
+  s.classList.toggle('depuis-frais', !!modeFrais);
+  s.classList.toggle('frais-escales', modeFrais === 'escales');
+  if (modeFrais) $('#v-saisie .sec.c-vol').before(fe); // tout en premier, avant la date
+  else feAncre.after(fe);
+}
+// crayon depuis les frais : seuls les terrains intermédiaires (ajout, retrait, code, compteurs) ; les champs restent en lecture seule
+function modifierEscalesSeules() {
+  modeFrais = 'escales';
+  fixerLecture(false);
+  for (const el of $('#v-saisie').querySelectorAll('input, textarea')) if (!el.closest('#fe-zone') && !el.readOnly) { el.readOnly = true; el.dataset.lecture = '1'; }
+  appliquerModeFrais();
 }
 
 // ---------- v0.61 (R155) : anomalies du vol (l'app ne corrige rien) ----------
@@ -998,7 +1022,8 @@ async function valider() {
   await enregistrer();
 }
 function bloquerEnLecture(e) {
-  if (!lecture || !e.target.closest || e.target.closest(AUTORISES_LECTURE)) return;
+  if (modeFrais === 'escales') { if (!e.target.closest || e.target.closest(AUTORISES_ESCALES)) return; } // v0.78 (R208)
+  else if (!lecture || !e.target.closest || e.target.closest(AUTORISES_LECTURE)) return;
   if (e.type === 'keydown' && (e.key === 'Tab' || e.key === 'Escape')) return;
   if (e.type !== 'touchstart' && e.type !== 'pointerdown') e.preventDefault(); // le défilement de la page reste libre
   e.stopImmediatePropagation();
@@ -1197,10 +1222,11 @@ export function initSaisie({ fermer }) {
   // v0.71 (R182 / R183) : « Fermer » quitte le vol ; ce qui a été changé dans la fiche sans le crayon (frais) est abandonné sans
   // question ; une modification faite avec le crayon : « Abandonner la saisie ? » comme avec la flèche retour
   $('#cancel').addEventListener('click', () => {
+    if (modeFrais === 'escales') { modeFrais = null; appliquerModeFrais(); F = null; abandonnerFrais(); fixerLecture(false); quitter(); return; } // v0.78 (R208) : Fermer abandonne
     if (F && F.vol && !F.npf && !lecture && saisieModifiee()) { $('#ab-modal').hidden = false; return; }
     F = null; abandonnerFrais(); fixerLecture(false); quitter();
   });
-  $('#f-edit').addEventListener('click', () => { if (!F || !lecture || enConsultation()) return; fixerLecture(false); });
+  $('#f-edit').addEventListener('click', () => { if (!F || !lecture || enConsultation()) return; if (modeFrais) modifierEscalesSeules(); else fixerLecture(false); });
   $('#f-ok').addEventListener('click', () => valider().catch(e => { $('#f-err').textContent = 'Erreur : ' + e.message; }));
   for (const t of ['click', 'dblclick', 'mousedown', 'pointerdown', 'keydown', 'beforeinput', 'input', 'change'])
     $('#v-saisie').addEventListener(t, bloquerEnLecture, true);
@@ -1271,6 +1297,7 @@ export function initSaisie({ fermer }) {
 
   // escales
   $('#via-add').addEventListener('click', () => ouvrirEscale(-1));
+  $('#via-add2').addEventListener('click', () => ouvrirEscale(-1)); // v0.78 (R208)
   $('#via-list').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (b) ouvrirEscale(Number(b.dataset.vi)); });
   champOACI('#vm-icao', null, nomVM, { espace: 'LFML' }); // v0.58 (R148)
   $('#tz-lf').addEventListener('click', async () => { await ecrireReglageDiscret('prefixeLF', !prefixeLF()); majBoutonLF(); });
