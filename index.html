@@ -220,6 +220,8 @@
         <div class="tline"><span id="r-col-l">Multi-pilote</span><input id="c-col" class="num" value="0h00" inputmode="decimal" aria-label="Temps colonne avion"></div>
         <div class="tline"><span id="r-fn-l">Commandant de bord</span><input id="c-fn" class="num" value="0h00" inputmode="decimal" aria-label="Temps de ma fonction"></div>
         <div id="rec-x"></div>
+        <!-- v0.80 (R211) : carnet / page / ligne du vol et clôture de la page (ou du carnet) après ce vol -->
+        <div id="clo-zone" class="clo-zone" hidden></div>
       </div>
     </div>
 
@@ -287,6 +289,8 @@
         <button type="button" class="prow2" id="pl-tit"><span class="pi pi-vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></span><span class="ptx"><b>Titulaire du carnet</b><small id="pl-tit-s">Nom imprimé sur le PDF</small></span><span class="pch" aria-hidden="true">›</span></button>
         <!-- v0.68 (R166) : frais d'escale (indemnités journalières, frais réels) : une ligne par année, barème, liste, PDF -->
         <button type="button" class="prow2" id="pl-frais"><span class="pi pi-tp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zm2 2v8h14V8zm7 1.5a2.5 2.5 0 1 1-2.5 2.5A2.5 2.5 0 0 1 12 9.5zM6 9h2v2H6zm10 4h2v2h-2z"/></svg></span><span class="ptx"><b>Frais d'escale</b><small id="pl-frais-s">Vols journée, J.1 / J.2, détachements : montants par année, PDF</small></span><span class="pch" aria-hidden="true">›</span></button>
+        <!-- v0.80 (R212) : format des carnets papier (pages, lignes) et page en cours -->
+        <button type="button" class="prow2" id="pl-papier"><span class="pi pi-tp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm2 2v13a1 1 0 0 0 1 1h9V6a1 1 0 0 0-1-1zm2 3h6v2H9zm0 4h6v2H9z"/></svg></span><span class="ptx"><b>Format Carnet Papier</b><small id="pl-papier-s">Carnets, pages, lignes par page ; page en cours</small></span><span class="pch" aria-hidden="true">›</span></button>
       </div>
       <h3 class="pgrp">Sauvegarde</h3>
       <div class="pcard">

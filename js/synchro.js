@@ -17,6 +17,7 @@ export const MAGASINS = ['vols', 'avions', 'personnes', 'reglages'];
 // NAS, bouton « LF », état des copies…) et ne voyagent jamais.
 export const REGLAGES_PARTAGES = ['etiquettes', 'missionsAjoutees', 'missionsMasquees', 'terrainsPerso', 'regles', 'compteurs',
   'bandeHeures', 'titulaire', 'typesPerso', 'reference',
+  'carnetPapier', // v0.80 (R211 / R212) : format des carnets papier, page en cours, clôtures de page / carnet
   'doublonsVus', // v0.24 : paires « Garder les deux » (même choix sur les deux appareils)
   'socleAdresse', // v0.48 (R122) : adresse de la web app du socle OPS / IFR (revient seule sur un nouvel appareil)
   'rattrapageInstExam', // v0.53 (R130) : « Compléter instructeur / examinateur depuis FlyLog » déjà fait (bouton masqué partout)

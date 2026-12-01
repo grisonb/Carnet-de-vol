@@ -1,5 +1,7 @@
 // Écran de saisie / modification d'un vol (comme la maquette, de haut en bas).
 
+import { paginationActuelle, cfgPapier, enregistrerPapier, texteLigne } from './papier.js';
+import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet } from '../papier.js';
 import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX } from './commun.js';
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVol, supprimerVol, enregistrerPersonne, supprimerPersonne,
   listeMissions, trouverPersonne, enregistrerAvion, enConsultation, enregistrerPersonneEtVols, nomAfficheVol, listeDesCompteurs } from '../etat.js';
@@ -942,7 +944,7 @@ export function ouvrirSaisie(vol, opts = {}) {
   // v0.79 (R210) : carnet papier (vol choisi absent : décoché, le vol est à sa date)
   const pa = vol && vol.papierApres && etat.vols.some(x => x.id === vol.papierApres.id) ? vol.papierApres : null;
   F.papier = { coche: !!pa, id: pa ? pa.id : null, le: pa ? pa.le : null };
-  rendrePapier();
+  rendrePapier(); rendreCloture(); // v0.80 (R211)
   F.empreinte = empreinte();
   modeFrais = vol && !brouillon && opts.depuisFrais ? 'lecture' : null;
   appliquerModeFrais();
@@ -956,7 +958,45 @@ export function ouvrirSaisie(vol, opts = {}) {
 const cleTemps = v => `${v.date || ''} ${v.hDep || ''}`;
 function optionsPapier() {
   const soi = { date: $('#f-date').value || (F.vol && F.vol.date) || '', hDep: (instants() || {}).hDep || (F.vol && F.vol.hDep) || '' };
-  return etat.vols.filter(x => (!F.vol || x.id !== F.vol.id) && !estSimulation(x) && cleTemps(x) > cleTemps(soi));
+  let l = etat.vols.filter(x => (!F.vol || x.id !== F.vol.id) && !estSimulation(x) && cleTemps(x) > cleTemps(soi));
+  // v0.80 (R210) : page en cours définie : seulement les vols de la page en cours (jamais sur une page clôturée) ; le choix déjà enregistré reste proposé
+  const pg = paginationActuelle(), c = pg.courante;
+  if (c) l = l.filter(x => { const q = pg.pos.get(x.id); return (q && q.carnet === c.carnet && q.page === c.page) || x.id === (F.papier && F.papier.id); });
+  return l;
+}
+// ---------- v0.80 (R211) : clôturer la page (ou le carnet) après ce vol ----------
+const ICONE_PAGE = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2.5h9a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 6h5M6 9h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+function rendreCloture() {
+  const z = $('#clo-zone'), v = F && F.vol;
+  const pg = paginationActuelle(), q = v ? pg.pos.get(v.id) : null;
+  z.hidden = !q;
+  if (!q) { z.innerHTML = ''; return; }
+  const c = pg.courante, f = pg.fin.get(v.id), surPageEnCours = c && q.carnet === c.carnet && q.page === c.page;
+  let h = `<p class="clo-cp">${esc(texteLigne(q))}</p>`;
+  if (f && v.id === pg.derniereFin) {
+    h += `<p class="clo-ok">✓ ${f.type === 'carnet' ? `Carnet ${f.carnet} clôturé` : `Page ${f.page} clôturée`} après ce vol</p>`
+      + `<button type="button" class="clo-b clo-annuler" id="clo-annuler">Annuler la clôture ${f.type === 'carnet' ? 'du carnet' : 'de la page'}</button>`
+      + `<p class="clo-info">Le vol suivant commencera ${f.type === 'carnet' ? `le carnet ${c.carnet}, page ${c.page}` : `la page ${c.page}`}.</p>`;
+  } else if (f) h += `<p class="clo-ok">${f.type === 'carnet' ? `Carnet ${f.carnet} clôturé` : `Page ${f.page} clôturée`} après ce vol</p>`;
+  else if (surPageEnCours) {
+    h += `<button type="button" class="clo-b" id="clo-page">${ICONE_PAGE}Clôturer la page ${q.page} après ce vol</button>`;
+    if (q.page >= c.derniere) {
+      const suivant = formatCarnet(cfgPapier(), q.carnet + 1);
+      h += `<button type="button" class="clo-b clo-carnet" id="clo-carnet">${ICONE_PAGE}Clôturer le carnet ${q.carnet} après ce vol</button>`
+        + `<p class="clo-info">Dernière page du carnet ${q.carnet}. Le vol suivant commencera le carnet ${q.carnet + 1}, page ${suivant.premiere}.</p>`;
+    }
+    h += `<p class="clo-info${c.n > c.lignes ? ' trop' : ''}">Page ${q.page} : ${c.n} ligne${c.n > 1 ? 's' : ''} / ${c.lignes}</p>`;
+  }
+  z.innerHTML = h;
+}
+async function actionCloture(type) {
+  const v = F && F.vol; if (!v) return;
+  let cfg = cfgPapier();
+  if (type === 'annuler') cfg = annulerCloture(cfg, v.id);
+  else { const q = paginationActuelle().pos.get(v.id); cfg = cloturer(cfg, v.id, type); if (type === 'carnet' && q) cfg = avecCarnetSuivant(cfg, q.carnet); }
+  if (await enregistrerPapier(cfg) === false) return;
+  toast(type === 'annuler' ? 'Clôture annulée' : type === 'carnet' ? 'Carnet clôturé après ce vol' : 'Page clôturée après ce vol');
+  rendreCloture();
 }
 function rendrePapier() {
   if (!F) return;
@@ -1011,7 +1051,7 @@ async function ignorerAnomalies() {
 // le crayon, LF / LOC / UTC, la carte (flammes figées : voir carte.js), la fiche de l'avion (« i », sans son crayon) et
 // l'ouverture du détail des compteurs. Ni « Enregistrer » ni « Supprimer » (style).
 let lecture = false;
-const AUTORISES_LECTURE = '#cancel, #f-edit, #f-ok, .tz-groupe, #carte-zone, #ac-fiche, #an-cadre, #fe-zone'; // v0.68 : frais d'escale (pas une donnée du carnet) // v0.61 : « Ignorer » ne change aucune donnée // v0.56 : « Compteurs › » bloqué en lecture
+const AUTORISES_LECTURE = '#cancel, #f-edit, #f-ok, .tz-groupe, #carte-zone, #ac-fiche, #an-cadre, #fe-zone, #clo-zone'; // v0.80 : clôture de page (pas une donnée du vol) // v0.68 : frais d'escale (pas une donnée du carnet) // v0.61 : « Ignorer » ne change aucune donnée // v0.56 : « Compteurs › » bloqué en lecture
 export const enLecture = () => lecture;
 function fixerLecture(oui) {
   lecture = oui;
@@ -1328,6 +1368,7 @@ export function initSaisie({ fermer }) {
   $('#via-add2').addEventListener('click', () => ouvrirEscale(-1)); // v0.78 (R208)
   // v0.79 (R210) : carnet papier
   $('#pa-tard').addEventListener('click', () => { if (!F) return; F.papier.coche = !F.papier.coche; rendrePapier(); });
+  $('#clo-zone').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || enConsultation()) return; actionCloture({ 'clo-page': 'page', 'clo-carnet': 'carnet', 'clo-annuler': 'annuler' }[b.id]).catch(x => toast('Erreur : ' + x.message)); });
   $('#pa-apres').addEventListener('change', () => { if (F) F.papier.id = $('#pa-apres').value || null; });
   $('#f-date').addEventListener('change', () => { if (F && F.papier && F.papier.coche) rendrePapier(); });
   $('#via-list').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (b) ouvrirEscale(Number(b.dataset.vi)); });

@@ -17,6 +17,7 @@ import { initSocle } from './ui/socle.js';
 import { initSynchro, synchroModifiee, majBandeaux } from './ui/synchro.js';
 import { initAnomaliesTraitees, ecranAnomaliesTraitees } from './ui/anomalies-traitees.js';
 import { initFrais } from './ui/frais.js';
+import { initPapier } from './ui/papier.js';
 import { etat } from './etat.js';
 import { invaliderStats } from './ui/avions.js';
 import { VERSION } from './version.js';
@@ -127,6 +128,7 @@ async function demarrer() {
   initSocle(); // v0.48 (R122) : socle OPS / IFR
   initAnomaliesTraitees(); // v0.62 (R156)
   initFrais(); // v0.68 (R166)
+  initPapier(); // v0.80 (R212)
   setTimeout(verifierVolsNpf, 1200); // vols envoyés par NPF-Q400, discrètement
   finLancement(); // v0.40 (R102) : l'écran de lancement bleu nuit laisse place au carnet
   document.body.dataset.pret = '1';

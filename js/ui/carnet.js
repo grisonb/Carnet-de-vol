@@ -6,6 +6,7 @@
 
 import { $, esc, codeAvecDrapeau, enchainerDates, toast } from './commun.js';
 import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier } from '../papier.js';
+import { paginationActuelle, texteLigne } from './papier.js';
 import { etat, avionDe, reglage, enregistrerReglage, ecrireReglageDiscret, nomAfficheVol, enregistrerVol } from '../etat.js';
 import { estAReporter, basculerReport } from '../report.js';
 import { anomaliesActuelles, TRIANGLE } from './anomalies.js';
@@ -188,13 +189,15 @@ export function carteVol(v, voir = false) {
   // v0.79 (R210) : écrit en retard sur le papier : cadre orange + « Écrit après le vol du JJ/MM/AAAA » (date du vol choisi)
   const refP = refValide(v, papierParId);
   const tard = refP ? `<div class="fl-tard"><span>Écrit après le vol du ${esc(dateFr(dateAffichee(refP) || refP.date))}</span></div>` : '';
+  // v0.80 (R211) : « Carnet X · page N · ligne L » (petit, gris) pour les vols à partir du premier vol de la page en cours
+  const qp = paginationActuelle().pos.get(v.id), cp = qp ? `<div class="fl-cp">${esc(texteLigne(qp))}</div>` : '';
   return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${refP ? ' tard' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
     ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b><span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
     <div class="fl-id">${ligne}</div>
     <div class="fl-meta num">${esc(ligneHeures(v))}</div>
     ${tard}
     <div class="chips">${puces.join('')}</div>
-    ${mission ? `<div class="fl-rem">${esc(mission)}</div>` : ''}${voir ? `<span class="fl-voir" data-voir="${esc(v.id)}">Voir dans le carnet ›</span>` : ''}${anomalie ? `<span class="fl-an" role="img" aria-label="Anomalie à vérifier">${TRIANGLE}</span>` : ''}${rondReport(v)}</button></div>`;
+    ${mission ? `<div class="fl-rem">${esc(mission)}</div>` : ''}${cp}${voir ? `<span class="fl-voir" data-voir="${esc(v.id)}">Voir dans le carnet ›</span>` : ''}${anomalie ? `<span class="fl-an" role="img" aria-label="Anomalie à vérifier">${TRIANGLE}</span>` : ''}${rondReport(v)}</button></div>`;
 }
 // v0.61 (R154) : rond « reporté sur le carnet papier » en bas à droite (vert coché = reporté ; vide = à reporter).
 // Zone d'appui 40 × 40 px ; un appui coche / décoche seulement (n'ouvre pas le vol). Pas pour un vol de simulation.
@@ -219,6 +222,11 @@ function annoncerOrphelinsPapier() {
   toast(o.length === 1 ? `Le vol après lequel le vol du ${dateFr(dateAffichee(o[0]) || o[0].date)} était écrit a été supprimé : ce vol revient à sa date.`
     : `${o.length} vols écrits en retard reviennent à leur date (le vol après lequel ils étaient écrits a été supprimé).`, 5000);
 }
+// v0.80 (R211) : trait « Fin page N · carnet X » entre le dernier vol d'une page et le vol suivant (au-dessus dans la liste)
+function finDePage(v) {
+  const f = paginationActuelle().fin.get(v.id);
+  return f ? `<div class="fin-page" data-fin="${esc(v.id)}"><span>Fin page ${f.page} · carnet ${f.carnet}</span></div>` : '';
+}
 let filtreAnomalies = false;
 function majBoutonAnomalies() {
   const n = anomaliesActuelles().size, b = $('#an-btn');
@@ -238,7 +246,7 @@ function afficherPaquet() {
       moisCourant = m;
       html += enteteMois(m);
     }
-    html += carteVol(v, enRecherche);
+    html += finDePage(v) + carteVol(v, enRecherche);
   }
   $('#list').insertAdjacentHTML('beforeend', html);
   ajusterTypes();
@@ -274,7 +282,7 @@ function afficherAvant() {
   for (let i = de; i < debut; i++) {
     const v = resultats[i], m = moisDe(v);
     if (m !== mois) { mois = m; html += enteteMois(m); }
-    html += carteVol(v, enRecherche);
+    html += finDePage(v) + carteVol(v, enRecherche);
   }
   const liste = $('#list'), repere = liste.querySelector('.flrow');
   const haut = repere ? repere.getBoundingClientRect().top : 0;

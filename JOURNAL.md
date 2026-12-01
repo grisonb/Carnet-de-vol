@@ -1,5 +1,30 @@
 # Journal des versions
 
+## v0.80 — 01/12/2026
+
+Remarques R210 (compléments), R211, R212. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet
+EASA inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, anomalies identiques sur le vrai fichier).
+
+**R212 : Plus › « Format Carnet Papier ».** Une ligne par carnet (n°, 1re page, dernière page, lignes par page), pré-rempli (carnets
+1 à 3 : pages 6 à 157, 14 lignes ; 4 et 5 : pages 12 à 159, 12 lignes) ; « + Ajouter un carnet » reprend le format du précédent ;
+« Page en cours » : carnet, page et premier vol de cette page (point de départ des numéros). Réglage PARTAGÉ `carnetPapier`
+(synchro, sauvegarde ; carnet.php v5 garde les réglages sans les lire) ; une place `reperes` est prévue pour les repères du passé,
+vide pour l'instant.
+
+**R211 : clôturer la page depuis la fiche du vol**, en bas de « Temps du carnet » : petite ligne « Carnet X · page N · ligne L »,
+bouton « Clôturer la page N après ce vol » et rappel « Page N : x lignes / 12 » (une séance de simulateur = une ligne ; vols de
+simulation NPF hors carnet). Rien ne se clôture tout seul. Après : « Annuler la clôture de la page » (dernière clôture seulement ;
+plus anciennes : simple texte). Clôturer après un vol qui n'est pas le dernier : les suivants passent sur la page d'après. Dernière
+page du carnet : second bouton violet « Clôturer le carnet X après ce vol » (le carnet suivant est créé avec le format du précédent,
+commence à sa 1re page). Utilisable en lecture (pas une donnée du vol). Accueil : trait « Fin page N · carnet X » et petite ligne
+« Carnet X · page N · ligne L » sous les cartes à partir du premier vol de la page en cours. PDF EASA : pagination inchangée.
+
+**R210 (compléments)** : avec une page en cours, « Après le vol du » ne propose que les vols de la page en cours (un vol écrit en
+retard ne va jamais sur une page clôturée) ; il prend sa ligne à sa place sur le papier.
+
+**Tests** : `tests/navigateur/v080.mjs`, `tests/unitaires/v080.test.js` ; v0.23 (synchro du réglage, faux NAS v5) ; v0.79,
+parcours, v0.12, v0.14, v0.24 ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.79 — 01/12/2026
 
 Remarque R210. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé pour un carnet

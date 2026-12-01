@@ -84,7 +84,8 @@ const etatPage = p => p.evaluate(async () => {
   const tot = t.calculerTotaux(e.etat.vols, e.etat.avions);
   return { vols: e.etat.vols.length, avions: e.etat.avions.size, ids: e.etat.vols.map(v => v.id).sort().join(','), totaux: JSON.stringify(tot),
     titulaire: e.etat.reglages.titulaire || '', photo: [...e.etat.avions.values()].some(a => a.photo),
-    papier: JSON.stringify(e.etat.vols.filter(v => v.papierApres).map(v => [v.id, v.papierApres])) }; // v0.79 (R210)
+    papier: JSON.stringify(e.etat.vols.filter(v => v.papierApres).map(v => [v.id, v.papierApres])), // v0.79 (R210)
+    carnetPapier: JSON.stringify(e.etat.reglages.carnetPapier || null) }; // v0.80 (R211 / R212)
 });
 const configurerNas = async p => {
   await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas');
@@ -104,6 +105,8 @@ try {
     const t = db.transaction(['vols', 'avions', 'reglages'], 'readwrite');
     for (const x of v) t.objectStore('vols').put(x); for (const x of a) t.objectStore('avions').put(x);
     t.objectStore('reglages').put({ cle: 'titulaire', valeur: 'Pilote Essai' });
+    // v0.80 : format des carnets, page en cours et une clôture (réglage partagé carnetPapier, inventé)
+    t.objectStore('reglages').put({ cle: 'carnetPapier', valeur: { carnets: [{ n: 1, premiere: 3, derniere: 99, lignes: 10 }], enCours: { carnet: 1, page: 4, volId: v[0].id }, fins: [{ apres: v[1].id, type: 'page', le: '2026-01-02T03:04:05.000Z' }], reperes: [] } });
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [vols, listeAvions]);
   await T.reload(); await T.waitForSelector('body[data-pret="1"]');
@@ -121,7 +124,7 @@ try {
   nas.mode = 'v5';
   await T.click('#sr-ok'); await fini(T, '#sr-res');
   const envoi = await T.textContent('#sr-res');
-  const attendu = vols.length + listeAvions.length + 1;
+  const attendu = vols.length + listeAvions.length + 2; // + titulaire + carnetPapier (v0.80)
   verifier(envoi === `Synchronisé : rien de reçu, ${attendu.toLocaleString('fr-FR')} envoyés (${vols.length.toLocaleString('fr-FR')} vols).`, `premier envoi : ${envoi}`); // textes v0.24 (deux sens)
   verifier(nas.envois.length === Math.ceil(attendu / 500) && nas.envois.every(e => e.n <= 500 && e.appareil.startsWith('tel-')), `par paquets de 500 au plus : ${nas.envois.map(e => e.n).join(' + ')}`);
   verifier(vivants('vols').length === vols.length && vivants('avions').length === listeAvions.length, 'le NAS a tous les vols et tous les avions');
@@ -145,6 +148,7 @@ try {
   await P.click('#ou-x');
   const e1 = await etatPage(T), e2 = await etatPage(P);
   verifier(e2.vols === e1.vols && e2.ids === e1.ids && e2.avions === e1.avions, 'PC : les mêmes vols et avions que le téléphone');
+  verifier(e1.carnetPapier !== 'null' && e2.carnetPapier === e1.carnetPapier, 'PC : format des carnets, page en cours et clôture arrivés tels quels');
   verifier(e1.papier !== '[]' && e2.papier === e1.papier, `PC : « écrit en retard sur le papier » arrivé tel quel (${e2.papier.slice(0, 80)}…)`);
   verifier(e2.totaux === e1.totaux, 'PC : exactement les mêmes totaux');
   verifier(e2.titulaire === 'Pilote Essai' && !e2.photo, 'PC : réglage du carnet reçu (titulaire) ; pas de photo');

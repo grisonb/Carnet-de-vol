@@ -302,6 +302,11 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   `racinePapier`, `orphelinsPapier`) ; vol `papierApres` { id, le } ; carnet.js : `resultats` en ordre papier, `moisDe` = mois de la racine,
   `.flight.tard` + `.fl-tard`, message `annoncerOrphelinsPapier` (réglage local `papierOrphelinsVus`) ; plus.js PDF : `ordrePapier` (report :
   vols placés avant le premier vol de la période) ; saisie.js `#pa-zone` (`#pa-tard`, `#pa-z`, `#pa-apres`), `F.papier`, `rendrePapier`.
+- v0.80 : R211 / R212 papier.js : réglage PARTAGÉ `carnetPapier` { carnets, enCours { carnet, page, volId }, fins [{ apres, type, le }],
+  reperes (réservé) } ; `CARNETS_DEFAUT`, `configPapier`, `formatCarnet`, `pagination(ordrePapier, cfg)` -> { pos, fin, courante, derniereFin },
+  `cloturer`, `annulerCloture`, `avecCarnetSuivant`. js/ui/papier.js : `paginationActuelle` (cache révision + réglage), `ecranPapier`
+  (`#pl-papier`, `#cpf-l`, `#cpf-add`, `#cpf-c|p|v`, `#cpf-ok`). saisie.js `#clo-zone` (`rendreCloture`, `#clo-page`, `#clo-carnet`,
+  `#clo-annuler`, permis en lecture) ; carnet.js `.fl-cp`, `.fin-page[data-fin]` (`finDePage`). PDF : pagination inchangée.
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.
