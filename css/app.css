@@ -1309,3 +1309,12 @@ button.ter-t.sans-code b{color:var(--feu)}
 .ri-n{font-size:17px;line-height:1.4;margin:0 0 6px}
 .ri-l{margin:0;padding-left:18px;font-size:15px;line-height:1.45}
 .ri-l i{color:var(--muted)}
+/* v0.82 (R215) : « Après le vol du » : date, puis le vol de ce jour */
+#pa-date{display:block;width:170px;margin-top:4px}
+.pa-l{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pa-v{text-align:left;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-weight:600;font-size:15px}
+.pa-v.on{border:2px solid #c8650f;background:var(--surface)}
+.pa-vide{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--muted)}
+.pa-choix{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:4px;padding:10px 12px;min-height:44px;border-radius:10px;border:2px solid #c8650f;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:15px;text-align:left}
+.pa-chg{flex:none;font-size:13px;font-weight:700;color:#1f4e79}
+#v-saisie.lecture .pa-chg{display:none}

@@ -943,7 +943,7 @@ export function ouvrirSaisie(vol, opts = {}) {
   // les terrains intermédiaires. Depuis l'accueil (ou tout autre chemin) : fiche inchangée.
   // v0.79 (R210) : carnet papier (vol choisi absent : décoché, le vol est à sa date)
   const pa = vol && vol.papierApres && etat.vols.some(x => x.id === vol.papierApres.id) ? vol.papierApres : null;
-  F.papier = { coche: !!pa, id: pa ? pa.id : null, le: pa ? pa.le : null };
+  F.papier = { coche: !!pa, id: pa ? pa.id : null, le: pa ? pa.le : null, jour: null, change: false }; // v0.82 (R215) : jour cherché
   rendrePapier(); rendreCloture(); // v0.80 (R211)
   F.empreinte = empreinte();
   modeFrais = vol && !brouillon && opts.depuisFrais ? 'lecture' : null;
@@ -951,19 +951,20 @@ export function ouvrirSaisie(vol, opts = {}) {
   requestAnimationFrame(ajusterDate); // v0.46 (R118)
 }
 
-// ---------- v0.79 (R210) : vol écrit en retard sur le carnet papier ----------
-// Case « Écrit en retard sur le papier » + « Après le vol du » : vols postérieurs à celui-ci (date et heure de départ), les plus récents
-// en premier (« date · route · heure »). Enregistré dans vol.papierApres { id, le } (le : moment où il a été marqué, gardé si le choix
-// ne change pas). Vol choisi supprimé : la case s'affiche décochée (le vol est revenu à sa date).
-const cleTemps = v => `${v.date || ''} ${v.hDep || ''}`;
-function optionsPapier() {
-  const soi = { date: $('#f-date').value || (F.vol && F.vol.date) || '', hDep: (instants() || {}).hDep || (F.vol && F.vol.hDep) || '' };
-  let l = etat.vols.filter(x => (!F.vol || x.id !== F.vol.id) && !estSimulation(x) && cleTemps(x) > cleTemps(soi));
-  // v0.80 (R210) : page en cours définie : seulement les vols de la page en cours (jamais sur une page clôturée) ; le choix déjà enregistré reste proposé
-  const pg = paginationActuelle(), c = pg.courante;
-  if (c) l = l.filter(x => { const q = pg.pos.get(x.id); return (q && q.carnet === c.carnet && q.page === c.page) || x.id === (F.papier && F.papier.id); });
-  return l;
+// ---------- v0.79 (R210) / v0.82 (R215) : vol écrit en retard sur le carnet papier ----------
+// Case « Écrit en retard sur le papier » + « Après le vol du » : une DATE (à partir du jour de ce vol, aucune limite de page),
+// puis le vol de ce jour (« date · route · heure », « simu »). Un seul vol ce jour-là : choisi d'office. Enregistré dans
+// vol.papierApres { id, le } (le : moment où il a été marqué, gardé si le choix ne change pas). Vol choisi supprimé : la case
+// s'affiche décochée (le vol est revenu à sa date).
+const jourSoi = () => $('#f-date').value || (F.vol && F.vol.date) || '';
+function texteVolPapier(x) {
+  const a = x.avionId ? etat.avions.get(x.avionId) : null;
+  const route = [x.dep, ...(x.escales || []).map(e => e.code || e.nom), x.arr].filter(Boolean).join(' → ');
+  return [dateFr(x.date), route, x.hDep ? heureH(x.hDep) : '', a && a.sim ? 'simu' : ''].filter(Boolean).join(' · ');
 }
+// Vols d'un jour (dans l'ordre de la journée), sans ce vol ni les vols de simulation NPF (hors carnet)
+const volsDuJourPapier = d => etat.vols.filter(x => x.date === d && (!F.vol || x.id !== F.vol.id) && !estSimulation(x))
+  .sort((a, b) => String(a.hDep || '').localeCompare(String(b.hDep || '')));
 // ---------- v0.80 (R211) : clôturer la page (ou le carnet) après ce vol ----------
 const ICONE_PAGE = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2.5h9a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 6h5M6 9h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 function rendreCloture() {
@@ -1000,13 +1001,33 @@ async function actionCloture(type) {
 }
 function rendrePapier() {
   if (!F) return;
-  const l = optionsPapier();
-  if (F.papier.coche && !l.some(x => x.id === F.papier.id)) F.papier.id = l[0] ? l[0].id : null;
-  $('#pa-tard').setAttribute('aria-checked', String(!!F.papier.coche));
-  $('#pa-z').hidden = !F.papier.coche;
-  if (!F.papier.coche) { $('#pa-apres').innerHTML = ''; return; }
-  $('#pa-apres').innerHTML = l.length ? l.map(x => `<option value="${esc(x.id)}"${x.id === F.papier.id ? ' selected' : ''}>${esc(`${dateFr(x.date)} · ${[x.dep, ...(x.escales || []).map(e => e.code || e.nom), x.arr].filter(Boolean).join(' → ')}${x.hDep ? ' · ' + heureH(x.hDep) : ''}`)}</option>`).join('')
-    : '<option value="">Aucun vol après celui-ci</option>';
+  const soi = jourSoi(), P = F.papier;
+  const choisi = P.id ? etat.vols.find(x => x.id === P.id) : null;
+  if (P.id && (!choisi || (soi && choisi.date < soi))) { P.id = null; P.change = false; } // date du vol passée après le vol choisi
+  $('#pa-tard').setAttribute('aria-checked', String(!!P.coche));
+  $('#pa-z').hidden = !P.coche;
+  if (!P.coche) { $('#pa-l').innerHTML = ''; return; }
+  const enChoix = !P.id || P.change;
+  $('#pa-choix').hidden = enChoix;
+  $('#pa-cherche').hidden = !enChoix;
+  if (!enChoix) { $('#pa-choix-t').textContent = texteVolPapier(choisi); $('#pa-l').innerHTML = ''; return; }
+  const d = $('#pa-date');
+  d.min = soi || '';
+  if (d.value !== (P.jour || '')) d.value = P.jour || '';
+  let h = '';
+  if (P.jour && soi && P.jour < soi) h = `<p class="pa-vide">Choisis une date à partir du ${esc(dateFr(soi))}</p>`;
+  else if (P.jour) {
+    const l = volsDuJourPapier(P.jour);
+    h = l.length ? l.map(x => `<button type="button" class="pa-v${x.id === P.id ? ' on' : ''}" data-pa="${esc(x.id)}">${esc(texteVolPapier(x))}</button>`).join('')
+      : `<p class="pa-vide">Aucun vol le ${esc(dateFr(P.jour))}</p>`;
+  }
+  $('#pa-l').innerHTML = h;
+}
+function jourPapierChoisi(d) {
+  const P = F.papier; P.jour = d || null;
+  const soi = jourSoi();
+  if (P.jour && !(soi && P.jour < soi)) { const l = volsDuJourPapier(P.jour); if (l.length === 1) { P.id = l[0].id; P.change = false; } }
+  rendrePapier();
 }
 
 // ---------- v0.78 (R208) : fiche ouverte depuis Frais d'escale ----------
@@ -1369,7 +1390,10 @@ export function initSaisie({ fermer }) {
   // v0.79 (R210) : carnet papier
   $('#pa-tard').addEventListener('click', () => { if (!F) return; F.papier.coche = !F.papier.coche; rendrePapier(); });
   $('#clo-zone').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || enConsultation()) return; actionCloture({ 'clo-page': 'page', 'clo-carnet': 'carnet', 'clo-annuler': 'annuler' }[b.id]).catch(x => toast('Erreur : ' + x.message)); });
-  $('#pa-apres').addEventListener('change', () => { if (F) F.papier.id = $('#pa-apres').value || null; });
+  // v0.82 (R215) : date puis vol de ce jour ; « Changer » rouvre le choix sur la date du vol choisi
+  $('#pa-date').addEventListener('change', () => { if (F && F.papier && !lecture) jourPapierChoisi($('#pa-date').value); });
+  $('#pa-l').addEventListener('click', e => { const b = e.target.closest('[data-pa]'); if (!b || !F || lecture) return; F.papier.id = b.dataset.pa; F.papier.change = false; rendrePapier(); });
+  $('#pa-choix').addEventListener('click', () => { if (!F || lecture) return; const c = etat.vols.find(x => x.id === F.papier.id); F.papier.change = true; F.papier.jour = c ? c.date : F.papier.jour; rendrePapier(); });
   $('#f-date').addEventListener('change', () => { if (F && F.papier && F.papier.coche) rendrePapier(); });
   $('#via-list').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (b) ouvrirEscale(Number(b.dataset.vi)); });
   champOACI('#vm-icao', null, nomVM, { espace: 'LFML' }); // v0.58 (R148)

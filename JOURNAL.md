@@ -1,5 +1,20 @@
 # Journal des versions
 
+## v0.82 — 01/12/2026
+
+Remarque R215. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de
+227 pages, CSV, minutes, atterrissages, anomalies identiques sur le vrai fichier).
+
+**R215 : « Après le vol du » = une date, puis le vol.** Dans la fiche (nouveau vol ou vol existant), « Écrit en retard sur le papier »
+coché : champ DATE (calendrier, à partir du jour du vol ; plus aucune limite à la page en cours, restriction v0.80 retirée), puis la
+liste des vols de ce jour (« date · route · heure », « simu » pour une séance de simulateur) ; un seul vol : choisi d'office ; aucun :
+« Aucun vol le JJ/MM/AAAA ». Une fois choisi : « JJ/MM/AAAA · route · heure » (toucher pour changer). Placement inchangé (v0.79 :
+juste après le vol choisi, plusieurs dans l'ordre où ils ont été marqués) ; page clôturée ou importée permise : les lignes de cette
+page se recalculent, les débuts de page importés ne bougent pas. Totaux, 3/7/30 j, CSV, frais : inchangés.
+
+**Tests** : `tests/navigateur/v082.mjs` (vols INVENTÉS) ; v0.79, v0.80 (choix par date) et v0.81 ; contrôle local avec le vrai fichier.
+Ni test rapide ni test complet.
+
 ## v0.81 — 01/12/2026
 
 Remarques R213 et R214. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

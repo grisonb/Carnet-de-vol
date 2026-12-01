@@ -209,7 +209,10 @@
     <div class="sec c-papier" id="pa-zone">
       <h3>Carnet papier</h3>
       <button type="button" class="cbox pa-tard" role="checkbox" aria-checked="false" id="pa-tard">Écrit en retard sur le papier</button>
-      <div class="field" id="pa-z" hidden><label for="pa-apres">Après le vol du</label><select id="pa-apres"></select>
+      <div class="field" id="pa-z" hidden><label for="pa-date">Après le vol du</label>
+        <!-- v0.82 (R215) : une date, puis le vol de ce jour ; une fois choisi : « JJ/MM/AAAA · route · heure » (toucher pour changer) -->
+        <button type="button" class="pa-choix" id="pa-choix" hidden><span id="pa-choix-t"></span><span class="pa-chg">Changer</span></button>
+        <div id="pa-cherche"><input id="pa-date" class="datein" type="date" aria-label="Date du vol après lequel ce vol est écrit"><div id="pa-l" class="pa-l"></div></div>
         <p class="hint">Le vol se place dans la liste et le PDF à sa place sur le papier. Sa date et les totaux ne changent pas.</p></div>
     </div>
     <div class="sec c-tp">

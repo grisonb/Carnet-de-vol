@@ -47,11 +47,18 @@ const toutCharger = async () => { for (let k = 0; k < 12; k++) { const avant = a
 const ordre = async () => { await toutCharger(); return p.$$eval('#list .flight', l => l.map(c => c.dataset.id)); };
 const ouvrir = async id => { await toutCharger(); await p.locator(`.flight[data-id="${id}"] .fl-route`).scrollIntoViewIfNeeded(); await p.click(`.flight[data-id="${id}"] .fl-route`); await p.waitForSelector('#v-saisie:not([hidden])'); await p.waitForTimeout(120); };
 const valider = async () => { await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250); };
+// v0.82 (R215) : « Après le vol du » = date, puis le vol de ce jour (choisi d'office s'il est seul)
+const choisirApres = async id => {
+  if (await p.isVisible('#pa-choix')) await p.click('#pa-choix');
+  const d = await p.evaluate(async id => (await import('./js/etat.js')).etat.vols.find(v => v.id === id).date, id);
+  await p.fill('#pa-date', d); await p.waitForTimeout(60);
+  if (await p.isVisible(`#pa-l [data-pa="${id}"]`)) await p.click(`#pa-l [data-pa="${id}"]`);
+};
 const marquer = async (id, apres) => {
   await ouvrir(id); await p.click('#f-edit');
   await p.locator('#pa-zone').scrollIntoViewIfNeeded();
   if (await p.getAttribute('#pa-tard', 'aria-checked') !== 'true') await p.click('#pa-tard');
-  if (apres) await p.selectOption('#pa-apres', apres);
+  if (apres) await choisirApres(apres);
   await valider();
 };
 // textes écrits dans le PDF EASA (export réel de Plus › Carnet officiel), dans l'ordre
@@ -86,10 +93,11 @@ try {
   await p.locator('#pa-zone').scrollIntoViewIfNeeded();
   verifier(await p.textContent('#pa-zone h3') === 'Carnet papier' && await p.getAttribute('#pa-tard', 'aria-checked') === 'false' && await p.isHidden('#pa-z'), 'section « Carnet papier » : case décochée, pas de choix');
   await p.click('#pa-tard');
-  const opts = await p.$$eval('#pa-apres option', l => l.map(o => [o.value, o.textContent]));
-  verifier(!(await p.isHidden('#pa-z')) && opts[0][0] === 'r2026-11-28' && opts.every(o => o[0] !== 'v0906' && o[0] !== 'r2026-06-01') && opts.some(o => o[0] === 'v2610' && o[1] === '26/10/2026 · LFTW → LFTH · 09h00'),
-    `« Après le vol du » : vols postérieurs, plus récents en premier, « date · route · heure » (${opts.length} vols ; ${opts.find(o => o[0] === 'v2610')[1]})`);
-  await p.selectOption('#pa-apres', 'v2610');
+  verifier(!(await p.isHidden('#pa-z')) && await p.getAttribute('#pa-date', 'min') === '2026-06-09' && await p.isHidden('#pa-choix'), '« Après le vol du » : champ date, à partir du jour du vol (v0.82)');
+  await choisirApres('v2610');
+  const txt = await p.textContent('#pa-choix-t');
+  verifier(txt === '26/10/2026 · LFTW → LFTH · 09h00', `un seul vol ce jour-là : choisi d'office, « ${txt} »`);
+
   await p.screenshot({ path: join(CAPT, 'v079-fiche-papier.png') });
   await valider();
   const enr = await p.evaluate(async () => (await import('./js/etat.js')).etat.vols.find(v => v.id === 'v0906'));

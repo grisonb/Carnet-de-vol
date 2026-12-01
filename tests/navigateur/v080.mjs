@@ -34,6 +34,13 @@ const ctx = await nav.newContext({ locale: 'fr-FR', timezoneId: 'Europe/Paris', 
 await ctx.route('**/*', r => { if (new URL(r.request().url()).hostname === '127.0.0.1') return r.continue(); bloquees.push(r.request().url()); return r.abort(); });
 await ctx.addInitScript(() => { globalThis.CARNET_SERVEUR_TRACES = 'http://127.0.0.1:9/'; globalThis.CARNET_TUILES = 'http://127.0.0.1:9/{z}/{x}/{y}.png'; });
 const p = await ctx.newPage();
+// v0.82 (R215) : « Après le vol du » = date, puis le vol de ce jour (choisi d'office s'il est seul)
+const choisirApres = async id => {
+  if (await p.isVisible('#pa-choix')) await p.click('#pa-choix');
+  const d = await p.evaluate(async id => (await import('./js/etat.js')).etat.vols.find(v => v.id === id).date, id);
+  await p.fill('#pa-date', d); await p.waitForTimeout(60);
+  if (await p.isVisible(`#pa-l [data-pa="${id}"]`)) await p.click(`#pa-l [data-pa="${id}"]`);
+};
 p.on('pageerror', e => erreurs.push(e.message));
 p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::/i.test(m.text())) erreurs.push(m.text()); });
 const chiffres = () => p.evaluate(async () => { const e = await import('./js/etat.js'), t = await import('./js/totaux.js'), s = await import('./js/sauvegarde.js');
@@ -119,11 +126,9 @@ try {
   verifier(!z.b.length && z.t === 'Carnet 5 · page 158-159 · ligne 2', 'vol d\'une page clôturée : pas de bouton');
   await fermer();
 
-  console.log('R210 : vol écrit en retard (seulement la page en cours)');
+  console.log('R210 : vol écrit en retard (v0.82 : choisi par sa date, plus limité à la page en cours)');
   await ouvrir('f1'); await p.click('#f-edit'); await p.locator('#pa-zone').scrollIntoViewIfNeeded(); await p.click('#pa-tard');
-  const opts = await p.$$eval('#pa-apres option', l => l.map(o => o.value));
-  verifier(JSON.stringify(opts) === '["f16","f15","f14","f13"]', `choix : seulement les vols de la page en cours (carnet 6 page 12) : ${opts.join(', ')}`);
-  await p.selectOption('#pa-apres', 'f14'); await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250);
+  await choisirApres('f14'); await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250);
   o = await ordre();
   const tard = await p.$eval('.flight[data-id="f1"]', c => [getComputedStyle(c).borderTopColor, (c.querySelector('.fl-tard') || {}).textContent, c.querySelector('.fl-date').textContent]);
   verifier(o.indexOf('f1') === o.indexOf('f14') - 1 && await ligne('f1') === 'Carnet 6 · page 12-13 · ligne 3' && await ligne('f15') === 'Carnet 6 · page 12-13 · ligne 4'
@@ -143,7 +148,7 @@ try {
   await ouvrir('f1'); await p.click('#f-edit'); await p.locator('#pa-zone').scrollIntoViewIfNeeded(); await p.click('#pa-tard'); await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250);
   o = await ordre();
   verifier(o.at(-1) === 'f1' && await ligne('f1') === null, 'décoché : f1 revient à sa date (avant la page en cours : sans numéro)');
-  await ouvrir('f2'); await p.click('#f-edit'); await p.locator('#pa-zone').scrollIntoViewIfNeeded(); await p.click('#pa-tard'); await p.selectOption('#pa-apres', 'f15'); await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250);
+  await ouvrir('f2'); await p.click('#f-edit'); await p.locator('#pa-zone').scrollIntoViewIfNeeded(); await p.click('#pa-tard'); await choisirApres('f15'); await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250);
   await p.evaluate(async () => (await import('./js/etat.js')).supprimerVol('f15'));
   await p.waitForFunction(() => /revient à sa date/.test(document.getElementById('toast').textContent) && !document.getElementById('toast').hidden, null, { timeout: 5000 });
   o = await ordre();
