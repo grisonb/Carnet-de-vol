@@ -1310,7 +1310,11 @@ button.ter-t.sans-code b{color:var(--feu)}
 .ri-l{margin:0;padding-left:18px;font-size:15px;line-height:1.45}
 .ri-l i{color:var(--muted)}
 /* v0.82 (R215) : « Après le vol du » : date, puis le vol de ce jour */
-#pa-date{display:block;width:170px;margin-top:4px}
+/* v0.83 (R216) : date JJ/MM/AAAA tapée + bouton calendrier ; le vrai champ calendrier est invisible (ouvert par le bouton) */
+.pa-cherche{position:relative;display:flex;align-items:center;gap:8px;margin-top:4px}
+.pa-jour{width:150px;padding:9px 10px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-weight:700;font-size:17px;box-sizing:border-box}
+.pa-cal-b{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:0}
+.pa-cal{position:absolute;left:0;bottom:0;width:150px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .pa-l{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .pa-v{text-align:left;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-weight:600;font-size:15px}
 .pa-v.on{border:2px solid #c8650f;background:var(--surface)}

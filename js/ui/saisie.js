@@ -2,7 +2,8 @@
 
 import { paginationActuelle, cfgPapier, enregistrerPapier, texteLigne } from './papier.js';
 import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet, texteDoublePage as dp } from '../papier.js';
-import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX } from './commun.js';
+import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX, apresCalendrier } from './commun.js';
+import { lireJour, formaterJour } from './carnet.js'; // v0.83 (R216) : JJ/MM/AAAA tapé au clavier, comme la période de la loupe
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVol, supprimerVol, enregistrerPersonne, supprimerPersonne,
   listeMissions, trouverPersonne, enregistrerAvion, enConsultation, enregistrerPersonneEtVols, nomAfficheVol, listeDesCompteurs } from '../etat.js';
 import { compteursDuVol, compteursParDefaut, changerChoix, codeType, deplacer } from '../compteurs.js';
@@ -999,21 +1000,27 @@ async function actionCloture(type) {
   toast(type === 'annuler' ? 'Clôture annulée' : type === 'carnet' ? 'Carnet clôturé après ce vol' : 'Page clôturée après ce vol');
   rendreCloture();
 }
-function rendrePapier() {
+// v0.83 (R216) : le champ date (texte JJ/MM/AAAA + bouton calendrier) n'est JAMAIS caché ni redessiné pendant qu'on s'en sert : seules
+// la ligne du vol choisi et la liste des vols du jour, placées dessous, changent. `champ` : remettre la date affichée (ouverture,
+// case cochée, date du vol changée, « Changer ») — jamais pendant une frappe ou avec le calendrier ouvert.
+function rendrePapier({ champ = true } = {}) {
   if (!F) return;
   const soi = jourSoi(), P = F.papier;
   const choisi = P.id ? etat.vols.find(x => x.id === P.id) : null;
   if (P.id && (!choisi || (soi && choisi.date < soi))) { P.id = null; P.change = false; } // date du vol passée après le vol choisi
   $('#pa-tard').setAttribute('aria-checked', String(!!P.coche));
   $('#pa-z').hidden = !P.coche;
-  if (!P.coche) { $('#pa-l').innerHTML = ''; return; }
-  const enChoix = !P.id || P.change;
-  $('#pa-choix').hidden = enChoix;
-  $('#pa-cherche').hidden = !enChoix;
-  if (!enChoix) { $('#pa-choix-t').textContent = texteVolPapier(choisi); $('#pa-l').innerHTML = ''; return; }
-  const d = $('#pa-date');
-  d.min = soi || '';
-  if (d.value !== (P.jour || '')) d.value = P.jour || '';
+  if (!P.coche) { $('#pa-l').innerHTML = ''; $('#pa-choix').hidden = true; return; }
+  const cal = $('#pa-cal'), txt = $('#pa-date');
+  if (champ && document.activeElement !== txt && document.activeElement !== cal) {
+    const j = P.jour || (P.id && choisi ? choisi.date : '');
+    txt.value = j ? dateFr(j) : '';
+    if (cal.value !== j) cal.value = j;
+  }
+  if (cal.min !== (soi || '')) cal.min = soi || '';
+  const montrerChoix = !!P.id && !P.change;
+  $('#pa-choix').hidden = !montrerChoix;
+  if (montrerChoix) { $('#pa-choix-t').textContent = texteVolPapier(etat.vols.find(x => x.id === P.id)); $('#pa-l').innerHTML = ''; return; }
   let h = '';
   if (P.jour && soi && P.jour < soi) h = `<p class="pa-vide">Choisis une date à partir du ${esc(dateFr(soi))}</p>`;
   else if (P.jour) {
@@ -1023,11 +1030,13 @@ function rendrePapier() {
   }
   $('#pa-l').innerHTML = h;
 }
+// Date complète et valide (tapée ou choisie dans le calendrier refermé) -> vols de ce jour ; un seul : choisi d'office. Date incomplète
+// (d = null) : rien n'est proposé (le choix déjà fait n'est pas effacé).
 function jourPapierChoisi(d) {
-  const P = F.papier; P.jour = d || null;
+  const P = F.papier; P.jour = d || null; P.change = true;
   const soi = jourSoi();
   if (P.jour && !(soi && P.jour < soi)) { const l = volsDuJourPapier(P.jour); if (l.length === 1) { P.id = l[0].id; P.change = false; } }
-  rendrePapier();
+  rendrePapier({ champ: false });
 }
 
 // ---------- v0.78 (R208) : fiche ouverte depuis Frais d'escale ----------
@@ -1390,9 +1399,28 @@ export function initSaisie({ fermer }) {
   // v0.79 (R210) : carnet papier
   $('#pa-tard').addEventListener('click', () => { if (!F) return; F.papier.coche = !F.papier.coche; rendrePapier(); });
   $('#clo-zone').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || enConsultation()) return; actionCloture({ 'clo-page': 'page', 'clo-carnet': 'carnet', 'clo-annuler': 'annuler' }[b.id]).catch(x => toast('Erreur : ' + x.message)); });
-  // v0.82 (R215) : date puis vol de ce jour ; « Changer » rouvre le choix sur la date du vol choisi
-  $('#pa-date').addEventListener('change', () => { if (F && F.papier && !lecture) jourPapierChoisi($('#pa-date').value); });
-  $('#pa-l').addEventListener('click', e => { const b = e.target.closest('[data-pa]'); if (!b || !F || lecture) return; F.papier.id = b.dataset.pa; F.papier.change = false; rendrePapier(); });
+  // v0.82 (R215) / v0.83 (R216) : date puis vol de ce jour ; « Changer » rouvre la liste du jour du vol choisi. Le calendrier : on ne
+  // réagit qu'à la date FINALE (« change », calendrier refermé), jamais aux « input » qui arrivent pendant qu'on change de mois / d'année.
+  $('#pa-date').addEventListener('input', e => {
+    if (!F || !F.papier || lecture) return;
+    const f = formaterJour(e.target.value);
+    if (f !== e.target.value) e.target.value = f;
+    jourPapierChoisi(lireJour(f));
+  });
+  $('#pa-date').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  $('#pa-cal-b').addEventListener('click', () => {
+    if (!F || lecture) return;
+    const c = $('#pa-cal');
+    try { c.showPicker(); } catch { c.focus(); c.click(); }
+  });
+  $('#pa-cal').addEventListener('change', () => apresCalendrier(() => {
+    if (!F || !F.papier || lecture) return;
+    const v = $('#pa-cal').value;
+    if (!dateValide(v)) return;
+    $('#pa-date').value = dateFr(v);
+    jourPapierChoisi(v);
+  }));
+  $('#pa-l').addEventListener('click', e => { const b = e.target.closest('[data-pa]'); if (!b || !F || lecture) return; F.papier.id = b.dataset.pa; F.papier.change = false; rendrePapier({ champ: false }); });
   $('#pa-choix').addEventListener('click', () => { if (!F || lecture) return; const c = etat.vols.find(x => x.id === F.papier.id); F.papier.change = true; F.papier.jour = c ? c.date : F.papier.jour; rendrePapier(); });
   $('#f-date').addEventListener('change', () => { if (F && F.papier && F.papier.coche) rendrePapier(); });
   $('#via-list').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (b) ouvrirEscale(Number(b.dataset.vi)); });

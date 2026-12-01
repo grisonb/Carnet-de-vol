@@ -38,7 +38,7 @@ const p = await ctx.newPage();
 const choisirApres = async id => {
   if (await p.isVisible('#pa-choix')) await p.click('#pa-choix');
   const d = await p.evaluate(async id => (await import('./js/etat.js')).etat.vols.find(v => v.id === id).date, id);
-  await p.fill('#pa-date', d); await p.waitForTimeout(60);
+  await p.fill('#pa-date', d.split('-').reverse().join('/')); await p.waitForTimeout(60); // v0.83 (R216) : JJ/MM/AAAA tapé
   if (await p.isVisible(`#pa-l [data-pa="${id}"]`)) await p.click(`#pa-l [data-pa="${id}"]`);
 };
 p.on('pageerror', e => erreurs.push(e.message));

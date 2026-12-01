@@ -210,9 +210,13 @@
       <h3>Carnet papier</h3>
       <button type="button" class="cbox pa-tard" role="checkbox" aria-checked="false" id="pa-tard">Écrit en retard sur le papier</button>
       <div class="field" id="pa-z" hidden><label for="pa-date">Après le vol du</label>
-        <!-- v0.82 (R215) : une date, puis le vol de ce jour ; une fois choisi : « JJ/MM/AAAA · route · heure » (toucher pour changer) -->
+        <!-- v0.83 (R216) : date tapée JJ/MM/AAAA (pavé numérique) ou choisie au calendrier ; le champ reste toujours affiché, seuls le vol
+             choisi (« JJ/MM/AAAA · route · heure », toucher pour changer) et la liste des vols du jour, dessous, changent -->
+        <div class="pa-cherche" id="pa-cherche"><input id="pa-date" class="pa-jour" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AAAA" aria-label="Date du vol après lequel ce vol est écrit">
+          <button type="button" class="pa-cal-b" id="pa-cal-b" aria-label="Choisir la date dans le calendrier"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4.5" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h16M7.5 2.5v4M14.5 2.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <input type="date" id="pa-cal" class="pa-cal" tabindex="-1" aria-hidden="true"></div>
         <button type="button" class="pa-choix" id="pa-choix" hidden><span id="pa-choix-t"></span><span class="pa-chg">Changer</span></button>
-        <div id="pa-cherche"><input id="pa-date" class="datein" type="date" aria-label="Date du vol après lequel ce vol est écrit"><div id="pa-l" class="pa-l"></div></div>
+        <div id="pa-l" class="pa-l"></div>
         <p class="hint">Le vol se place dans la liste et le PDF à sa place sur le papier. Sa date et les totaux ne changent pas.</p></div>
     </div>
     <div class="sec c-tp">

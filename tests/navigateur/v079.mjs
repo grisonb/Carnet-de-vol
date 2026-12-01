@@ -51,7 +51,7 @@ const valider = async () => { await p.click('#f-ok'); await p.waitForSelector('#
 const choisirApres = async id => {
   if (await p.isVisible('#pa-choix')) await p.click('#pa-choix');
   const d = await p.evaluate(async id => (await import('./js/etat.js')).etat.vols.find(v => v.id === id).date, id);
-  await p.fill('#pa-date', d); await p.waitForTimeout(60);
+  await p.fill('#pa-date', d.split('-').reverse().join('/')); await p.waitForTimeout(60); // v0.83 (R216) : JJ/MM/AAAA tapé
   if (await p.isVisible(`#pa-l [data-pa="${id}"]`)) await p.click(`#pa-l [data-pa="${id}"]`);
 };
 const marquer = async (id, apres) => {
@@ -93,7 +93,7 @@ try {
   await p.locator('#pa-zone').scrollIntoViewIfNeeded();
   verifier(await p.textContent('#pa-zone h3') === 'Carnet papier' && await p.getAttribute('#pa-tard', 'aria-checked') === 'false' && await p.isHidden('#pa-z'), 'section « Carnet papier » : case décochée, pas de choix');
   await p.click('#pa-tard');
-  verifier(!(await p.isHidden('#pa-z')) && await p.getAttribute('#pa-date', 'min') === '2026-06-09' && await p.isHidden('#pa-choix'), '« Après le vol du » : champ date, à partir du jour du vol (v0.82)');
+  verifier(!(await p.isHidden('#pa-z')) && await p.getAttribute('#pa-cal', 'min') === '2026-06-09' && await p.isHidden('#pa-choix'), '« Après le vol du » : champ date, à partir du jour du vol (v0.82)');
   await choisirApres('v2610');
   const txt = await p.textContent('#pa-choix-t');
   verifier(txt === '26/10/2026 · LFTW → LFTH · 09h00', `un seul vol ce jour-là : choisi d'office, « ${txt} »`);

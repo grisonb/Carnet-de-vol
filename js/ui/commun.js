@@ -108,13 +108,24 @@ export function dateDuComplete(el) {
   const [y, m, j] = iso.split('-').map(Number), d = new Date(Date.UTC(y, m - 1, j));
   return d.getUTCFullYear() === y && d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
 }
+// v0.83 (R216) : agir seulement une fois le calendrier du téléphone REFERMÉ. Sur Android, le calendrier est une fenêtre à part : tant
+// qu'il est ouvert, la page n'a plus la main (document.hasFocus() faux) ; elle la reprend à sa fermeture (événement « focus »).
+// Ailleurs (PC, calendrier déjà fermé) : tout de suite. La valeur est lue au moment d'agir : c'est la date finale.
+export function apresCalendrier(fn) {
+  if (typeof document.hasFocus !== 'function' || document.hasFocus()) { fn(); return; }
+  const go = () => { window.removeEventListener('focus', go); fn(); };
+  window.addEventListener('focus', go);
+}
+// v0.71 (R184) : « Du » complet -> curseur (et calendrier) dans « Au ». v0.83 (R216) : champ calendrier (type date) : seulement à la
+// date FINALE (« change », calendrier refermé) ; plus jamais sur « input » (Chrome Android en envoie quand on change de mois ou d'année :
+// on sautait alors dans « Au », ce qui refermait le calendrier de « Du »). Champ texte JJ/MM/AAAA (loupe) : à la frappe, inchangé.
 export function enchainerDates(du, au) {
   if (!du || !au) return;
-  const suivre = e => {
-    if (!e.isTrusted || !dateDuComplete(du)) return;
+  const aller = () => {
+    if (!dateDuComplete(du)) return;
     au.focus();
     if (au.type === 'date' && matchMedia('(pointer: coarse)').matches) try { au.showPicker(); } catch { /* calendrier refusé : le curseur est quand même dans « Au » */ }
   };
-  du.addEventListener('input', suivre);
-  if (du.type === 'date') du.addEventListener('change', e => { if (document.activeElement === du || document.activeElement === document.body) suivre(e); });
+  if (du.type === 'date') du.addEventListener('change', e => { if (e.isTrusted) apresCalendrier(() => { if (document.activeElement === du || document.activeElement === document.body) aller(); }); });
+  else du.addEventListener('input', e => { if (e.isTrusted) aller(); });
 }

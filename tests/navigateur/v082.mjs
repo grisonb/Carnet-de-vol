@@ -45,7 +45,7 @@ const toutCharger = async () => { for (let k = 0; k < 6; k++) { await p.evaluate
 const ordre = async () => { await toutCharger(); return p.$$eval('#list .flight', l => l.map(c => c.dataset.id)); };
 const ouvrir = async id => { await toutCharger(); await p.locator(`.flight[data-id="${id}"] .fl-route`).scrollIntoViewIfNeeded(); await p.click(`.flight[data-id="${id}"] .fl-route`); await p.waitForSelector('#v-saisie:not([hidden])'); await p.waitForTimeout(120); };
 const valider = async () => { await p.click('#f-ok'); if (await p.isVisible('#tv-ok').catch(() => false)) await p.click('#tv-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250); };
-const jour = async d => { await p.fill('#pa-date', d); await p.waitForTimeout(80); };
+const jour = async d => { await p.fill('#pa-date', d.split('-').reverse().join('/')); await p.waitForTimeout(80); }; // v0.83 (R216) : JJ/MM/AAAA tapé
 const liste = () => p.$$eval('#pa-l [data-pa]', l => l.map(b => [b.dataset.pa, b.textContent, b.classList.contains('on')]));
 const vide = () => p.$eval('#pa-l', l => (l.querySelector('.pa-vide') || {}).textContent || null);
 const enreg = id => p.evaluate(async i => { const v = (await import('./js/etat.js')).etat.vols.find(x => x.id === i); return v && { date: v.date, apres: v.papierApres && v.papierApres.id }; }, id);
@@ -60,7 +60,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS, PAPIER]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.82', 'version 0.82');
+  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 82, 'version 0.82 ou suivante');
   await toutCharger();
   verifier(await ligne('w2709') === 'Carnet 2 · page 40-41 · ligne 1' && await ligne('w1510b') === 'Carnet 2 · page 40-41 · ligne 3' && await ligne('w1510c') === 'Carnet 2 · page 42-43 · ligne 1',
     `départ : page importée 40-41 (w1510b « ${await ligne('w1510b')} »), page 42-43 commence à la simu du 15/10`);
@@ -73,13 +73,13 @@ try {
   await p.fill('#f-dep', 'LFTW'); await p.dispatchEvent('#f-dep', 'input'); await p.fill('#f-arr', 'LFTW'); await p.dispatchEvent('#f-arr', 'input');
   await p.fill('#f-t0', ''); await p.type('#f-t0', '1400'); await p.fill('#f-t1', ''); await p.type('#f-t1', '1500'); await p.waitForTimeout(150);
   await p.locator('#pa-zone').scrollIntoViewIfNeeded(); await p.click('#pa-tard');
-  verifier(await p.isVisible('#pa-date') && await p.getAttribute('#pa-date', 'type') === 'date' && await p.getAttribute('#pa-date', 'min') === '2018-05-20' && await p.isHidden('#pa-choix'),
+  verifier(await p.isVisible('#pa-date') && await p.getAttribute('#pa-cal', 'type') === 'date' && await p.getAttribute('#pa-cal', 'min') === '2018-05-20' && await p.isHidden('#pa-choix'),
     'case cochée : champ date « Après le vol du » (calendrier), à partir du 20/05/2018, aucune limite de page');
   await jour('2018-09-28');
   verifier(await vide() === 'Aucun vol le 28/09/2018', `jour sans vol : « ${await vide()} »`);
   await jour('2018-09-27');
   const t1 = await p.textContent('#pa-choix-t');
-  verifier(await p.isVisible('#pa-choix') && await p.isHidden('#pa-cherche') && t1 === '27/09/2018 · LFTW → LFTH · 10h00', `un seul vol ce jour-là : choisi d'office, le champ affiche « ${t1} »`);
+  verifier(await p.isVisible('#pa-choix') && await p.isVisible('#pa-cherche') && t1 === '27/09/2018 · LFTW → LFTH · 10h00', `un seul vol ce jour-là : choisi d'office, le champ affiche « ${t1} »`);
   await p.screenshot({ path: join(CAPT, 'v082-choisi.png') });
   await valider();
   const nv = await p.evaluate(async () => (await import('./js/etat.js')).etat.vols.find(v => v.date === '2018-05-20'));
@@ -103,7 +103,7 @@ try {
   await p.click('#pa-l [data-pa="w1510b"]');
   verifier(await p.textContent('#pa-choix-t') === '15/10/2018 · LFTW → LFTH · 11h00', 'le 2e choisi : le champ l\'affiche');
   await p.click('#pa-choix'); l = await liste();
-  verifier(await p.inputValue('#pa-date') === '2018-10-15' && l.length === 3 && l[1][2], '« Changer » : la liste du jour revient, le 2e en surbrillance');
+  verifier(await p.inputValue('#pa-date') === '15/10/2018' && l.length === 3 && l[1][2], '« Changer » : la liste du jour revient, le 2e en surbrillance');
   await p.click('#pa-l [data-pa="w1510b"]');
   await valider();
   verifier(JSON.stringify(await enreg('s0105')) === '{"date":"2018-05-01","apres":"w1510b"}', 'enregistré : date gardée, après le 2e vol du 15/10');

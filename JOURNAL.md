@@ -1,5 +1,25 @@
 # Journal des versions
 
+## v0.83 — 01/12/2026
+
+Remarque R216. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de
+227 pages, CSV, minutes, atterrissages, anomalies identiques sur le vrai fichier).
+
+**R216 (bug) : le calendrier « Après le vol du » se fermait tout seul** quand on changeait de mois ou d'année (Android, Chrome). Cause :
+Chrome Android signale la date pendant qu'on navigue dans le calendrier ; la v0.82 y réagissait tout de suite et, s'il n'y avait qu'un
+vol ce jour-là, CACHAIT le bloc du champ date pour afficher le vol choisi : le champ disparu, le calendrier se refermait. Correction :
+le champ n'est plus jamais caché ni redessiné (le vol choisi et la liste du jour s'affichent dessous) ; le calendrier ne compte que la
+date finale (« change ») et, s'il est encore ouvert (la page n'a pas la main), on attend sa fermeture (`apresCalendrier`, commun.js).
+Saisie au clavier JJ/MM/AAAA (pavé numérique, « / » posés tout seuls, comme la période de la loupe) ; liste dès que la date est complète
+et valide ; date incomplète : rien. Le calendrier s'ouvre par le bouton à côté du champ.
+
+**Autres champs date** : Du / Au des Totaux (période), du détachement (frais d'escale) et de l'export (Plus) : même défaut possible
+(R184 sautait dans « Au » à chaque « input », ce qui refermait le calendrier de « Du ») : `enchainerDates` ne réagit plus qu'à la date
+finale, calendrier refermé. Date du vol de la fiche et période de la loupe (champ texte) : pas concernées (champ jamais caché ni remplacé).
+
+**Tests** : `tests/navigateur/v083.mjs` (vols INVENTÉS) ; v0.82, v0.79, v0.80 (date tapée JJ/MM/AAAA), v0.71 (Du / Au) ; contrôle local
+avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.82 — 01/12/2026
 
 Remarque R215. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de
