@@ -2,10 +2,11 @@
 // Plus › Frais d'escale (une ligne par année ; barème de l'année, liste, total, PDF). Calcul : js/frais.js.
 // Ce n'est pas une donnée du carnet EASA : cocher une case n'écrit que vol.frais (sans changer « Modifié le », sans alerte R150,
 // sans ligne « Anomalies traitées »).
-import { $, esc, toast, ouvrirOutil, proposerFichier, enchainerDates } from './commun.js';
-import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVolsFrais, enConsultation } from '../etat.js';
+import { $, esc, toast, ouvrirOutil, fermerOutil, proposerFichier, enchainerDates } from './commun.js';
+import { etat, reglage, enregistrerReglage, enregistrerReglages, ecrireReglageDiscret, enregistrerVolsFrais, enConsultation } from '../etat.js';
 import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, detachementDe, detachementsActifs, nuitsDe, cleBareme, cleDetachement,
-  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol, dansNuitsDet, dansJoursRepas, auInclus, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut } from '../frais.js';
+  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol, dansNuitsDet, dansJoursRepas, auInclus, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut,
+  aCorrigerJourRetour, ajouterJourRetour, montantsDetachements } from '../frais.js';
 import { estSimulation as estSimulationFrais } from '../modele.js';
 import { terrain } from '../terrains.js';
 import { nomPays } from '../pays.js';
@@ -522,7 +523,40 @@ async function annoncerRepasDetachement() {
     toast(`Détachements : ${n} jour${n > 1 ? 's passent' : ' passe'} à 2 repas (compteur Repas modifiable)`, 5000); };
   montrer();
 }
+// v0.84 (R217) : détachements d'avant la v0.78 : jour de retour ajouté une seule fois (synchro normale : le détachement corrigé
+// part sur le NAS ; marqué `jourRetourAjoute`, il n'est jamais recorrigé, ici ou ailleurs). Jamais en consultation (le PC reçoit).
+// Message unique sur cet appareil (réglage local `annonceJourRetour`) : nombre, écart total, liste repliable (Du -> Au, écart).
+export async function corrigerJourRetour() {
+  if (enConsultation()) return null;
+  const d = donneesFrais(), liste = aCorrigerJourRetour(d.detachements);
+  if (!liste.length) return null;
+  const le = new Date().toISOString(), corriges = liste.map(x => ajouterJourRetour(x, le)), ids = new Set(corriges.map(x => x.id));
+  const avant = montantsDetachements(d);
+  const apres = montantsDetachements({ ...d, detachements: [...d.detachements.filter(x => !ids.has(x.id)), ...corriges] });
+  if (await enregistrerReglages(corriges.map(x => ({ cle: cleDetachement(x.id), valeur: x }))) === false) return null;
+  const res = corriges.map(x => ({ id: x.id, du: x.du, au: x.au, ecart: (apres[x.id] || 0) - (avant[x.id] || 0) })).sort((a, b) => a.du.localeCompare(b.du));
+  if (!reglage('annonceJourRetour')) {
+    await ecrireReglageDiscret('annonceJourRetour', { n: res.length, ecart: res.reduce((t, x) => t + x.ecart, 0), le }); // réglage du téléphone : aucune synchro
+    annoncerJourRetour(res);
+  }
+  return res;
+}
+function annoncerJourRetour(res) {
+  const n = res.length, total = res.reduce((t, x) => t + x.ecart, 0);
+  const html = `<p class="jr-txt" id="jr-txt">${n} détachement${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''} avant la v0.78 ${n > 1 ? 'ont' : 'a'} reçu leur jour de retour. Écart total : ${esc(euros(total))}</p>`
+    + `<details class="jr-det" id="jr-det"><summary>Voir ${n > 1 ? `les ${n} détachements` : 'le détachement'}</summary><ul class="jr-l">`
+    + res.map(x => `<li data-jr="${esc(x.id)}"><span>${esc(dateFr(x.du))} → ${esc(dateFr(x.au))}</span><b>${esc(euros(x.ecart))}</b></li>`).join('') + '</ul></details>'
+    + '<button type="button" class="bigbtn vert" id="jr-ok">OK</button>';
+  // n'efface jamais un écran ou un message en cours : attend que l'écran soit libre
+  const montrer = (essais = 0) => {
+    if ((!$('#outil').hidden || !$('#toast').hidden) && essais < 60) { setTimeout(() => montrer(essais + 1), 1000); return; }
+    const c = ouvrirOutil('Jour de retour des détachements', html);
+    c.querySelector('#jr-ok').addEventListener('click', fermerOutil);
+  };
+  setTimeout(montrer, 800);
+}
 export function initFrais() {
+  corrigerJourRetour().catch(() => {}); // v0.84 (R217)
   setTimeout(() => { annoncerRepasDetachement().catch(() => {}); }, 2500);
   $('#pl-frais').addEventListener('click', ecranFrais);
   $('#fe-zone').addEventListener('click', e => { const b = e.target.closest('[data-fe]'); if (b) choisirCase(b.dataset.fe); });

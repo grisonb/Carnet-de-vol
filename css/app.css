@@ -1322,3 +1322,8 @@ button.ter-t.sans-code b{color:var(--feu)}
 .pa-choix{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:4px;padding:10px 12px;min-height:44px;border-radius:10px;border:2px solid #c8650f;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:15px;text-align:left}
 .pa-chg{flex:none;font-size:13px;font-weight:700;color:#1f4e79}
 #v-saisie.lecture .pa-chg{display:none}
+/* v0.84 (R217) : message unique « jour de retour des détachements » */
+.jr-txt{font-size:16px;font-weight:600;line-height:1.4;margin:4px 0 10px}
+.jr-det summary{font-weight:700;color:#1f4e79;padding:8px 0;cursor:pointer}
+.jr-l{list-style:none;margin:0;padding:0}
+.jr-l li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}

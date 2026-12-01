@@ -42,6 +42,7 @@ const VOLS = [
 const REGLAGES = [
   { cle: 'detachement-dj', valeur: { id: 'dj', du: '2025-08-04', au: '2025-08-07', pays: 'France', nuits: {}, le: H } },
   { cle: 'detachement-dm', valeur: { id: 'dm', du: '2025-06-01', au: '2025-06-03', pays: 'France', nuits: {}, sansIdo: {}, repas: { '2025-06-01': 1 }, le: H } },
+  { cle: 'annonceJourRetour', valeur: { n: 0 } }, // v0.84 (R217) : message unique testé par v084
 ];
 
 const srv = await serveur();
@@ -97,7 +98,8 @@ try {
   verifier(msg.includes('3 jours passent à 2 repas'), `message : « ${msg.trim()} »`);
   const lig = () => p.evaluate(async () => Object.fromEntries((await import('./js/ui/frais.js')).lignesActuelles().filter(x => x.type === 'detachement').map(x => [x.detachementId, x.nRepas])));
   let l = await lig();
-  verifier(l.dj === 6 && l.dm === 1, `détachement jamais touché : 3 jours × 2 repas = ${l.dj} ; modifié à la main : inchangé (${l.dm})`);
+  // v0.84 (R217) : ancien détachement : jour de retour ajouté (jamais touché : + 2 repas ; modifié à la main : 0 ce jour-là)
+  verifier(l.dj === 8 && l.dm === 1, `détachement jamais touché : 3 jours × 2 repas + jour de retour (2, v0.84) = ${l.dj} ; modifié à la main : inchangé (${l.dm})`);
   const repasFenetre = () => p.$$eval('#dt-nuits .dt-nuit output', o => o.map(x => x.textContent).join(','));
   await p.evaluate(async () => { const f = await import('./js/ui/frais.js'); f.ouvrirDetachement(f.donneesFrais().detachements.find(d => d.id === 'dm')); });
   await p.waitForSelector('#dt-modal:not([hidden])');

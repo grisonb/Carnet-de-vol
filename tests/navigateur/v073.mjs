@@ -119,7 +119,7 @@ try {
   await ouvrir(p, 'a1');
   const ordre = await p.$$eval('#v-saisie > .sec', l => l.map(s => (s.querySelector('h3, .tr-tete h3') || {}).textContent || '').filter(Boolean));
   const i = n => ordre.findIndex(t => t.toUpperCase() === n);
-  verifier(i('MISSION') >= 0 && i('REMARQUES') === i('MISSION') + 1 && i('TRACE DU VOL') === i('MISSION') + 2 && i("FRAIS D'ESCALE") === i('MISSION') + 3 && i('TEMPS DU CARNET') === i('MISSION') + 4,
+  verifier(i('MISSION') >= 0 && i('REMARQUES') === i('MISSION') + 1 && i('TRACE DU VOL') === i('MISSION') + 2 && i("FRAIS D'ESCALE") === i('MISSION') + 3 && i('TEMPS DU CARNET') === i('MISSION') + 5 && i('CARNET PAPIER') === i('MISSION') + 4, // v0.79 : « Carnet papier » avant « Temps du carnet »
     `Mission, Remarques, Trace du vol, Frais d'escale, Temps du carnet (${ordre.join(' · ')})`);
 
   console.log('R188 : terrain sous les compteurs d\'atterrissage');

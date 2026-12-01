@@ -1,5 +1,25 @@
 # Journal des versions
 
+## v0.84 — 01/12/2026
+
+Remarque R217. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de
+227 pages, CSV, minutes, atterrissages, anomalies identiques sur le vrai fichier).
+
+**R217 : détachements enregistrés avant la v0.78 : jour de retour ajouté, une seule fois** (règle R209 de la v0.78). Au lancement
+(jamais en consultation), chaque ancien détachement (sans `auInclus`) reçoit `auInclus: true` et la marque `jourRetourAjoute` (date de
+la correction) : le jour « Au » apparaît comme jour de retour (pas de nuit, pas d'IDO, pas de pays de nuit) avec 2 repas par défaut ;
+repas du détachement modifiés à la main -> 0 repas ce jour-là (montant inchangé). Nuits, IDO, indemnités zone euro et zone Monde : 
+inchangés (seuls les repas du jour de retour changent). Écrit comme un réglage partagé normal (synchro, copie NAS) ; un détachement
+corrigé n'est jamais recorrigé (ici, sur l'autre appareil, au lancement suivant). Détachements créés depuis la v0.78 : pas touchés.
+Message unique sur l'appareil qui corrige (réglage local `annonceJourRetour`) : « N détachements … Écart total : −X,XX € », liste
+repliable (Du → Au, écart), bouton OK ; il attend que l'écran soit libre. Fonctions : frais.js `aCorrigerJourRetour`,
+`ajouterJourRetour`, `montantsDetachements` ; ui/frais.js `corrigerJourRetour`.
+
+**Tests** : `tests/navigateur/v084.mjs` (détachements INVENTÉS) ; v0.23 (détachement corrigé, faux NAS v5 : arrivé tel quel sur le PC,
+pas de seconde correction après relancement) ; v0.68 à v0.78 (v0.75 : 8 repas au lieu de 6 pour l'ancien détachement jamais touché ;
+v0.73 : ordre des sections avec « Carnet papier », oublié depuis la v0.79) ; contrôle local avec le vrai fichier. Ni test rapide ni
+test complet.
+
 ## v0.83 — 01/12/2026
 
 Remarque R216. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de

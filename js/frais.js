@@ -142,6 +142,22 @@ export const dansNuitsDet = (d, j) => !!d && j >= d.du && j < d.au; // nuits à 
 export const dansJoursRepas = (d, j) => !!d && j >= d.du && (auInclus(d) ? j <= d.au : j < d.au); // jours qui ont un compteur Repas
 // détachements d'avant la v0.78 (sans jour de retour affiché, ni ses repas)
 export const detachementsSansJourRetour = dets => detachementsActifs(dets).filter(d => !d.auInclus);
+// v0.84 (R217) : détachements d'avant la v0.78 : jour de retour ajouté UNE fois (règle R209). Seul le jour « Au » change : il compte
+// ses repas (2 par défaut ; repas du détachement modifiés à la main -> 0 ce jour-là, montant inchangé). Nuits, IDO, pays des nuits,
+// indemnités (euro : 1 par nuit + 1,5 la dernière ; Monde : 1 par jour) : inchangés (ils ne dépendent pas de auInclus).
+// Marque `jourRetourAjoute` (date de la correction) : jamais refait, ni ici ni sur un autre appareil (auInclus suffit déjà à l'exclure).
+export const aCorrigerJourRetour = dets => detachementsActifs(dets).filter(d => !d.auInclus && !d.jourRetourAjoute);
+export function ajouterJourRetour(d, le = new Date().toISOString()) {
+  const repas = { ...(d.repas || {}) };
+  if (Object.keys(repas).length) repas[d.au] = 0; // repas modifiés à la main : 0 le jour du retour (montant inchangé)
+  return { ...d, repas, auInclus: true, jourRetourAjoute: le };
+}
+// Montant (centimes) de chaque détachement, toutes années confondues : { id: centimes }
+export function montantsDetachements(donnees) {
+  const m = {};
+  for (const x of lignesFrais(donnees)) if (x.type === 'detachement' && x.detachementId) m[x.detachementId] = (m[x.detachementId] || 0) + (x.montant || 0);
+  return m;
+}
 export function nuitsDe(d, { vols = [], paysDe = () => null } = {}) {
   let prec = d.pays || 'France';
   return jours(d.du, d.au).slice(0, -1).map(date => {
