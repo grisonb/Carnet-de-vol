@@ -1,4 +1,4 @@
-// v0.80 : R211 / R212 carnets, pages et lignes du carnet papier (calcul). Vols INVENTÉS.
+// v0.80 : R211 / R212 carnets, pages et lignes du carnet papier (calcul). v0.81 (R213) : doubles pages, de 2 en 2. Vols INVENTÉS.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { configPapier, CARNETS_DEFAUT, formatCarnet, pagination, cloturer, annulerCloture, avecCarnetSuivant, ordrePapier } from '../../js/papier.js';
@@ -18,15 +18,15 @@ test('sans page en cours : aucun numéro ; avec : une ligne par vol à partir du
   const cfg = configPapier({ enCours: { carnet: 5, page: 158, volId: 'v3' } });
   const r = pagination(V, cfg);
   assert.equal(pos(r), 'v3:5.158.1 v4:5.158.2 v5:5.158.3 v6:5.158.4 v7:5.158.5 v8:5.158.6 v9:5.158.7 v10:5.158.8');
-  assert.deepEqual(r.courante, { carnet: 5, page: 158, lignes: 12, n: 8, derniere: 159 });
+  assert.deepEqual(r.courante, { carnet: 5, page: 158, lignes: 12, n: 8, derniere: 158 }); // dernière double page : 158-159
 });
 
 test('clôturer la page après un vol (pas forcément le dernier) : les suivants passent sur la page d\'après ; annuler', () => {
-  let cfg = configPapier({ enCours: { carnet: 5, page: 158, volId: 'v3' } });
+  let cfg = configPapier({ enCours: { carnet: 5, page: 156, volId: 'v3' } });
   cfg = cloturer(cfg, 'v5', 'page');
   let r = pagination(V, cfg);
-  assert.equal(pos(r), 'v3:5.158.1 v4:5.158.2 v5:5.158.3 v6:5.159.1 v7:5.159.2 v8:5.159.3 v9:5.159.4 v10:5.159.5');
-  assert.equal(r.derniereFin, 'v5'); assert.deepEqual(r.fin.get('v5'), { type: 'page', carnet: 5, page: 158 });
+  assert.equal(pos(r), 'v3:5.156.1 v4:5.156.2 v5:5.156.3 v6:5.158.1 v7:5.158.2 v8:5.158.3 v9:5.158.4 v10:5.158.5', 'v0.81 : 156-157 -> 158-159');
+  assert.equal(r.derniereFin, 'v5'); assert.deepEqual(r.fin.get('v5'), { type: 'page', carnet: 5, page: 156 });
   // dernière page du carnet 5 : clôturer le carnet -> carnet 6, page 12 (créé avec le format du 5)
   cfg = avecCarnetSuivant(cloturer(cfg, 'v8', 'carnet'), 5);
   r = pagination(V, cfg);
@@ -34,7 +34,7 @@ test('clôturer la page après un vol (pas forcément le dernier) : les suivants
   assert.deepEqual(cfg.carnets.at(-1), { n: 6, premiere: 12, derniere: 159, lignes: 12 });
   assert.equal(r.derniereFin, 'v8');
   r = pagination(V, annulerCloture(cfg, 'v8'));
-  assert.equal(pos(r).split(' ').at(-1), 'v10:5.159.5');
+  assert.equal(pos(r).split(' ').at(-1), 'v10:5.158.5');
 });
 
 test('un vol écrit en retard prend sa ligne à sa place sur le papier', () => {

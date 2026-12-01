@@ -5,7 +5,7 @@
 // quand on remonte) ; bouton « ↑ Dernier vol » pour revenir en haut en un geste.
 
 import { $, esc, codeAvecDrapeau, enchainerDates, toast } from './commun.js';
-import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier } from '../papier.js';
+import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier, texteDoublePage } from '../papier.js';
 import { paginationActuelle, texteLigne } from './papier.js';
 import { etat, avionDe, reglage, enregistrerReglage, ecrireReglageDiscret, nomAfficheVol, enregistrerVol } from '../etat.js';
 import { estAReporter, basculerReport } from '../report.js';
@@ -225,7 +225,7 @@ function annoncerOrphelinsPapier() {
 // v0.80 (R211) : trait « Fin page N · carnet X » entre le dernier vol d'une page et le vol suivant (au-dessus dans la liste)
 function finDePage(v) {
   const f = paginationActuelle().fin.get(v.id);
-  return f ? `<div class="fin-page" data-fin="${esc(v.id)}"><span>Fin page ${f.page} · carnet ${f.carnet}</span></div>` : '';
+  return f ? `<div class="fin-page" data-fin="${esc(v.id)}"><span>Fin page ${texteDoublePage(f.page)} · carnet ${f.carnet}</span></div>` : '';
 }
 let filtreAnomalies = false;
 function majBoutonAnomalies() {

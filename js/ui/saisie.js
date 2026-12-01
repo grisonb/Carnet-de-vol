@@ -1,7 +1,7 @@
 // Écran de saisie / modification d'un vol (comme la maquette, de haut en bas).
 
 import { paginationActuelle, cfgPapier, enregistrerPapier, texteLigne } from './papier.js';
-import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet } from '../papier.js';
+import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet, texteDoublePage as dp } from '../papier.js';
 import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX } from './commun.js';
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVol, supprimerVol, enregistrerPersonne, supprimerPersonne,
   listeMissions, trouverPersonne, enregistrerAvion, enConsultation, enregistrerPersonneEtVols, nomAfficheVol, listeDesCompteurs } from '../etat.js';
@@ -974,18 +974,18 @@ function rendreCloture() {
   const c = pg.courante, f = pg.fin.get(v.id), surPageEnCours = c && q.carnet === c.carnet && q.page === c.page;
   let h = `<p class="clo-cp">${esc(texteLigne(q))}</p>`;
   if (f && v.id === pg.derniereFin) {
-    h += `<p class="clo-ok">✓ ${f.type === 'carnet' ? `Carnet ${f.carnet} clôturé` : `Page ${f.page} clôturée`} après ce vol</p>`
+    h += `<p class="clo-ok">✓ ${f.type === 'carnet' ? `Carnet ${f.carnet} clôturé` : `Page ${dp(f.page)} clôturée`} après ce vol</p>`
       + `<button type="button" class="clo-b clo-annuler" id="clo-annuler">Annuler la clôture ${f.type === 'carnet' ? 'du carnet' : 'de la page'}</button>`
-      + `<p class="clo-info">Le vol suivant commencera ${f.type === 'carnet' ? `le carnet ${c.carnet}, page ${c.page}` : `la page ${c.page}`}.</p>`;
-  } else if (f) h += `<p class="clo-ok">${f.type === 'carnet' ? `Carnet ${f.carnet} clôturé` : `Page ${f.page} clôturée`} après ce vol</p>`;
+      + `<p class="clo-info">Le vol suivant commencera ${f.type === 'carnet' ? `le carnet ${c.carnet}, page ${dp(c.page)}` : `la page ${dp(c.page)}`}.</p>`;
+  } else if (f) h += `<p class="clo-ok">${f.type === 'carnet' ? `Carnet ${f.carnet} clôturé` : `Page ${dp(f.page)} clôturée`} après ce vol</p>`;
   else if (surPageEnCours) {
-    h += `<button type="button" class="clo-b" id="clo-page">${ICONE_PAGE}Clôturer la page ${q.page} après ce vol</button>`;
+    h += `<button type="button" class="clo-b" id="clo-page">${ICONE_PAGE}Clôturer la page ${dp(q.page)} après ce vol</button>`;
     if (q.page >= c.derniere) {
       const suivant = formatCarnet(cfgPapier(), q.carnet + 1);
       h += `<button type="button" class="clo-b clo-carnet" id="clo-carnet">${ICONE_PAGE}Clôturer le carnet ${q.carnet} après ce vol</button>`
-        + `<p class="clo-info">Dernière page du carnet ${q.carnet}. Le vol suivant commencera le carnet ${q.carnet + 1}, page ${suivant.premiere}.</p>`;
+        + `<p class="clo-info">Dernière page du carnet ${q.carnet}. Le vol suivant commencera le carnet ${q.carnet + 1}, page ${dp(suivant.premiere)}.</p>`;
     }
-    h += `<p class="clo-info${c.n > c.lignes ? ' trop' : ''}">Page ${q.page} : ${c.n} ligne${c.n > 1 ? 's' : ''} / ${c.lignes}</p>`;
+    h += `<p class="clo-info${c.n > c.lignes ? ' trop' : ''}">Page ${dp(q.page)} : ${c.n} ligne${c.n > 1 ? 's' : ''} / ${c.lignes}</p>`;
   }
   z.innerHTML = h;
 }

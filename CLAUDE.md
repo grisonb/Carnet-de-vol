@@ -307,6 +307,10 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   `cloturer`, `annulerCloture`, `avecCarnetSuivant`. js/ui/papier.js : `paginationActuelle` (cache révision + réglage), `ecranPapier`
   (`#pl-papier`, `#cpf-l`, `#cpf-add`, `#cpf-c|p|v`, `#cpf-ok`). saisie.js `#clo-zone` (`rendreCloture`, `#clo-page`, `#clo-carnet`,
   `#clo-annuler`, permis en lecture) ; carnet.js `.fl-cp`, `.fin-page[data-fin]` (`finDePage`). PDF : pagination inchangée.
+- v0.81 : R213 pages = doubles pages : `page` = numéro de gauche, `pageGauche`, `texteDoublePage` (« 42-43 »), `pageDerniere`, clôture + 2 ;
+  `configPapier` ramène une page impaire au pair. R214 `pagination` : débuts de page = `reperes` [{ carnet, page, volId, source }] + `enCours` ;
+  `FORMAT_REPERES`, `trouverVol`, `analyserReperes` (rien appliqué), `appliquerReperes` ; ui/papier.js `#cpf-imp` / `#cpf-fichier`,
+  `ecranImport` (`#ri-res`, `#ri-nt`, `#ri-conf`, `#ri-ok`, `#ri-no`) ; reports écrits avec `enregistrerVolsFrais` (« Modifié le » gardé).
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.

@@ -65,13 +65,14 @@ try {
   verifier(JSON.stringify(await rangs()) === JSON.stringify(['1/6/157/14', '2/6/157/14', '3/6/157/14', '4/12/159/12', '5/12/159/12']), `pré-rempli : ${(await rangs()).join(' · ')}`);
   await p.click('#cpf-add');
   verifier((await rangs()).at(-1) === '6/12/159/12', `« + Ajouter un carnet » : reprend le format du précédent (${(await rangs()).at(-1)})`);
-  await p.fill('#cpf-c', '5'); await p.fill('#cpf-p', '158'); await p.selectOption('#cpf-v', 'f3');
+  await p.fill('#cpf-c', '5'); // v0.81 (R213) : doubles pages 156-157 puis 158-159 (dernière)
+  await p.fill('#cpf-p', '156'); await p.selectOption('#cpf-v', 'f3');
   await p.screenshot({ path: join(CAPT, 'v080-format-carnet.png'), fullPage: true });
   await p.click('#cpf-ok'); await p.waitForTimeout(250);
   const cfg = await p.evaluate(async () => (await import('./js/etat.js')).reglage('carnetPapier'));
-  verifier(cfg.carnets.length === 6 && JSON.stringify(cfg.enCours) === '{"carnet":5,"page":158,"volId":"f3"}', `enregistré : 6 carnets, page en cours ${JSON.stringify(cfg.enCours)}`);
+  verifier(cfg.carnets.length === 6 && JSON.stringify(cfg.enCours) === '{"carnet":5,"page":156,"volId":"f3"}', `enregistré : 6 carnets, page en cours ${JSON.stringify(cfg.enCours)}`);
   await p.click('.tabs button[data-v="carnet"]'); await p.waitForTimeout(250);
-  verifier(await ligne('f3') === 'Carnet 5 · page 158 · ligne 1' && await ligne('f2') === null && await ligne('sim') === 'Carnet 5 · page 158 · ligne 4' && await ligne('f5') === 'Carnet 5 · page 158 · ligne 3' && await ligne('npfsim') === null,
+  verifier(await ligne('f3') === 'Carnet 5 · page 156-157 · ligne 1' && await ligne('f2') === null && await ligne('sim') === 'Carnet 5 · page 156-157 · ligne 4' && await ligne('f5') === 'Carnet 5 · page 156-157 · ligne 3' && await ligne('npfsim') === null,
     `accueil : « ${await ligne('f3')} » ; rien avant ; séance simu = une ligne (${await ligne('sim')}) ; vol de simulation NPF : pas de ligne`);
   const st = await p.$eval('.flight[data-id="f3"] .fl-cp', e => { const s = getComputedStyle(e); return [s.fontSize, s.color]; });
   verifier(st[0] === '10.5px' && st[1] === 'rgb(122, 131, 148)', `petite ligne : ${st.join(', ')} (petit, gris clair)`);
@@ -79,43 +80,43 @@ try {
   console.log('R211 : clôturer la page depuis la fiche');
   await ouvrir('f8');
   let z = await zone();
-  // f3..f16 = 14 vols + la séance simu = 15 lignes sur la page 158
-  verifier(z.t.includes('Carnet 5 · page 158 · ligne 7') && z.b.length === 1 && z.b[0][1] === 'Clôturer la page 158 après ce vol' && z.t.includes('Page 158 : 15 lignes / 12'), `fiche en lecture : « ${z.t} »`);
+  // f3..f16 = 14 vols + la séance simu = 15 lignes sur la page 156-157
+  verifier(z.t.includes('Carnet 5 · page 156-157 · ligne 7') && z.b.length === 1 && z.b[0][1] === 'Clôturer la page 156-157 après ce vol' && z.t.includes('Page 156-157 : 15 lignes / 12'), `fiche en lecture : « ${z.t} »`);
   await p.screenshot({ path: join(CAPT, 'v080-fiche-cloturer.png') });
   await p.click('#clo-page'); await p.waitForTimeout(250);
   z = await zone();
-  verifier(z.t.includes('Page 158 clôturée après ce vol') && z.b[0][1] === 'Annuler la clôture de la page' && z.t.includes('Le vol suivant commencera la page 159'), `après le clic : « ${z.t} »`);
+  verifier(z.t.includes('Page 156-157 clôturée après ce vol') && z.b[0][1] === 'Annuler la clôture de la page' && z.t.includes('Le vol suivant commencera la page 158-159'), `après le clic : « ${z.t} »`);
   await p.screenshot({ path: join(CAPT, 'v080-fiche-cloturee.png') });
   await fermer();
-  verifier(await ligne('f9') === 'Carnet 5 · page 159 · ligne 1' && await ligne('f8') === 'Carnet 5 · page 158 · ligne 7', `vols suivants sur la page d'après : f9 « ${await ligne('f9')} »`);
+  verifier(await ligne('f9') === 'Carnet 5 · page 158-159 · ligne 1' && await ligne('f8') === 'Carnet 5 · page 156-157 · ligne 7', `vols suivants sur la page d'après : f9 « ${await ligne('f9')} »`);
   let o = await ordre();
-  verifier(o.indexOf('[Fin page 158 · carnet 5]') === o.indexOf('f8') - 1 && o.indexOf('f9') === o.indexOf('f8') - 2, `trait « Fin page 158 · carnet 5 » entre f9 et f8 (${o.slice(o.indexOf('f9'), o.indexOf('f8') + 1).join(' > ')})`);
+  verifier(o.indexOf('[Fin page 156-157 · carnet 5]') === o.indexOf('f8') - 1 && o.indexOf('f9') === o.indexOf('f8') - 2, `trait « Fin page 156-157 · carnet 5 » entre f9 et f8 (${o.slice(o.indexOf('f9'), o.indexOf('f8') + 1).join(' > ')})`);
   await p.locator('.fin-page').first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -250));
   await p.screenshot({ path: join(CAPT, 'v080-accueil-fin-page.png') });
   // annuler, puis reclôturer
   await ouvrir('f8'); await p.click('#clo-annuler'); await p.waitForTimeout(200);
   z = await zone();
-  verifier(z.b[0][1] === 'Clôturer la page 158 après ce vol', 'annuler la clôture : le bouton revient');
+  verifier(z.b[0][1] === 'Clôturer la page 156-157 après ce vol', 'annuler la clôture : le bouton revient');
   await fermer();
-  verifier(await ligne('f9') === 'Carnet 5 · page 158 · ligne 8' && !(await p.$('.fin-page')), 'annulé : f9 revient sur la page 158, plus de trait');
+  verifier(await ligne('f9') === 'Carnet 5 · page 156-157 · ligne 8' && !(await p.$('.fin-page')), 'annulé : f9 revient sur la page 156-157, plus de trait');
   await ouvrir('f8'); await p.click('#clo-page'); await p.waitForTimeout(200); await fermer();
 
   console.log('R211 : dernière page du carnet -> clôturer le carnet');
   await ouvrir('f12');
   z = await zone();
   const violet = z.b.find(b => b[0] === 'clo-carnet');
-  verifier(z.b.length === 2 && violet && violet[1] === 'Clôturer le carnet 5 après ce vol' && violet[2] === 'rgb(90, 45, 130)' && z.t.includes('Le vol suivant commencera le carnet 6, page 12'), `page 159 (dernière) : « ${z.t} »`);
+  verifier(z.b.length === 2 && violet && violet[1] === 'Clôturer le carnet 5 après ce vol' && violet[2] === 'rgb(90, 45, 130)' && z.t.includes('Le vol suivant commencera le carnet 6, page 12-13'), `page 158-159 (dernière) : « ${z.t} »`);
   await p.screenshot({ path: join(CAPT, 'v080-fiche-carnet.png') });
   await p.click('#clo-carnet'); await p.waitForTimeout(250);
   z = await zone();
   verifier(z.t.includes('Carnet 5 clôturé après ce vol') && z.b[0][1] === 'Annuler la clôture du carnet', `« ${z.t} »`);
   await fermer();
-  verifier(await ligne('f13') === 'Carnet 6 · page 12 · ligne 1' && await ligne('f16') === 'Carnet 6 · page 12 · ligne 4', `carnet suivant, page 12 : f13 « ${await ligne('f13')} »`);
+  verifier(await ligne('f13') === 'Carnet 6 · page 12-13 · ligne 1' && await ligne('f16') === 'Carnet 6 · page 12-13 · ligne 4', `carnet suivant, page 12 : f13 « ${await ligne('f13')} »`);
   await ouvrir('f8'); z = await zone();
-  verifier(z.t.includes('Page 158 clôturée après ce vol') && !z.b.length, 'page plus ancienne : simple texte « Page 158 clôturée après ce vol », sans bouton');
+  verifier(z.t.includes('Page 156-157 clôturée après ce vol') && !z.b.length, 'page plus ancienne : simple texte « Page 156-157 clôturée après ce vol », sans bouton');
   await fermer();
   await ouvrir('f10'); z = await zone();
-  verifier(!z.b.length && z.t === 'Carnet 5 · page 159 · ligne 2', 'vol d\'une page clôturée : pas de bouton');
+  verifier(!z.b.length && z.t === 'Carnet 5 · page 158-159 · ligne 2', 'vol d\'une page clôturée : pas de bouton');
   await fermer();
 
   console.log('R210 : vol écrit en retard (seulement la page en cours)');
@@ -125,7 +126,7 @@ try {
   await p.selectOption('#pa-apres', 'f14'); await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250);
   o = await ordre();
   const tard = await p.$eval('.flight[data-id="f1"]', c => [getComputedStyle(c).borderTopColor, (c.querySelector('.fl-tard') || {}).textContent, c.querySelector('.fl-date').textContent]);
-  verifier(o.indexOf('f1') === o.indexOf('f14') - 1 && await ligne('f1') === 'Carnet 6 · page 12 · ligne 3' && await ligne('f15') === 'Carnet 6 · page 12 · ligne 4'
+  verifier(o.indexOf('f1') === o.indexOf('f14') - 1 && await ligne('f1') === 'Carnet 6 · page 12-13 · ligne 3' && await ligne('f15') === 'Carnet 6 · page 12-13 · ligne 4'
     && tard[0] === 'rgb(200, 101, 15)' && tard[1] === 'Écrit après le vol du 14/11/2026' && tard[2] === '01/11/2026', `placé après f14, ligne 3 de la page en cours, cadre orange, « ${tard[1]} », date ${tard[2]}`);
   verifier(await chiffres() === chiffres0, 'totaux, 3 / 7 / 30 jours, total du haut et CSV identiques');
 
@@ -136,7 +137,7 @@ try {
     await e.restaurer(lu.donnees);
     return { meme: JSON.stringify(e.reglage('carnetPapier')) === avant, fins: e.reglage('carnetPapier').fins.length, papier: e.etat.vols.find(v => v.id === 'f1').papierApres?.id }; });
   await p.reload(); await p.waitForSelector('body[data-pret="1"]'); await p.waitForTimeout(300);
-  verifier(r.meme && r.fins === 2 && r.papier === 'f14' && await ligne('f13') === 'Carnet 6 · page 12 · ligne 1', `restauré : format, page en cours et ${r.fins} clôtures identiques ; vol écrit en retard gardé`);
+  verifier(r.meme && r.fins === 2 && r.papier === 'f14' && await ligne('f13') === 'Carnet 6 · page 12-13 · ligne 1', `restauré : format, page en cours et ${r.fins} clôtures identiques ; vol écrit en retard gardé`);
 
   console.log('R210 : décocher, puis vol de référence supprimé');
   await ouvrir('f1'); await p.click('#f-edit'); await p.locator('#pa-zone').scrollIntoViewIfNeeded(); await p.click('#pa-tard'); await p.click('#f-ok'); await p.waitForSelector('#v-carnet:not([hidden])'); await p.waitForTimeout(250);

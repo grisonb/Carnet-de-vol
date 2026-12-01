@@ -1302,3 +1302,10 @@ button.ter-t.sans-code b{color:var(--feu)}
 :root[data-theme="dark"] .fin-page::before,:root[data-theme="dark"] .fin-page::after,:root[data-theme="dark"] .fin-page span{border-color:var(--muted)}
 #v-saisie.lecture #clo-zone{pointer-events:auto} /* v0.80 (R211) : clôture de page utilisable en lecture (pas une donnée du vol) */
 #v-saisie.depuis-frais #clo-zone{pointer-events:none}
+/* v0.81 (R213 / R214) : double page de la page en cours ; résumé de l'import des repères */
+.cpf-dp{display:flex;align-items:center;gap:8px}
+.cpf-dp input{flex:0 1 110px;min-width:0}
+#cpf-pd{font-weight:700;color:var(--muted);white-space:nowrap}
+.ri-n{font-size:17px;line-height:1.4;margin:0 0 6px}
+.ri-l{margin:0;padding-left:18px;font-size:15px;line-height:1.45}
+.ri-l i{color:var(--muted)}

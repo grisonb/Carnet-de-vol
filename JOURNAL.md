@@ -1,5 +1,28 @@
 # Journal des versions
 
+## v0.81 — 01/12/2026
+
+Remarques R213 et R214. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF de 227 pages, CSV, minutes, atterrissages, anomalies identiques sur le vrai fichier, sans import).
+
+**R213 : pages = doubles pages, numérotées de 2 en 2.** Une page est une double page (12-13 … 158-159 ; 6-7 … 156-157), numérotée
+par son numéro de gauche : clôturer la 42 -> la suivante est la 44 ; affichage « page 42-43 » partout (petite ligne de l'accueil,
+trait « Fin page 42-43 · carnet 5 », boutons de la fiche, Format Carnet Papier). Dernière page du carnet = la double page qui contient
+la dernière page du format (158-159) : bouton « Clôturer le carnet ». Une page en cours impaire saisie en v0.80 est ramenée au numéro
+de gauche (43 -> 42), sans rien perdre.
+
+**R214 : importer les repères du passé** (Plus › Format Carnet Papier › « Importer des repères ») : fichier JSON PRIVÉ choisi sur le
+téléphone (format « reperes-carnet-papier-v1 », lu sur place ; seul le résultat va dans le réglage `carnetPapier`, synchronisé).
+Rapprochement de chaque premier vol de page : même date, rang dans le jour (heure de bloc), dep / arr, immatriculation, durée ;
+séance de simulateur absente de l'appli : la page commence au vol suivant. Reports tardifs : « écrit après le vol du » posé sur le
+vol trouvé ; déjà marqué pareil : gardé ; marqué autrement : signalé, pas écrasé. « pageEnCours » règle la page en cours. Résumé
+avant d'appliquer (pages trouvées, reports trouvés, non trouvés avec date et indice ; Importer / Annuler) ; réimporter remplace les
+repères de ces carnets (pas de doublon) ; les clôtures faites à la main restent. Accueil : petite ligne « Carnet X · page N-N+1 ·
+ligne L » aussi pour les carnets importés (une page commence toujours à son repère). PDF EASA, totaux, 3/7/30 j, CSV, frais : inchangés.
+
+**Tests** : `tests/navigateur/v081.mjs`, `tests/unitaires/v081.test.js` (repères INVENTÉS) ; v0.80 adapté aux doubles pages ; v0.79 ;
+v0.23 (réglage avec un repère, faux NAS v5) ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.80 — 01/12/2026
 
 Remarques R210 (compléments), R211, R212. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet

@@ -60,37 +60,55 @@ export const CARNETS_DEFAUT = [
   { n: 1, premiere: 6, derniere: 157, lignes: 14 }, { n: 2, premiere: 6, derniere: 157, lignes: 14 }, { n: 3, premiere: 6, derniere: 157, lignes: 14 },
   { n: 4, premiere: 12, derniere: 159, lignes: 12 }, { n: 5, premiere: 12, derniere: 159, lignes: 12 },
 ];
-export const configPapier = r => ({ carnets: (r && Array.isArray(r.carnets) && r.carnets.length ? r.carnets : CARNETS_DEFAUT).map(c => ({ ...c })),
-  enCours: r && r.enCours && r.enCours.volId ? { ...r.enCours } : null, fins: (r && Array.isArray(r.fins) ? r.fins : []).map(f => ({ ...f })),
-  reperes: r && Array.isArray(r.reperes) ? r.reperes : [] });
+// v0.81 (R213) : une « page » = une DOUBLE page, numérotée par son numéro pair (gauche) : 12-13, 14-15 … 158-159 ; la suivante = + 2.
+// Une page saisie impaire (v0.80) est ramenée au numéro de gauche (43 -> 42), rien n'est perdu.
+export const pageGauche = (page, premiere) => { const p = Number(page), q = Number(premiere) || 0; return (p - q) % 2 ? p - 1 : p; };
+export const texteDoublePage = page => `${page}-${Number(page) + 1}`;
+export const pageDerniere = f => f.premiere + 2 * Math.floor((f.derniere - f.premiere) / 2); // double page qui contient la dernière page
+export const configPapier = r => {
+  const carnets = (r && Array.isArray(r.carnets) && r.carnets.length ? r.carnets : CARNETS_DEFAUT).map(c => ({ ...c }));
+  const cfg = { carnets, enCours: r && r.enCours && r.enCours.volId ? { ...r.enCours } : null, fins: (r && Array.isArray(r.fins) ? r.fins : []).map(f => ({ ...f })),
+    reperes: (r && Array.isArray(r.reperes) ? r.reperes : []).filter(x => x && x.volId).map(x => ({ ...x })) };
+  if (cfg.enCours) cfg.enCours.page = pageGauche(cfg.enCours.page, formatCarnet(cfg, Number(cfg.enCours.carnet) || 1).premiere);
+  return cfg;
+};
 // Format d'un carnet : le sien, sinon celui du carnet d'avant le plus proche (un carnet ajouté reprend le format du précédent)
 export function formatCarnet(cfg, n) {
   const l = [...cfg.carnets].sort((a, b) => a.n - b.n);
   return { ...(l.find(c => c.n === n) || [...l].reverse().find(c => c.n < n) || l[0] || CARNETS_DEFAUT[0]), n };
 }
 
-// Numéros des vols à partir du premier vol de la page en cours. vols = vols du carnet dans l'ORDRE DU PAPIER (du plus ancien).
-// Renvoie { pos: Map id -> { carnet, page, ligne }, fin: Map id -> { type, carnet, page } (clôture après ce vol),
-//           courante: { carnet, page, lignes (format), n (lignes écrites) } | null, derniereFin: id du vol de la dernière clôture | null }
+// Numéros des vols. vols = vols du carnet dans l'ORDRE DU PAPIER (du plus ancien). Débuts de page connus : les repères importés
+// (R214 : { carnet, page, volId }) et la page en cours ({ carnet, page, volId }) ; à partir du premier d'entre eux, une ligne par vol ;
+// un début de page connu remet carnet / page / ligne (les lignes vides du papier ne sont pas recréées) ; une clôture faite à la main
+// passe à la double page suivante (+ 2) ou au carnet suivant (à sa 1re page).
+// Renvoie { pos: Map id -> { carnet, page, ligne }, fin: Map id -> { type, carnet, page } (clôture à la main après ce vol),
+//           courante: { carnet, page, lignes, n, derniere (double page de fin du carnet) } | null, derniereFin: id | null }
 export function pagination(vols, cfg) {
   const vide = { pos: new Map(), fin: new Map(), courante: null, derniereFin: null };
-  if (!cfg || !cfg.enCours) return vide;
-  const i0 = vols.findIndex(v => v.id === cfg.enCours.volId);
+  if (!cfg) return vide;
+  const debuts = new Map();
+  for (const r of cfg.reperes || []) if (r.volId) debuts.set(r.volId, { carnet: Number(r.carnet), page: Number(r.page) });
+  if (cfg.enCours && cfg.enCours.volId) debuts.set(cfg.enCours.volId, { carnet: Number(cfg.enCours.carnet) || 1, page: Number(cfg.enCours.page) });
+  const i0 = vols.findIndex(v => debuts.has(v.id));
   if (i0 < 0) return vide;
-  const fins = new Map(cfg.fins.map(f => [f.apres, f]));
-  let carnet = Number(cfg.enCours.carnet) || 1, page = Number(cfg.enCours.page) || formatCarnet(cfg, carnet).premiere, ligne = 0, derniereFin = null;
+  const fins = new Map((cfg.fins || []).map(f => [f.apres, f]));
+  let carnet = 1, page = 0, ligne = 0, derniereFin = null;
   const pos = new Map(), fin = new Map();
   for (const v of vols.slice(i0)) {
+    const d = debuts.get(v.id);
+    if (d) { carnet = d.carnet; page = pageGauche(d.page || formatCarnet(cfg, carnet).premiere, formatCarnet(cfg, carnet).premiere); ligne = 0; }
     ligne++;
     pos.set(v.id, { carnet, page, ligne });
     const f = fins.get(v.id);
     if (f) {
       fin.set(v.id, { type: f.type, carnet, page }); derniereFin = v.id;
-      if (f.type === 'carnet') { carnet++; page = formatCarnet(cfg, carnet).premiere; } else page++;
+      if (f.type === 'carnet') { carnet++; page = formatCarnet(cfg, carnet).premiere; } else page += 2;
       ligne = 0;
     }
   }
-  return { pos, fin, courante: { carnet, page, lignes: formatCarnet(cfg, carnet).lignes, n: ligne, derniere: formatCarnet(cfg, carnet).derniere }, derniereFin };
+  const fc = formatCarnet(cfg, carnet);
+  return { pos, fin, courante: { carnet, page, lignes: fc.lignes, n: ligne, derniere: pageDerniere(fc) }, derniereFin };
 }
 // Clôturer après un vol (on remplace une clôture déjà posée sur ce vol) ; annuler
 export const cloturer = (cfg, volId, type, le = new Date().toISOString()) => ({ ...cfg, fins: [...cfg.fins.filter(f => f.apres !== volId), { apres: volId, type, le }] });
@@ -100,4 +118,85 @@ export function avecCarnetSuivant(cfg, n) {
   if (cfg.carnets.some(c => c.n === n + 1)) return cfg;
   const f = formatCarnet(cfg, n);
   return { ...cfg, carnets: [...cfg.carnets, { n: n + 1, premiere: f.premiere, derniere: f.derniere, lignes: f.lignes }] };
+}
+
+// ---------- v0.81 (R214) : importer les repères du passé (fichier JSON PRIVÉ du pilote, jamais dans le dépôt) ----------
+// { format: 'reperes-carnet-papier-v1', carnets: [{ carnet, premierePage, dernierePage, lignes, pageEnCours?, pages: [{ page, premierVol: { date,
+//   rangDansLeJour?, dep?, arr?, simu?, indice? } }] }], reportsTardifs: [{ vol: { date, immat?, duree?, dep?, arr? }, apres: { date, rangDansLeJour?,
+//   dep?, arr? }, carnet?, page? }] }
+export const FORMAT_REPERES = 'reperes-carnet-papier-v1';
+const norm = x => String(x || '').trim().toUpperCase().replace(/[\s-]/g, '');
+const lireMinutes = d => { const m = /^(\d{1,3})\s*[:h]\s*(\d{1,2})$/.exec(String(d || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+// Vols d'un jour (date réelle du vol), triés par heure de bloc
+function parJour(vols) {
+  const m = new Map();
+  for (const v of vols) { if (!m.has(v.date)) m.set(v.date, []); m.get(v.date).push(v); }
+  for (const l of m.values()) l.sort((a, b) => String(a.hDep || '').localeCompare(String(b.hDep || '')) || (a.ordre || 0) - (b.ordre || 0));
+  return m;
+}
+// Rapprochement d'une description avec un vol : même date, puis rang dans le jour, puis dep / arr, immatriculation, durée (si donnés)
+export function trouverVol(desc, jours, avions = new Map()) {
+  if (!desc || !desc.date) return null;
+  const jour = jours.get(desc.date) || [];
+  const ok = v => (!desc.dep || norm(v.dep) === norm(desc.dep)) && (!desc.arr || norm(v.arr) === norm(desc.arr))
+    && (!desc.immat || norm((avions.get(v.avionId) || {}).immat) === norm(desc.immat))
+    && (lireMinutes(desc.duree) === null || (v.tempsTotal || v.simTemps || 0) === lireMinutes(desc.duree))
+    && (desc.simu === undefined || !!(avions.get(v.avionId) || {}).sim === !!desc.simu);
+  const rang = Number(desc.rangDansLeJour) || 0;
+  if (rang && jour[rang - 1] && ok(jour[rang - 1])) return jour[rang - 1];
+  const l = jour.filter(ok);
+  return rang && l.length > 1 ? null : l[0] || null;
+}
+// Séance de simulateur absente de l'appli : la page commence au premier vol de l'appli qui la suit (même jour, ou jours suivants)
+function apresSimuAbsente(desc, jours) {
+  const rang = Number(desc.rangDansLeJour) || 1, jour = jours.get(desc.date) || [];
+  if (jour[rang - 1]) return jour[rang - 1];
+  const dates = [...jours.keys()].filter(d => d > desc.date).sort();
+  return dates.length ? jours.get(dates[0])[0] : null;
+}
+// Analyse du fichier (rien n'est appliqué) : { erreur } ou { pages, reports, identiques, conflits, nonTrouves, carnets, enCours }
+export function analyserReperes(json, vols, avions = new Map()) {
+  if (!json || json.format !== FORMAT_REPERES || !Array.isArray(json.carnets)) return { erreur: `Ce fichier n'est pas un fichier de repères (format « ${FORMAT_REPERES} » attendu).` };
+  const jours = parJour(vols), indice = d => (d && d.indice ? String(d.indice) : '');
+  const r = { pages: [], reports: [], identiques: [], conflits: [], nonTrouves: [], carnets: [], enCours: null };
+  for (const c of json.carnets) {
+    const n = Number(c.carnet);
+    if (!n) continue;
+    const f = { n, premiere: Number(c.premierePage) || 12, derniere: Number(c.dernierePage) || 159, lignes: Number(c.lignes) || 12 };
+    r.carnets.push(f);
+    for (const pg of Array.isArray(c.pages) ? c.pages : []) {
+      const d = pg.premierVol || {}, page = pageGauche(Number(pg.page), f.premiere);
+      let v = trouverVol(d, jours, avions), simuAbsente = false;
+      if (!v && d.simu) { v = apresSimuAbsente(d, jours); simuAbsente = !!v; }
+      if (v) r.pages.push({ carnet: n, page, volId: v.id, date: d.date, simuAbsente });
+      else r.nonTrouves.push({ quoi: `Carnet ${n}, page ${texteDoublePage(page)}`, date: d.date || '?', indice: indice(d) });
+    }
+    if (c.pageEnCours !== undefined && c.pageEnCours !== null) {
+      const pe = typeof c.pageEnCours === 'object' ? c.pageEnCours : { page: c.pageEnCours };
+      const page = pageGauche(Number(pe.page), f.premiere);
+      const v = pe.premierVol ? trouverVol(pe.premierVol, jours, avions) : null;
+      const rep = r.pages.find(x => x.carnet === n && x.page === page);
+      if (v || rep) r.enCours = { carnet: n, page, volId: v ? v.id : rep.volId };
+      else r.nonTrouves.push({ quoi: `Page en cours (carnet ${n}, page ${texteDoublePage(page)})`, date: (pe.premierVol || {}).date || '?', indice: indice(pe.premierVol) });
+    }
+  }
+  const parId = new Map(vols.map(v => [v.id, v]));
+  for (const t of Array.isArray(json.reportsTardifs) ? json.reportsTardifs : []) {
+    const v = trouverVol(t.vol, jours, avions), a = trouverVol(t.apres, jours, avions);
+    const fr = x => String(x || '?').split('-').reverse().join('/');
+    const quoi = `Report tardif du ${fr((t.vol || {}).date)}${t.page ? ` (page ${t.page})` : ''}`;
+    if (!v || !a || v.id === a.id) { r.nonTrouves.push({ quoi, date: (t.vol || {}).date || '?', indice: !v ? 'vol non trouvé' : 'vol « après » non trouvé' }); continue; }
+    const deja = refPapier(parId.get(v.id));
+    if (deja === a.id) r.identiques.push({ volId: v.id, apres: a.id });
+    else if (deja) r.conflits.push({ volId: v.id, date: v.date, apres: a.id, deja });
+    else r.reports.push({ volId: v.id, apres: a.id, date: v.date });
+  }
+  return r;
+}
+// Nouveau réglage : formats des carnets du fichier, repères de ces carnets remplacés (réimport sans doublon), page en cours ; clôtures gardées
+export function appliquerReperes(cfg, a) {
+  const nums = new Set(a.carnets.map(c => c.n));
+  const carnets = [...cfg.carnets.filter(c => !nums.has(c.n)), ...a.carnets].sort((x, y) => x.n - y.n);
+  const reperes = [...cfg.reperes.filter(x => !nums.has(Number(x.carnet))), ...a.pages.map(p => ({ carnet: p.carnet, page: p.page, volId: p.volId, source: 'import' }))];
+  return { ...cfg, carnets, reperes, enCours: a.enCours || cfg.enCours };
 }

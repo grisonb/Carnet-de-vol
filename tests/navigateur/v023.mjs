@@ -106,7 +106,7 @@ try {
     for (const x of v) t.objectStore('vols').put(x); for (const x of a) t.objectStore('avions').put(x);
     t.objectStore('reglages').put({ cle: 'titulaire', valeur: 'Pilote Essai' });
     // v0.80 : format des carnets, page en cours et une clôture (réglage partagé carnetPapier, inventé)
-    t.objectStore('reglages').put({ cle: 'carnetPapier', valeur: { carnets: [{ n: 1, premiere: 3, derniere: 99, lignes: 10 }], enCours: { carnet: 1, page: 4, volId: v[0].id }, fins: [{ apres: v[1].id, type: 'page', le: '2026-01-02T03:04:05.000Z' }], reperes: [] } });
+    t.objectStore('reglages').put({ cle: 'carnetPapier', valeur: { carnets: [{ n: 1, premiere: 3, derniere: 99, lignes: 10 }], enCours: { carnet: 1, page: 4, volId: v[0].id }, fins: [{ apres: v[1].id, type: 'page', le: '2026-01-02T03:04:05.000Z' }], reperes: [{ carnet: 1, page: 2, volId: v[3].id, source: 'import' }] } }); // v0.81 : avec un repère importé
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [vols, listeAvions]);
   await T.reload(); await T.waitForSelector('body[data-pret="1"]');
