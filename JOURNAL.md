@@ -1,5 +1,22 @@
 # Journal des versions
 
+## v0.79 — 01/12/2026
+
+Remarque R210. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé pour un carnet
+sans vol marqué (totaux, PDF, CSV, minutes, atterrissages, anomalies identiques).
+
+**R210 : vol écrit en retard sur le carnet papier.** Fiche du vol : section « Carnet papier », case « Écrit en retard sur le papier »
+puis « Après le vol du » (vols postérieurs, les plus récents en premier : date · route · heure), modifiable avec le crayon. Le vol garde
+sa vraie date ; nouveau champ du vol `papierApres` { id du vol choisi, moment du marquage }. Accueil : le vol se place juste après le
+vol choisi (dans son mois), cadre orange et étiquette « Écrit après le vol du JJ/MM/AAAA » ; plusieurs vols après le même : dans
+l'ordre où ils ont été marqués. PDF EASA : ordre du papier, le report des pages précédentes suit cet ordre. Inchangés : totaux,
+3 / 7 / 30 jours, socle, totaux par type / étiquette, CSV (ordre par date), frais d'escale (date réelle). Vol choisi supprimé : le vol
+revient à sa date, un message une seule fois. Sauvegarde, restauration et synchro font voyager le champ tel quel (carnet.php v5
+garde les données d'un vol sans les lire : vérifié dans son code, rien à changer).
+
+**Tests** : `tests/navigateur/v079.mjs` ; v0.23 (synchro avec le nouveau champ, faux NAS v5) ; parcours, v0.12, v0.14, v0.24
+(sauvegarde / restauration / copie NAS / synchro deux sens) ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.78 — 30/11/2026
 
 Remarques R208 et R209. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

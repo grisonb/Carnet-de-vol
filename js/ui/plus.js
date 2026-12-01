@@ -12,6 +12,7 @@ import { paginer, dessinerPDF, totauxVides, totauxPDF } from '../pdf.js';
 import { hm, aujourdhui, dateFr } from '../temps.js';
 import { TYPES, MOTEUR, SURFACE, typesAffiches } from '../types-avion.js';
 import { volsReels } from '../modele.js';
+import { ordrePapier } from '../papier.js';
 import { afficherPersonne } from '../personnes.js';
 import { VERSION } from '../version.js';
 import { ouvrirRegles } from './regles.js';
@@ -71,10 +72,12 @@ function ecranPDF() {
     const tit = $('#xp-tit').value.trim();
     if (tit !== reglage('titulaire')) await enregistrerReglage('titulaire', tit);
     const p = lirePeriode(), auj = aujourdhui();
-    const tous = chrono(volsReels(etat.vols)); // v0.35 (R85) : jamais de vol de simulation dans le carnet EASA
+    // v0.79 (R210) : ordre du carnet PAPIER (vol écrit en retard juste après le vol choisi) ; le report des pages précédentes suit cet ordre
+    const tous = ordrePapier(chrono(volsReels(etat.vols))); // v0.35 (R85) : jamais de vol de simulation dans le carnet EASA
     const vols = filtrerPeriode(tous, p, auj);
     const { du, au } = bornesPeriode(p, auj);
-    const avant = du ? tous.filter(v => v.date < du) : [];
+    const dedans = new Set(vols.map(v => v.id)), premier = tous.findIndex(v => dedans.has(v.id));
+    const avant = du ? (premier < 0 ? tous.filter(v => v.date < du) : tous.slice(0, premier).filter(v => !dedans.has(v.id))) : [];
     const report = avant.length ? totauxPDF(avant, etat.avions) : totauxVides();
     $('#xp-go').disabled = true; $('#xp-fin').hidden = true;
     $('#xp-prog').textContent = `Création du PDF (${nombre(vols.length)} vols)…`;

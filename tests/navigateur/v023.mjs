@@ -83,7 +83,8 @@ const etatPage = p => p.evaluate(async () => {
   const e = await import('./js/etat.js'), t = await import('./js/totaux.js');
   const tot = t.calculerTotaux(e.etat.vols, e.etat.avions);
   return { vols: e.etat.vols.length, avions: e.etat.avions.size, ids: e.etat.vols.map(v => v.id).sort().join(','), totaux: JSON.stringify(tot),
-    titulaire: e.etat.reglages.titulaire || '', photo: [...e.etat.avions.values()].some(a => a.photo) };
+    titulaire: e.etat.reglages.titulaire || '', photo: [...e.etat.avions.values()].some(a => a.photo),
+    papier: JSON.stringify(e.etat.vols.filter(v => v.papierApres).map(v => [v.id, v.papierApres])) }; // v0.79 (R210)
 });
 const configurerNas = async p => {
   await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas');
@@ -94,6 +95,8 @@ const attendre = (p, ms) => p.waitForTimeout(ms);
 try {
   console.log('Téléphone : 1 200 vols inventés, une photo d\'avion');
   const { vols, avions } = volsPDF(1200);
+  // v0.79 (R210) : un vol « écrit en retard sur le papier » (nouveau champ papierApres) doit voyager tel quel (faux NAS v5)
+  vols[5] = { ...vols[5], papierApres: { id: vols[2].id, le: '2026-01-02T03:04:05.000Z' } };
   const listeAvions = [...avions.values()];
   listeAvions[0] = { ...listeAvions[0], photo: 'data:image/jpeg;base64,/9j/PHOTO-ESSAI', photoCredit: { source: 'Wikimedia Commons', auteur: 'Jean Essai' } };
   await T.evaluate(async ([v, a]) => {
@@ -142,6 +145,7 @@ try {
   await P.click('#ou-x');
   const e1 = await etatPage(T), e2 = await etatPage(P);
   verifier(e2.vols === e1.vols && e2.ids === e1.ids && e2.avions === e1.avions, 'PC : les mêmes vols et avions que le téléphone');
+  verifier(e1.papier !== '[]' && e2.papier === e1.papier, `PC : « écrit en retard sur le papier » arrivé tel quel (${e2.papier.slice(0, 80)}…)`);
   verifier(e2.totaux === e1.totaux, 'PC : exactement les mêmes totaux');
   verifier(e2.titulaire === 'Pilote Essai' && !e2.photo, 'PC : réglage du carnet reçu (titulaire) ; pas de photo');
 

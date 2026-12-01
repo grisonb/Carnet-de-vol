@@ -1271,3 +1271,9 @@ button.ter-t.sans-code b{color:var(--feu)}
 .dt-retour{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .dt-retour>span:first-child{font-weight:700;line-height:1.2}
 .dt-retour small{display:block;color:var(--muted);font-weight:600;font-size:13px}
+/* v0.79 (R210) : vol écrit en retard sur le carnet papier (maquette) : cadre orange et étiquette « Écrit après le vol du … » */
+.flight.swfront.tard{border:2px solid #c8650f}
+.fl-tard{margin-top:6px}
+.fl-tard span{display:inline-block;font-size:13px;font-weight:800;color:#8a4300;background:#ffe9d2;border:1.5px solid #c8650f;border-radius:8px;padding:2px 7px;line-height:1.25}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fl-tard span{color:#ffd2a6;background:#3d2106}}
+:root[data-theme="dark"] .fl-tard span{color:#ffd2a6;background:#3d2106}

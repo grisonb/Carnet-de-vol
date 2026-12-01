@@ -939,9 +939,34 @@ export function ouvrirSaisie(vol, opts = {}) {
   fixerLecture(!!vol && !brouillon && !opts.modifier);
   // v0.78 (R208) : ouvert depuis Plus › Frais d'escale : frais en premier (encadrés), le reste grisé ; le crayon ne débloque que
   // les terrains intermédiaires. Depuis l'accueil (ou tout autre chemin) : fiche inchangée.
+  // v0.79 (R210) : carnet papier (vol choisi absent : décoché, le vol est à sa date)
+  const pa = vol && vol.papierApres && etat.vols.some(x => x.id === vol.papierApres.id) ? vol.papierApres : null;
+  F.papier = { coche: !!pa, id: pa ? pa.id : null, le: pa ? pa.le : null };
+  rendrePapier();
+  F.empreinte = empreinte();
   modeFrais = vol && !brouillon && opts.depuisFrais ? 'lecture' : null;
   appliquerModeFrais();
   requestAnimationFrame(ajusterDate); // v0.46 (R118)
+}
+
+// ---------- v0.79 (R210) : vol écrit en retard sur le carnet papier ----------
+// Case « Écrit en retard sur le papier » + « Après le vol du » : vols postérieurs à celui-ci (date et heure de départ), les plus récents
+// en premier (« date · route · heure »). Enregistré dans vol.papierApres { id, le } (le : moment où il a été marqué, gardé si le choix
+// ne change pas). Vol choisi supprimé : la case s'affiche décochée (le vol est revenu à sa date).
+const cleTemps = v => `${v.date || ''} ${v.hDep || ''}`;
+function optionsPapier() {
+  const soi = { date: $('#f-date').value || (F.vol && F.vol.date) || '', hDep: (instants() || {}).hDep || (F.vol && F.vol.hDep) || '' };
+  return etat.vols.filter(x => (!F.vol || x.id !== F.vol.id) && !estSimulation(x) && cleTemps(x) > cleTemps(soi));
+}
+function rendrePapier() {
+  if (!F) return;
+  const l = optionsPapier();
+  if (F.papier.coche && !l.some(x => x.id === F.papier.id)) F.papier.id = l[0] ? l[0].id : null;
+  $('#pa-tard').setAttribute('aria-checked', String(!!F.papier.coche));
+  $('#pa-z').hidden = !F.papier.coche;
+  if (!F.papier.coche) { $('#pa-apres').innerHTML = ''; return; }
+  $('#pa-apres').innerHTML = l.length ? l.map(x => `<option value="${esc(x.id)}"${x.id === F.papier.id ? ' selected' : ''}>${esc(`${dateFr(x.date)} · ${[x.dep, ...(x.escales || []).map(e => e.code || e.nom), x.arr].filter(Boolean).join(' → ')}${x.hDep ? ' · ' + heureH(x.hDep) : ''}`)}</option>`).join('')
+    : '<option value="">Aucun vol après celui-ci</option>';
 }
 
 // ---------- v0.78 (R208) : fiche ouverte depuis Frais d'escale ----------
@@ -1033,7 +1058,7 @@ function bloquerEnLecture(e) {
 const CHAMPS = ['#f-date', '#f-dep', '#f-arr', '#f-t0', '#f-t1', '#f-copi', '#f-rem', '#c-ifr', '#c-nuit', '#c-col', '#c-fn', '#f-bloc-in'];
 function empreinte() {
   return JSON.stringify([CHAMPS.map(c => $(c).value), F.mode, F.escales, F.avionId, F.etiquettes, F.fonction,
-    F.lignes.map(l => l.t), F.compteurs, F.ajoutes, F.s, F.ifr, F.ie, F.groupe]);
+    F.lignes.map(l => l.t), F.compteurs, F.ajoutes, F.s, F.ifr, F.ie, F.groupe, F.papier && [F.papier.coche, F.papier.id]]);
 }
 export const saisieModifiee = () => !!F && !lecture && F.empreinte !== undefined && empreinte() !== F.empreinte;
 export function abandonnerSaisie() { F = null; abandonnerFrais(); quitter(); }
@@ -1067,6 +1092,9 @@ async function enregistrer() {
   if (i) { v.date = i.dateUTC; v.hDep = i.hDep; v.hArr = i.hArr; }
   else if (!F.vol || !F.vol.hDep) v.date = date;
   v.mode = F.mode; v.dep = dep; v.arr = arr; v.escales = F.escales.map(e => ({ ...e }));
+  // v0.79 (R210) : écrit en retard sur le papier (le moment où il a été marqué est gardé tant que le vol choisi ne change pas)
+  if (F.papier && F.papier.coche && F.papier.id) v.papierApres = { id: F.papier.id, le: F.vol && F.vol.papierApres && F.vol.papierApres.id === F.papier.id && F.vol.papierApres.le ? F.vol.papierApres.le : new Date().toISOString() };
+  else delete v.papierApres;
   // Indicatif radio : celui de la fiche avion (on garde celui déjà enregistré si l'avion n'a pas changé)
   v.indicatif = F.vol && F.vol.avionId === a.id ? (F.vol.indicatif || '') : (a.indicatif || '');
   v.avionId = a.id; v.etiquettes = [...F.etiquettes];
@@ -1298,6 +1326,10 @@ export function initSaisie({ fermer }) {
   // escales
   $('#via-add').addEventListener('click', () => ouvrirEscale(-1));
   $('#via-add2').addEventListener('click', () => ouvrirEscale(-1)); // v0.78 (R208)
+  // v0.79 (R210) : carnet papier
+  $('#pa-tard').addEventListener('click', () => { if (!F) return; F.papier.coche = !F.papier.coche; rendrePapier(); });
+  $('#pa-apres').addEventListener('change', () => { if (F) F.papier.id = $('#pa-apres').value || null; });
+  $('#f-date').addEventListener('change', () => { if (F && F.papier && F.papier.coche) rendrePapier(); });
   $('#via-list').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (b) ouvrirEscale(Number(b.dataset.vi)); });
   champOACI('#vm-icao', null, nomVM, { espace: 'LFML' }); // v0.58 (R148)
   $('#tz-lf').addEventListener('click', async () => { await ecrireReglageDiscret('prefixeLF', !prefixeLF()); majBoutonLF(); });

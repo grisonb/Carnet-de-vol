@@ -298,6 +298,10 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   `.dt-retour[data-retour]` (repas seulement) ; `detachementsSansJourRetour` (ceux d'avant, inchangés). R208 ui/frais.js `choisirVolFrais` (`#fv-l [data-fv]`), événement
   `ouvrir-vol-retour` { depuisFrais } ; saisie.js `modeFrais` ('lecture' | 'escales'), `appliquerModeFrais` (déplace `#fe-zone`
   avant `.c-vol`), `modifierEscalesSeules`, `AUTORISES_ESCALES` ; `#via-tag`, `#via-add2` ; classes `.depuis-frais`, `.frais-escales`.
+- v0.79 : R210 `js/papier.js` (pur : `refPapier`, `refValide` (absent / boucle -> null), `ordrePapier` (du plus ancien), `ordrePapierRecent`,
+  `racinePapier`, `orphelinsPapier`) ; vol `papierApres` { id, le } ; carnet.js : `resultats` en ordre papier, `moisDe` = mois de la racine,
+  `.flight.tard` + `.fl-tard`, message `annoncerOrphelinsPapier` (réglage local `papierOrphelinsVus`) ; plus.js PDF : `ordrePapier` (report :
+  vols placés avant le premier vol de la période) ; saisie.js `#pa-zone` (`#pa-tard`, `#pa-z`, `#pa-apres`), `F.papier`, `rendrePapier`.
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.

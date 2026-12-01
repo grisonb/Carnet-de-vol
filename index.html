@@ -205,6 +205,13 @@
       <button type="button" class="linkbtn" id="fe-voir" hidden>Voir le détachement ›</button>
     </div>
 
+    <!-- v0.79 (R210) : vol écrit en retard sur le carnet papier : il se place après le vol choisi (accueil, PDF EASA) ; sa date ne change pas -->
+    <div class="sec c-papier" id="pa-zone">
+      <h3>Carnet papier</h3>
+      <button type="button" class="cbox pa-tard" role="checkbox" aria-checked="false" id="pa-tard">Écrit en retard sur le papier</button>
+      <div class="field" id="pa-z" hidden><label for="pa-apres">Après le vol du</label><select id="pa-apres"></select>
+        <p class="hint">Le vol se place dans la liste et le PDF à sa place sur le papier. Sa date et les totaux ne changent pas.</p></div>
+    </div>
     <div class="sec c-tp">
       <h3>Temps du carnet</h3>
       <div>

@@ -4,7 +4,8 @@
 // recherche ouvre la liste complète SUR ce vol (fenêtre qui commence à ce vol : les vols plus récents se chargent
 // quand on remonte) ; bouton « ↑ Dernier vol » pour revenir en haut en un geste.
 
-import { $, esc, codeAvecDrapeau, enchainerDates } from './commun.js';
+import { $, esc, codeAvecDrapeau, enchainerDates, toast } from './commun.js';
+import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier } from '../papier.js';
 import { etat, avionDe, reglage, enregistrerReglage, ecrireReglageDiscret, nomAfficheVol, enregistrerVol } from '../etat.js';
 import { estAReporter, basculerReport } from '../report.js';
 import { anomaliesActuelles, TRIANGLE } from './anomalies.js';
@@ -184,10 +185,14 @@ export function carteVol(v, voir = false) {
   const couleur = couleurTemps(feu, regles, v); // v0.38 (R94 / R95) : couleur du vol (pastille, barre de la remarque)
   // la carte se glisse vers la gauche pour faire apparaître « Supprimer » (avec confirmation)
   const anomalie = anomaliesActuelles().has(v.id); // v0.61 (R155)
-  return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
+  // v0.79 (R210) : écrit en retard sur le papier : cadre orange + « Écrit après le vol du JJ/MM/AAAA » (date du vol choisi)
+  const refP = refValide(v, papierParId);
+  const tard = refP ? `<div class="fl-tard"><span>Écrit après le vol du ${esc(dateFr(dateAffichee(refP) || refP.date))}</span></div>` : '';
+  return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${refP ? ' tard' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
     ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b><span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
     <div class="fl-id">${ligne}</div>
     <div class="fl-meta num">${esc(ligneHeures(v))}</div>
+    ${tard}
     <div class="chips">${puces.join('')}</div>
     ${mission ? `<div class="fl-rem">${esc(mission)}</div>` : ''}${voir ? `<span class="fl-voir" data-voir="${esc(v.id)}">Voir dans le carnet ›</span>` : ''}${anomalie ? `<span class="fl-an" role="img" aria-label="Anomalie à vérifier">${TRIANGLE}</span>` : ''}${rondReport(v)}</button></div>`;
 }
@@ -206,6 +211,14 @@ function rondReport(v) {
 }
 // v0.61 (R155) : bouton jaune « N vols à vérifier » (vols avec « ! ») ; appui : seulement ces vols, nouvel appui : tous.
 // v0.66 (R162) : la ligne « À reporter sur le carnet : N vols » et son filtre sont supprimés (le rond de chaque carte reste).
+// v0.79 (R210) : vol de référence supprimé : le vol revient à sa date ; un message, une seule fois par vol (réglage de cet appareil)
+function annoncerOrphelinsPapier() {
+  const cle = v => `${v.id}>${v.papierApres.id}`, vus = reglage('papierOrphelinsVus') || [], o = orphelinsPapier(etat.vols).filter(v => !vus.includes(cle(v)));
+  if (!o.length) return;
+  ecrireReglageDiscret('papierOrphelinsVus', [...vus, ...o.map(cle)].slice(-200)).catch(() => {});
+  toast(o.length === 1 ? `Le vol après lequel le vol du ${dateFr(dateAffichee(o[0]) || o[0].date)} était écrit a été supprimé : ce vol revient à sa date.`
+    : `${o.length} vols écrits en retard reviennent à leur date (le vol après lequel ils étaient écrits a été supprimé).`, 5000);
+}
 let filtreAnomalies = false;
 function majBoutonAnomalies() {
   const n = anomaliesActuelles().size, b = $('#an-btn');
@@ -249,7 +262,9 @@ function ajusterTypes(tout = false) {
 // récents étaient ajoutés au-dessus, le titre du même mois n'était pas reconnu ni retiré (titre au milieu du mois, même entre deux
 // vols du même jour) ; (2) le mois venait de la date UTC alors que la carte montre la date locale (vol de soirée en heure locale).
 const enteteMois = m => `<h3 class="month lbl" data-mois="${m}">${MOIS[Number(m.slice(5)) - 1] || ''} ${m.slice(0, 4)}</h3>`;
-const moisDe = v => (dateAffichee(v) || v.date || '').slice(0, 7);
+// v0.79 (R210) : un vol écrit en retard sur le papier est rangé dans le mois du vol après lequel il est écrit
+let papierParId = new Map();
+const moisDe = v => { const r = refValide(v, papierParId) ? racinePapier(v, papierParId) : v; return (dateAffichee(r) || r.date || '').slice(0, 7); };
 
 // Ajoute AU-DESSUS les vols plus récents (liste ouverte sur un vol ancien), sans faire bouger ce qu'on regarde
 function afficherAvant() {
@@ -452,6 +467,9 @@ export function rafraichirCarnet({ haut = false, versVol = null, retour = false 
   resultats = parDate ? base.filter(v => parDate(dateAffichee(v) || '')) : q ? base.filter(v => texteRecherche(v).includes(q)) : base;
   majBoutonAnomalies();
   if (filtreAnomalies) { const m = anomaliesActuelles(); resultats = resultats.filter(v => m.has(v.id)); } // v0.61 (R155)
+  // v0.79 (R210) : ordre du carnet papier (un vol écrit en retard juste après le vol choisi) ; les totaux ci-dessus restent par date
+  resultats = ordrePapierRecent(resultats); papierParId = new Map(resultats.map(v => [v.id, v]));
+  annoncerOrphelinsPapier();
   enRecherche = !!(parDate || q); // « Voir dans le carnet » : seulement pour une recherche (pas pour une période seule)
   // Fenêtre : commence au vol visé (ou au vol mémorisé) s'il est loin dans la liste, sinon au début
   const cible = versVol || (place && place.id);
