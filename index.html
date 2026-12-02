@@ -294,10 +294,10 @@
         <button type="button" class="prow2" id="pl-pdf"><span class="pi pi-vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8z"/></svg></span><span class="ptx"><b>Carnet officiel (PDF EASA)</b><small>Pages, totaux de page, reports, signature</small></span><span class="pch" aria-hidden="true">›</span></button>
         <button type="button" class="prow2" id="pl-csv"><span class="pi pi-vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zm2 2v4h6V5zm8 0v4h6V5zM5 11v4h6v-4zm8 0v4h6v-4zM5 17v2h6v-2zm8 0v2h6v-2z"/></svg></span><span class="ptx"><b>Tableur (CSV)</b><small>Toutes les colonnes, mission comprise</small></span><span class="pch" aria-hidden="true">›</span></button>
         <button type="button" class="prow2" id="pl-tit"><span class="pi pi-vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></span><span class="ptx"><b>Titulaire du carnet</b><small id="pl-tit-s">Nom imprimé sur le PDF</small></span><span class="pch" aria-hidden="true">›</span></button>
+        <!-- v0.80 (R212) : format des carnets papier (pages, lignes) et page en cours ; v0.85 (R218) : avant « Frais d'escale » -->
+        <button type="button" class="prow2" id="pl-papier"><span class="pi pi-tp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm2 2v13a1 1 0 0 0 1 1h9V6a1 1 0 0 0-1-1zm2 3h6v2H9zm0 4h6v2H9z"/></svg></span><span class="ptx"><b>Format Carnet Papier</b><small id="pl-papier-s">Carnets, pages, lignes par page ; page en cours</small></span><span class="pch" aria-hidden="true">›</span></button>
         <!-- v0.68 (R166) : frais d'escale (indemnités journalières, frais réels) : une ligne par année, barème, liste, PDF -->
         <button type="button" class="prow2" id="pl-frais"><span class="pi pi-tp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zm2 2v8h14V8zm7 1.5a2.5 2.5 0 1 1-2.5 2.5A2.5 2.5 0 0 1 12 9.5zM6 9h2v2H6zm10 4h2v2h-2z"/></svg></span><span class="ptx"><b>Frais d'escale</b><small id="pl-frais-s">Vols journée, J.1 / J.2, détachements : montants par année, PDF</small></span><span class="pch" aria-hidden="true">›</span></button>
-        <!-- v0.80 (R212) : format des carnets papier (pages, lignes) et page en cours -->
-        <button type="button" class="prow2" id="pl-papier"><span class="pi pi-tp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm2 2v13a1 1 0 0 0 1 1h9V6a1 1 0 0 0-1-1zm2 3h6v2H9zm0 4h6v2H9z"/></svg></span><span class="ptx"><b>Format Carnet Papier</b><small id="pl-papier-s">Carnets, pages, lignes par page ; page en cours</small></span><span class="pch" aria-hidden="true">›</span></button>
       </div>
       <h3 class="pgrp">Sauvegarde</h3>
       <div class="pcard">
@@ -531,6 +531,20 @@
   <p class="apname bad" id="dt-err"></p>
   <div class="row2"><button type="button" class="ghost annuler" id="dt-no">Annuler</button><button type="button" class="ghost vert" id="dt-ok">Enregistrer</button></div>
   <button type="button" class="ghost dt-del" id="dt-del" hidden>Supprimer le détachement</button>
+</div></div>
+<!-- v0.85 (R220) : vol validé plus ancien que le dernier vol : écrit en retard sur le carnet papier ? Puis après quel vol -->
+<div class="modal" id="ar-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ar-t" style="z-index:33"><div class="mbox">
+  <button type="button" id="ar-x" hidden>Retour à la fiche</button>
+  <div id="ar-q"><h3 id="ar-t">Vol antérieur au dernier vol</h3><p id="ar-txt"></p>
+    <div class="row2"><button type="button" class="ghost" id="ar-non">Non</button><button type="button" class="ghost vert" id="ar-oui">Oui</button></div></div>
+  <div id="ar-c" hidden><h3>Écrit sur le papier après le vol du…</h3><div id="ar-l"></div>
+    <div class="row2"><button type="button" class="ghost annuler" id="ar-ann">Annuler</button><button type="button" class="ghost vert" id="ar-ok">Valider</button></div></div>
+  <div id="ar-a" hidden><h3>Après le vol du…</h3>
+    <div class="pa-cherche"><input id="ar-date" class="pa-jour" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AAAA" aria-label="Date du vol après lequel ce vol est écrit">
+      <button type="button" class="pa-cal-b" id="ar-cal-b" aria-label="Choisir la date dans le calendrier"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4.5" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h16M7.5 2.5v4M14.5 2.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <input type="date" id="ar-cal" class="pa-cal" tabindex="-1" aria-hidden="true"></div>
+    <div id="ar-vl" class="pa-l"></div>
+    <div class="row2"><button type="button" class="ghost" id="ar-ret">Retour</button><button type="button" class="ghost vert" id="ar-ok2">Valider</button></div></div>
 </div></div>
 <div class="modal" id="tv-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tv-t" style="z-index:33"><div class="mbox">
   <h3 id="tv-t">Temps de vol modifié</h3>

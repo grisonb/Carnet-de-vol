@@ -1,5 +1,27 @@
 # Journal des versions
 
+## v0.85 — 02/12/2026
+
+Remarques R218, R219, R220 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet
+EASA inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R218** : Plus › « Format Carnet Papier » passe avant « Frais d'escale ».
+
+**R219 : anomalie « Vol dans le futur »** (type j, anomalies.js) : bloc départ (date + heure UTC) après maintenant ; sans heure : date
+après aujourd'hui (UTC). Texte « Vol dans le futur (départ le JJ/MM/AAAA à HHhMM) », « Ignorer » comme les autres, compte dans le filtre.
+Recalculée à l'affichage (rien d'enregistré) : `anomaliesDuCarnet(…, { maintenant })` donne `prochainFutur` ; le cache
+(ui/anomalies.js `anomaliesPerimees`) se recalcule à cet instant ; l'accueil se redessine en s'affichant ou au retour sur l'app.
+
+**R220 : vol validé plus ancien que le dernier vol** (vol neuf ou date changée, jour antérieur à celui du dernier vol, « Écrit en
+retard » non coché ; jamais pour NPF-Q400 ni à l'import de repères) : fenêtre `#ar-modal` « Vol antérieur au dernier vol » (Non : rangé
+à sa date ; Oui : « Écrit sur le papier après le vol du… » : dernier vol reporté sur le papier = rond vert, le plus récent dans l'ordre
+du papier, conseillé et choisi d'office (masqué s'il n'y en a pas) ; dernier vol saisi ; « Autre date… » = date JJ/MM/AAAA ou
+calendrier puis vols du jour, comme R215 / R216). Annuler ou flèche retour : retour à la fiche, rien d'enregistré. Valider : même champ
+`papierApres`, enregistré et fermé comme d'habitude. Anciens tests : `serveur()` pose `CARNET_SANS_QUESTION_ANTERIEUR` (ils saisissent
+des vols anciens) ; `serveur({ questionAnterieur: true })` = comportement réel (v085).
+
+**Tests** : `tests/navigateur/v085.mjs` (vols INVENTÉS, horloge simulée) ; test rapide ; contrôle local avec le vrai fichier.
+
 ## v0.84 — 01/12/2026
 
 Remarque R217. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de

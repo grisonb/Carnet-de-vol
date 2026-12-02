@@ -16,6 +16,7 @@ import { initNpf, verifierVolsNpf } from './ui/npf.js';
 import { initSocle } from './ui/socle.js';
 import { initSynchro, synchroModifiee, majBandeaux } from './ui/synchro.js';
 import { initAnomaliesTraitees, ecranAnomaliesTraitees } from './ui/anomalies-traitees.js';
+import { anomaliesPerimees } from './ui/anomalies.js'; // v0.85 (R219)
 import { initFrais } from './ui/frais.js';
 import { initPapier } from './ui/papier.js';
 import { etat } from './etat.js';
@@ -35,6 +36,7 @@ function montrer(v) {
   for (const k of ['carnet', 'saisie', 'totaux', 'plus']) $('#v-' + k).hidden = k !== v;
   $$('.tabs button[data-v]').forEach(b => (b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   if (v !== 'carnet') $('#top-btn').hidden = true;
+  if (v === 'carnet' && anomaliesPerimees()) aRafraichir.add('carnet'); // v0.85 (R219) : « vol dans le futur » dont l'heure est passée
   if (aRafraichir.has(v)) {
     aRafraichir.delete(v);
     if (v === 'carnet') rafraichirCarnet({ retour: true });
@@ -178,6 +180,8 @@ function demenager() {
 async function lancer() {
   if (aAncienneAdresse(location.pathname) && await nouvelleAdresseRepond(location.origin)) { demenager(); return; }
   demarrer();
+  // v0.85 (R219) : retour sur l'app : un « vol dans le futur » dont l'heure est passée perd son « ! »
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && vue === 'carnet' && anomaliesPerimees()) rafraichirCarnet({ retour: true }); });
   if (!aAncienneAdresse(location.pathname)) return;
   // Ancienne adresse et nouvelle pas encore prête : on revérifie au retour du réseau et quand l'app revient au premier plan
   const reverifier = async () => { if (!estDemenage() && await nouvelleAdresseRepond(location.origin)) demenager(); };

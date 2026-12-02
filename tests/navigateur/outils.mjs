@@ -41,7 +41,9 @@ function autreApp(chemin, res) {
 // dossiers : où l'app est servie (le 1er donne url) ; fermerDossier(d, oui) : ce dossier répond « introuvable » (404)
 // v0.67 (R164) : dixiemesDefaut = types en dixièmes d'office. Les anciens tests ont été écrits en heures et minutes avec des Dash 8
 // inventés : aucun type ICI ([]) ; null = départ de l'app (DH8D et CL2T allumés : test v067).
-export function serveur({ dossiers = [DOSSIER], dixiemesDefaut = [] } = {}) {
+// v0.85 (R220) : questionAnterieur = question « vol antérieur au dernier vol » à la validation. Les anciens tests saisissent des vols
+// anciens sans l'attendre : pas de question ICI (false) ; true = comportement réel de l'app (test v085).
+export function serveur({ dossiers = [DOSSIER], dixiemesDefaut = [], questionAnterieur = false } = {}) {
   const fermes = new Set();
   const s = createServer(async (req, res) => {
     let chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -55,6 +57,7 @@ export function serveur({ dossiers = [DOSSIER], dixiemesDefaut = [] } = {}) {
     try {
       let d = await readFile(f);
       if (dixiemesDefaut && chemin === '/index.html') d = d.toString().replace('<script', `<script>globalThis.CARNET_DIXIEMES_DEFAUT = ${JSON.stringify(dixiemesDefaut)};</script><script`);
+      if (!questionAnterieur && chemin === '/index.html') d = d.toString().replace('<script', '<script>globalThis.CARNET_SANS_QUESTION_ANTERIEUR = true;</script><script');
       res.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(d);
     }
     catch { res.writeHead(404); res.end(); }

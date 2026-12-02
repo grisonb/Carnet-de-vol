@@ -5,9 +5,13 @@ import { terrain } from '../terrains.js';
 import { anomaliesDuCarnet } from '../anomalies.js';
 
 let cache = { cle: null, map: new Map() };
+// v0.85 (R219) : « vol dans le futur » : recalculé dès que l'heure de départ du prochain vol futur est passée (à l'affichage)
+const perime = c => c.cle !== `${etat.revision}|${etat.vols.length}|${etat.avions.size}` || c.vols !== etat.vols || Date.now() >= (c.map.prochainFutur ?? Infinity);
+// vrai quand un « vol dans le futur » vient de passer : l'accueil doit se redessiner (app.js, à l'affichage)
+export const anomaliesPerimees = () => cache.cle !== null && Date.now() >= (cache.map.prochainFutur ?? Infinity);
 export function anomaliesActuelles() {
   const cle = `${etat.revision}|${etat.vols.length}|${etat.avions.size}`;
-  if (cache.cle !== cle || cache.vols !== etat.vols) cache = { cle, vols: etat.vols, map: anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c)) };
+  if (perime(cache)) cache = { cle, vols: etat.vols, map: anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c)) };
   return cache.map;
 }
 export const anomaliesDe = id => anomaliesActuelles().get(id) || [];
@@ -17,6 +21,6 @@ export const TRIANGLE = '<svg viewBox="0 0 24 22" width="20" height="18" aria-hi
 let cacheB = { cle: null, map: new Map() };
 export function anomaliesBrutes() {
   const cle = `${etat.revision}|${etat.vols.length}|${etat.avions.size}`;
-  if (cacheB.cle !== cle || cacheB.vols !== etat.vols) cacheB = { cle, vols: etat.vols, map: anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c), { avecIgnorees: true }) };
+  if (perime(cacheB)) cacheB = { cle, vols: etat.vols, map: anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c), { avecIgnorees: true }) };
   return cacheB.map;
 }

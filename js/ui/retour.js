@@ -19,6 +19,7 @@ const COUCHES = {
   'tv-modal': '#tv-no', // v0.58 (R150) : temps de vol modifié
   'rq-modal': '#rq-non', // v0.62 (R156) : question du rattrapage FlyLog
   'dt-modal': '#dt-no', // v0.68 (R166) : détachement (frais d'escale)
+  'ar-modal': '#ar-x', // v0.85 (R220) : vol antérieur au dernier vol (retour à la fiche, rien enregistré)
 };
 
 let opts = null;

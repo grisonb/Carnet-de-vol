@@ -12,7 +12,9 @@
 //   f. deux vols qui se chevauchent (se toucher n'est pas chevaucher) ;
 //   g. terrain intermédiaire identique au départ ou à l'arrivée (un aller-retour sans intermédiaire est normal) ;
 //   h. vol saisi deux fois : même date, mêmes heures, même immatriculation (les deux sont signalés) ;
-//   i. (v0.67, R163) au moins 1 atterrissage de nuit (arrivée ou terrain intermédiaire) mais temps de nuit 0.
+//   i. (v0.67, R163) au moins 1 atterrissage de nuit (arrivée ou terrain intermédiaire) mais temps de nuit 0 ;
+//   j. (v0.85, R219) vol dans le futur : bloc départ (date + heure UTC) après maintenant ; sans heure : date après aujourd'hui (UTC).
+//      Recalculé à l'affichage (rien d'enregistré) : il disparaît tout seul quand l'heure est passée.
 //
 // Ignorer : vol.anomaliesIgnorees = { empreinte, le } ; empreinte = celle des données du vol qui servent au contrôle au moment
 // d'ignorer. Tant que ces données ne changent pas, le « ! » ne revient pas ; vol modifié ensuite et anomalie : il revient.
@@ -92,9 +94,21 @@ export function anomaliesDuVol(v, terrainDe = () => null) {
 // avions : Map id -> avion ; terrainDe(code) -> { lat, lon } | null
 // v0.62 (R156) : cle = l'anomalie précise (« a|LFML », « c-nuit »…), pour savoir laquelle a disparu ; { avecIgnorees: true } :
 // les vols ignorés gardent aussi leurs anomalies (liste « Ignorées », corrections)
-export function anomaliesDuCarnet(vols, avions, terrainDe = () => null, { avecIgnorees = false } = {}) {
+export function anomaliesDuCarnet(vols, avions, terrainDe = () => null, { avecIgnorees = false, maintenant = Date.now() } = {}) {
   const res = new Map();
   const ajouter = (v, a) => { if (!res.has(v.id)) res.set(v.id, []); res.get(v.id).push(a); };
+  // j (v0.85, R219) : vol dans le futur ; `prochainFutur` = départ futur le plus proche (le cache de l'affichage recalcule à cet instant)
+  const auj = new Date(maintenant).toISOString().slice(0, 10);
+  let prochain = Infinity;
+  for (const v of vols) {
+    if (estSimulation(v) || !v.date) continue;
+    const h = /^\d\d:\d\d$/.test(v.hDep || '') ? Date.parse(`${v.date}T${v.hDep}:00Z`) : null;
+    const futur = h !== null && Number.isFinite(h) ? h > maintenant : v.date > auj;
+    if (!futur) continue;
+    prochain = Math.min(prochain, h !== null && Number.isFinite(h) ? h : Date.parse(`${v.date}T00:00:00Z`) + JOUR);
+    ajouter(v, { type: 'j', cle: 'j', texte: `Vol dans le futur (départ le ${dateFr(v.date)}${h !== null ? ` à ${heure(v.hDep)}` : ''})` });
+  }
+  res.prochainFutur = prochain;
   const controles = [];
   for (const v of vols) {
     const av = avions.get(v.avionId);

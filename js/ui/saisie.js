@@ -1,7 +1,8 @@
 // Écran de saisie / modification d'un vol (comme la maquette, de haut en bas).
 
 import { paginationActuelle, cfgPapier, enregistrerPapier, texteLigne } from './papier.js';
-import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet, texteDoublePage as dp } from '../papier.js';
+import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet, texteDoublePage as dp, ordrePapierRecent, refPapier } from '../papier.js';
+import { estAReporter } from '../report.js'; // v0.85 (R220) : rond « reporté sur le carnet papier »
 import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX, apresCalendrier } from './commun.js';
 import { lireJour, formaterJour } from './carnet.js'; // v0.83 (R216) : JJ/MM/AAAA tapé au clavier, comme la période de la loupe
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVol, supprimerVol, enregistrerPersonne, supprimerPersonne,
@@ -1240,6 +1241,12 @@ async function enregistrer() {
     const al = alerteTemps(etat.vols, actuel || F.vol, v);
     if (al && !(await confirmerTemps(al.texte))) return;
   }
+  // v0.85 (R220) : vol neuf (ou date changée) plus ancien que le dernier vol : écrit en retard sur le papier ? Pas pour NPF-Q400.
+  if (!npf && !F.simulation && !v.papierApres) {
+    const r = await questionAnterieur(v);
+    if (r === null) return; // Annuler / flèche retour : retour à la fiche, rien d'enregistré
+    if (r) v.papierApres = { id: r, le: new Date().toISOString() };
+  }
   const avantAn = anomaliesAvant(actuel && actuel.id); // v0.62 (R156) : « ! » affiché avant d'enregistrer
   await enregistrerVol(v);
   await validerFrais({ sauf: v.id }); // v0.71 (R180 / R181 / R183) : cases des autres vols changées dans la fiche
@@ -1255,6 +1262,64 @@ async function enregistrer() {
   toast(npf ? (F.vol ? 'Vol mis à jour' : F.simulation ? 'Vol de simulation enregistré (hors totaux)' : 'Vol NPF-Q400 enregistré') : F.vol ? 'Vol modifié' : 'Vol enregistré');
   F = null;
   quitter();
+}
+
+// ---------- v0.85 (R220) : vol antérieur au dernier vol ----------
+// Vol neuf, ou vol dont la date a changé, daté d'un jour AVANT le dernier vol de l'appli (même jour : pas de question), « Écrit en
+// retard » non coché : « L'as-tu écrit en retard sur le carnet papier ? ». Non -> undefined (rangé à sa date) ; Oui -> id du vol après
+// lequel il est écrit (dernier vol reporté sur le papier = rond vert, conseillé ; dernier vol saisi ; autre date) ; Annuler -> null.
+// Anciens tests (CARNET_SANS_QUESTION_ANTERIEUR, posé par leur serveur) : jamais de question.
+function questionAnterieur(v) {
+  if (globalThis.CARNET_SANS_QUESTION_ANTERIEUR) return Promise.resolve(undefined);
+  if (F.vol && F.vol.date === v.date) return Promise.resolve(undefined);
+  const autres = etat.vols.filter(x => x.id !== v.id && !estSimulation(x));
+  const dernier = autres[0]; // etat.vols : plus récent d'abord
+  if (!dernier || !(v.date < dernier.date)) return Promise.resolve(undefined);
+  const papier = ordrePapierRecent(autres).filter(x => (!v.id || refPapier(x) !== v.id) && x.date >= v.date); // jamais avant le jour du vol (R215) ; vol neuf : pas encore d'id
+  const saisi = papier[0] || null, reporte = papier.find(x => !estAReporter(x)) || null;
+  const soi = v.date;
+  return new Promise(ok => {
+    let choix = reporte ? 'rep' : 'der', autre = { jour: null, id: null };
+    const vue = n => { for (const k of ['q', 'c', 'a']) $(`#ar-${k}`).hidden = k !== n; };
+    const fin = r => { $('#ar-modal').hidden = true; for (const id of ['#ar-x', '#ar-non', '#ar-oui', '#ar-ann', '#ar-ok', '#ar-ret', '#ar-ok2', '#ar-cal-b']) $(id).onclick = null;
+      $('#ar-l').onclick = $('#ar-vl').onclick = $('#ar-date').oninput = $('#ar-cal').onchange = null; ok(r); };
+    const ligne = (k, titre, sous, rec) => `<button type="button" class="ar-ch${choix === k ? ' on' : ''}" data-ch="${k}"><b>${esc(titre)}${rec ? '<span class="ar-rec">conseillé</span>' : ''}</b><small>${esc(sous)}</small></button>`;
+    const rendreChoix = () => {
+      $('#ar-l').innerHTML = (reporte ? ligne('rep', 'Dernier vol reporté sur le papier', `${texteVolPapier(reporte)} (rond vert)`, true) : '')
+        + (saisi ? ligne('der', 'Dernier vol saisi', texteVolPapier(saisi)) : '')
+        + ligne('autre', 'Autre date…', autre.id ? texteVolPapier(etat.vols.find(x => x.id === autre.id)) : 'choisir une date puis le vol');
+    };
+    const rendreAutre = () => {
+      let h = '';
+      if (autre.jour && autre.jour < soi) h = `<p class="pa-vide">Choisis une date à partir du ${esc(dateFr(soi))}</p>`;
+      else if (autre.jour) {
+        const l = autres.filter(x => x.date === autre.jour).sort((a, b) => String(a.hDep || '').localeCompare(String(b.hDep || '')));
+        h = l.length ? `<p class="ar-jl">Vols du ${esc(dateFr(autre.jour))} :</p>` + l.map(x => `<button type="button" class="pa-v${x.id === autre.id ? ' on' : ''}" data-pa="${esc(x.id)}">${esc(texteVolPapier(x))}</button>`).join('')
+          : `<p class="pa-vide">Aucun vol le ${esc(dateFr(autre.jour))}</p>`;
+      }
+      $('#ar-vl').innerHTML = h;
+    };
+    const jour = d => { autre.jour = d || null; autre.id = null;
+      if (autre.jour && autre.jour >= soi) { const l = autres.filter(x => x.date === autre.jour); if (l.length === 1) autre.id = l[0].id; }
+      rendreAutre(); };
+    $('#ar-txt').innerHTML = `Ce vol du <b>${esc(dateFr(v.date))}</b> est antérieur au dernier vol saisi (${esc(dateFr(dernier.date))}).<br>L'as-tu écrit en retard sur le carnet papier ?`;
+    $('#ar-date').value = ''; $('#ar-cal').value = ''; $('#ar-cal').min = soi; $('#ar-vl').innerHTML = '';
+    vue('q'); $('#ar-modal').hidden = false;
+    $('#ar-x').onclick = () => fin(null);
+    $('#ar-non').onclick = () => fin(undefined);
+    $('#ar-oui').onclick = () => { rendreChoix(); vue('c'); };
+    $('#ar-ann').onclick = () => fin(null);
+    $('#ar-l').onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; choix = b.dataset.ch;
+      if (choix === 'autre') { vue('a'); if (autre.jour) { $('#ar-date').value = dateFr(autre.jour); rendreAutre(); } } else rendreChoix(); };
+    $('#ar-ok').onclick = () => { const id = choix === 'rep' ? reporte && reporte.id : choix === 'der' ? saisi && saisi.id : autre.id;
+      if (!id) { vue('a'); return; } fin(id); };
+    $('#ar-ret').onclick = () => { if (!autre.id && choix === 'autre') choix = reporte ? 'rep' : 'der'; rendreChoix(); vue('c'); };
+    $('#ar-ok2').onclick = () => { if (!autre.id) { toast('Choisis le vol de ce jour'); return; } choix = 'autre'; fin(autre.id); };
+    $('#ar-vl').onclick = e => { const b = e.target.closest('[data-pa]'); if (!b) return; autre.id = b.dataset.pa; rendreAutre(); };
+    $('#ar-date').oninput = e => { const f = formaterJour(e.target.value); if (f !== e.target.value) e.target.value = f; jour(lireJour(f)); };
+    $('#ar-cal-b').onclick = () => { const c = $('#ar-cal'); try { c.showPicker(); } catch { c.focus(); c.click(); } };
+    $('#ar-cal').onchange = () => apresCalendrier(() => { const d = $('#ar-cal').value; if (!dateValide(d)) return; $('#ar-date').value = dateFr(d); jour(d); }); // R216 : date finale seulement
+  });
 }
 
 // v0.58 (R150) : « Enregistrer quand même » -> true ; « Annuler » (ou flèche retour) -> false
