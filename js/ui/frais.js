@@ -589,6 +589,12 @@ export function initFrais() {
   $('#pl-frais').addEventListener('click', ecranFrais);
   $('#fe-zone').addEventListener('click', e => { const b = e.target.closest('[data-fe]'); if (b) choisirCase(b.dataset.fe); });
   // v0.70 (R178) : pays du J.1 changé à la main : gardé (paysManuel), sur tous les vols du jour
+  // v0.88 (R227) : pays choisi dans la liste ou tapé en entier : pris tout de suite (Valider apparaît sans quitter le champ)
+  $('#fe-pays').addEventListener('input', e => {
+    const el = $('#fe-pays');
+    if (e.isComposing || !el.value.trim() || !paysDuBareme(baremeDe(donneesFrais().baremes, el.dataset.annee), el.value)) return;
+    el.dispatchEvent(new Event('change'));
+  });
   $('#fe-pays').addEventListener('change', async () => {
     const f = fraisCourant(), avant = $('#fe-pays').dataset.avant, p = lirePays($('#fe-pays'));
     if (!p || !f || f.type !== 'j1' || (p === avant && f.paysManuel)) return;

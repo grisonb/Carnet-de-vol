@@ -1,5 +1,20 @@
 # Journal des versions
 
+## v0.88 — 04/12/2026
+
+Remarque R227 (correctif). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R227 : bouton Valider.** En modification (crayon), Valider est toujours affiché : toutes les commandes passées en revue l'ont.
+Vol ouvert en lecture (sans le crayon), seules certaines commandes sont permises (LOC / UTC, frais d'escale) : la bascule LOC / UTC ne
+faisait pas apparaître Valider (et le choix n'était jamais enregistré). Maintenant : `modeChange` (saisie.js) compte comme un changement
+en attente ; Valider enregistre le `mode` du vol (le reste du vol ne change pas) ; revenir au mode d'origine le fait disparaître.
+Pays de la nuit (J.1) : pris dès que le nom tapé ou choisi dans la liste est complet (événement « input »), sans devoir quitter le champ.
+Inchangés : « Ignorer cette anomalie », clôture de page, détachement (fenêtre) : enregistrés sur-le-champ, sans Valider.
+
+**Tests** : `tests/navigateur/v088.mjs` (vols INVENTÉS : 15 commandes en modification, 5 en lecture, vue Frais d'escale, 2 enregistrées
+sur-le-champ) ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.87 — 04/12/2026
 
 Remarque R226 (correctif). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

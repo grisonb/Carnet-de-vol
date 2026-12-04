@@ -751,6 +751,7 @@ function changerMode(m) {
   choisir('.seg.mini', m === 'loc' ? 0 : 1);
   changerFuseauProfil(m, fuseau($('#f-dep').value)); // v0.59 (R151) : heures du profil dans le fuseau choisi
   recalculer();
+  majBoutons(); // v0.88 (R227) : en lecture, LOC / UTC changé : Valider apparaît tout de suite
 }
 
 // ---------- Brouillon d'un vol envoyé par NPF-Q400 (v0.15) ----------
@@ -1103,8 +1104,10 @@ function fixerLecture(oui) {
 }
 // v0.71 (R182 / R183) : bandeau : Fermer (rouge) ; à droite le crayon (bleu, lecture) ou Valider (vert : modification avec le crayon,
 // ou changement fait dans la fiche sans le crayon : cases des frais d'escale, pays de la nuit). Titre « Modifier le vol » dans ce cas.
+// v0.88 (R227) : vol ouvert en lecture : LOC / UTC changé (le vol garde ce choix : `mode`) = changement à enregistrer
+const modeChange = () => !!(lecture && F && F.vol && !F.npf && F.mode !== (F.vol.mode || 'loc'));
 function majBoutons() {
-  const attente = lecture && fraisEnAttente(), consult = enConsultation();
+  const attente = lecture && (fraisEnAttente() || modeChange()), consult = enConsultation();
   $('#f-edit').hidden = !lecture || attente || consult;
   $('#f-ok').hidden = consult || !(attente || !lecture);
   if (F && F.vol && !F.npf) $('#f-title').textContent = lecture && !attente ? 'Vol' : 'Modifier le vol';
@@ -1115,8 +1118,12 @@ async function valider() {
   // v0.72 (R185) : Valider enregistre puis ferme la fiche (retour à l'accueil, à la même place) ; enregistrement refusé : la fiche
   // reste ouverte avec le message
   if (lecture) {
+    // v0.88 (R227) : LOC / UTC changé en lecture : enregistré avec le vol (le reste du vol ne change pas)
+    const mode = modeChange();
+    if (mode) { const v = structuredClone(etat.vols.find(x => x.id === F.vol.id) || F.vol); v.mode = F.mode; if (await enregistrerVol(v) === false) return; }
+    const frais = fraisEnAttente();
     if (await validerFrais() === false) return;
-    toast('Frais d\'escale enregistrés');
+    toast(frais ? 'Frais d\'escale enregistrés' : 'Vol enregistré');
     F = null; fixerLecture(false); quitter();
     return;
   }
