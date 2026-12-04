@@ -54,19 +54,32 @@ export const aDesFrais = v => !!typeFraisCarte(v);
 const NOUVEAU = '__nouveau-vol__';
 // v0.73 (R191 / R192) : IDO et repas de la journée changés dans la fiche : en attente aussi (attenteJours : date -> { ido, repas })
 let ctx = null, fraisNouveau = null, attente = new Map(), attenteJours = new Map();
-export function afficherFrais(c) { ctx = c; fraisNouveau = null; attente = new Map(); attenteJours = new Map(); rendreFrais(); }
+// v0.87 (R226) : case reprise par « Étape n°2 » tant qu'on n'a touché à aucune case : { f, date (jour du vol précédent) } | null
+let reprise = null;
+export function afficherFrais(c) { ctx = c; fraisNouveau = null; reprise = null; attente = new Map(); attenteJours = new Map(); rendreFrais(); }
 export const fraisPourNouveauVol = () => fraisNouveau;
 // v0.86 (R224) : vol neuf : J.2 coché d'office le lendemain d'un J.1 (date ou heures changées : revu ; décoché à la main : gardé)
+// v0.87 (R226) : case reprise par l'étape et pas encore touchée : elle suit la date (lendemain d'un J.1 : J.2 de la règle R224, plus en
+// vert ; date du vol précédent : la case reprise revient, en vert ; autre date : la case reprise reste)
 export function majFraisNouveau() {
   if (!ctx || ctx.id) return;
-  const date = dateCourante();
-  if (date && !detachementDe(donneesFrais().detachements, date) && j2DOffice(volsVus(), date, fraisNouveau)) {
+  const date = dateCourante(), horsDet = date && !detachementDe(donneesFrais().detachements, date);
+  if (reprise) {
+    const j2 = horsDet && date !== reprise.date && j2DOffice(volsVus(), date, null);
+    fraisNouveau = j2 ? { type: 'j2', auto: true, le: new Date().toISOString() } : { ...reprise.f };
+    $('#fe-zone').classList.toggle('repris', !j2);
+  } else if (horsDet && j2DOffice(volsVus(), date, fraisNouveau)) {
     if (!(fraisNouveau && fraisNouveau.type === 'j2')) fraisNouveau = { type: 'j2', auto: true, le: new Date().toISOString() };
   } else if (fraisNouveau && fraisNouveau.auto) fraisNouveau = null;
   rendreFrais();
 }
-// v0.86 (R221) : étape n°2 : case du vol précédent reprise (null : aucune)
-export function poserFraisNouveau(f) { if (!ctx || ctx.id) return; fraisNouveau = f ? { ...f } : null; majFraisNouveau(); }
+// v0.86 (R221) : étape n°2 : case du vol précédent reprise (null : aucune) ; { reprise: true } : elle suivra la date (R226)
+export function poserFraisNouveau(f, { reprise: suit = false } = {}) {
+  if (!ctx || ctx.id) return;
+  fraisNouveau = f ? { ...f } : null;
+  reprise = suit && f ? { f: { ...f }, date: dateCourante() } : null;
+  majFraisNouveau();
+}
 export const fraisNouveauActuel = () => fraisNouveau;
 // v0.86 (R224) : vol enregistré dont la date change : J.2 d'office à sa nouvelle date ? (hors détachement)
 export const j2DOfficePour = (date, f, sauf) => !!date && !detachementDe(donneesFrais().detachements, date) && j2DOffice(etat.vols.filter(x => x.id !== sauf), date, f);
@@ -188,6 +201,7 @@ function volsAvecNouveau() {
 }
 function choisirCase(t) {
   if (!ctx || enConsultation()) return;
+  reprise = null; // v0.87 (R226) : case touchée à la main : plus rien ne change tout seul
   const date = dateCourante(), d = donneesFrais(), det = date ? detachementDe(d.detachements, date) : null;
   if (det) { ouvrirDetachement(det); return; } // le vol fait partie d'un détachement : on le modifie (ou le supprime) là
   if (t === 'detachement') {

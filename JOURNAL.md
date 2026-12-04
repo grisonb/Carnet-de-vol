@@ -1,5 +1,18 @@
 # Journal des versions
 
+## v0.87 — 04/12/2026
+
+Remarque R226 (correctif). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R226 : « Étape n°2 » : la case de frais reprise suit la date** tant qu'aucune case n'a été touchée (ui/frais.js `reprise`, posée par
+`poserFraisNouveau(f, { reprise: true })`, effacée par `choisirCase`) : date = lendemain d'un vol coché J.1 -> J.2 de la règle R224 (fond
+vert retiré) ; date du vol précédent -> la case reprise revient (en vert) ; autre date -> la case reprise reste. Avant : J.1 restait coché
+le lendemain. Vols enregistrés jamais modifiés.
+
+**Tests** : `tests/navigateur/v087.mjs` (vols INVENTÉS, horloge simulée) ; v086 relancé ; contrôle local avec le vrai fichier. Ni test
+rapide ni test complet.
+
 ## v0.86 — 04/12/2026
 
 Remarques R221 à R225 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA

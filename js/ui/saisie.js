@@ -1339,7 +1339,7 @@ function passerEtape(p) {
   F.lignes = (p.missions || []).filter(t => !estLigneFeu(t)).map(t => ({ t, nouveauFeu: null }));
   const f = p.frais && ['journee', 'j1', 'j2'].includes(p.frais.type) ? { type: p.frais.type, ...(p.frais.paysManuel && p.frais.pays ? { pays: p.frais.pays, paysManuel: true } : {}), le: new Date().toISOString() } : null;
   noms(); rendreEtiquettes(); rendreLignes(); recalculer();
-  poserFraisNouveau(f);
+  poserFraisNouveau(f, { reprise: true }); // v0.87 (R226) : la case reprise suit la date tant qu'on n'y touche pas
   for (const k of Object.keys(REPRIS)) { if (k === 'frais' && !f) continue; if (k === 'missions' && !F.lignes.length) continue; if (k === 'copi' && !$('#f-copi').value) continue; F.etape.repris.add(k); marquerRepris(k, true); }
 }
 function revenirNouveau() {
