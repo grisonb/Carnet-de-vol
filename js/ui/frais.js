@@ -54,7 +54,7 @@ export const aDesFrais = v => !!typeFraisCarte(v);
 const NOUVEAU = '__nouveau-vol__';
 // v0.73 (R191 / R192) : IDO et repas de la journée changés dans la fiche : en attente aussi (attenteJours : date -> { ido, repas })
 let ctx = null, fraisNouveau = null, attente = new Map(), attenteJours = new Map();
-// v0.87 (R226) : case reprise par « Étape n°2 » tant qu'on n'a touché à aucune case : { f, date (jour du vol précédent) } | null
+// v0.87 (R226) : case reprise par « Étape Suivante » tant qu'on n'a touché à aucune case : { f, date (jour du vol précédent) } | null
 let reprise = null;
 export function afficherFrais(c) { ctx = c; fraisNouveau = null; reprise = null; attente = new Map(); attenteJours = new Map(); rendreFrais(); }
 export const fraisPourNouveauVol = () => fraisNouveau;

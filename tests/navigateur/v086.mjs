@@ -1,4 +1,4 @@
-// v0.86 : R222 titre « Nouveau Vol » cliquable ; R221 « Étape n°2 » (données du vol précédent, fond vert, départ = son arrivée, le reste
+// v0.86 : R222 titre « Nouveau Vol » cliquable ; R221 « Étape Suivante » (données du vol précédent, fond vert, départ = son arrivée, le reste
 // vide ; retour à « Nouveau Vol » ; aucun vol : pas de bascule) ; R223 date d'un vol neuf après une pré-saisie ; R224 J.2 d'office le
 // lendemain d'un J.1 (décochable, vol déjà enregistré inchangé) ; R225 heure du coucher du Soleil (fiche, cartes, UTC « Z », rien sans
 // arrivée connue, sans chevauchement). Vols INVENTÉS ; aucun serveur extérieur ; horloge simulée. Usage : node tests/navigateur/v086.mjs
@@ -61,7 +61,7 @@ try {
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
   verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 86, 'version 0.86 ou suivante');
 
-  console.log('R222 / R221 : « Nouveau Vol » <-> « Étape n°2 »');
+  console.log('R222 / R221 : « Nouveau Vol » <-> « Étape Suivante »');
   await nouveau();
   let f = await fiche();
   verifier(f.titre === 'Nouveau Vol' && await p.$eval('#f-title', t => t.classList.contains('bascule') && t.getAttribute('role') === 'button') && f.date === '2026-12-04' && !f.repris.length && f.fe === 'j2',
@@ -69,7 +69,18 @@ try {
   const neuf = f;
   await p.click('#f-title'); await p.waitForTimeout(150);
   f = await fiche();
-  verifier(f.titre === 'Étape n°2', `appui : « ${f.titre} »`);
+  verifier(f.titre === 'Étape Suivante', `appui : « ${f.titre} »`);
+  // v0.89 (R229) : titre en grand, sur une ligne, sans toucher les boutons, même à 360 px
+  const titre = () => p.evaluate(() => { const t = document.getElementById('f-title').getBoundingClientRect(), x = document.getElementById('cancel').getBoundingClientRect(), o = document.getElementById('f-ok').getBoundingClientRect();
+    const st = getComputedStyle(document.getElementById('f-title'));
+    return { taille: parseFloat(st.fontSize), gras: Number(st.fontWeight), une: t.height < parseFloat(st.fontSize) * 2, libre: t.left > x.right + 2 && t.right < o.left - 2, texte: document.getElementById('f-title').textContent }; });
+  for (const l of [393, 360]) {
+    await p.setViewportSize({ width: l, height: 800 }); await p.waitForTimeout(150);
+    const t = await titre();
+    verifier(t.taille >= 22 && t.gras >= 700 && t.une && t.libre, `${l} px : « ${t.texte} » en ${t.taille} px gras, sur une ligne, sans toucher la croix ni la coche`);
+  }
+  await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: join(CAPT, 'v089-etape-360.png'), clip: { x: 0, y: 0, width: 360, height: 140 } });
+  await p.setViewportSize({ width: 393, height: 852 }); await p.waitForTimeout(150);
   verifier(f.date === '2026-12-03' && f.fn === 'copi' && f.copi === 'XYZ' && f.dep === 'LFMT' && f.ifr === 'true' && JSON.stringify(f.ml) === '["TRANSPORT ESSAI"]'
     && JSON.stringify(f.tg) === '["TRANSPORT"]' && f.fe === 'j1', `repris : date 03/12, avion, Copi. avec ${f.copi}, départ ${f.dep} (arrivée du vol précédent), IFR, mission, étiquette, J.1`);
   verifier(f.arr === '' && f.t0 === '' && f.t1 === '' && f.rem === '' && f.escales === 0 && f.pa === 'false' && f.cs === null, 'vides : arrivée, heures, terrains intermédiaires, remarques, carnet papier ; pas de CS sans arrivée');

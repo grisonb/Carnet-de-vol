@@ -1296,12 +1296,12 @@ function majCS() {
   el.innerHTML = r ? SOLEIL_COUCHANT + esc(texteCS(r, { loc: true })) : '';
 }
 
-// ---------- v0.86 (R222 / R221) : « Nouveau Vol » / « Étape n°2 » ----------
-// Vol neuf : le titre bascule entre « Nouveau Vol » (vol neuf normal) et « Étape n°2 » (données du vol précédent = le plus récent :
+// ---------- v0.86 (R222 / R221) : « Nouveau Vol » / « Étape Suivante » (v0.89, R228 : « Étape n°2 » avant) ----------
+// Vol neuf : le titre bascule entre « Nouveau Vol » (vol neuf normal) et « Étape Suivante » (données du vol précédent = le plus récent :
 // date, avion, fonction et autre pilote, règles, missions (sans les lignes de feu numérotées), étiquettes, case de frais ; départ =
 // son arrivée ; arrivée vidée). Champs repris : fond vert tant qu'on n'y touche pas. Retour à « Nouveau Vol » : seuls les champs
 // encore repris reviennent à la valeur d'un vol neuf. Aucun vol : pas de bascule.
-const ICONE_BASCULE = '<svg class="ti-ic" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICONE_BASCULE = '<svg class="ti-ic" width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const REPRIS = { date: '#f-date', avion: '#ac-cur', fonction: '#f-fn', copi: '#f-copi', dep: '#f-dep', regles: '#ms-regles', missions: '#ml', etiquettes: '#tg-val', frais: '#fe-zone' };
 // ce qui « touche » un champ repris (input : frappe ; click : boutons)
 const TOUCHE = { date: ['#f-date'], fonction: ['#f-fn'], copi: ['#f-copi', '#p-res'], dep: ['#f-dep'], regles: ['#ms-regles'], missions: ['#ml', '#m-res'], etiquettes: ['#tg-val'], frais: ['#fe-zone [data-fe]'] };
@@ -1315,8 +1315,9 @@ function viderRepris() { for (const k of Object.keys(REPRIS)) $(REPRIS[k]).class
 function poserTitre(vol, brouillon) {
   const t = $('#f-title'), neuf = !vol && !brouillon && F && !F.npf, ok = neuf && !!precedent();
   t.classList.toggle('bascule', ok);
+  t.classList.toggle('neuf', neuf); // v0.89 (R229) : titre d'un vol neuf en grand
   if (ok) { t.setAttribute('role', 'button'); t.tabIndex = 0; } else { t.removeAttribute('role'); t.removeAttribute('tabindex'); }
-  if (neuf) t.innerHTML = `${F.etape ? 'Étape n°2' : 'Nouveau Vol'}${ok ? ICONE_BASCULE : ''}`;
+  if (neuf) t.innerHTML = `${F.etape ? 'Étape Suivante' : 'Nouveau Vol'}${ok ? ICONE_BASCULE : ''}`; // v0.89 (R228)
 }
 function etatChamps() {
   return { date: $('#f-date').value, avionId: F.avionId, fonction: F.fonction, copi: $('#f-copi').value, dep: $('#f-dep').value, arr: $('#f-arr').value,
@@ -1466,7 +1467,7 @@ export function initSaisie({ fermer }) {
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ajusterAvion(); ajusterDate(); });
   $('#f-date').addEventListener('input', ajusterDate);
-  // v0.86 (R222) : titre d'un vol neuf : « Nouveau Vol » <-> « Étape n°2 »
+  // v0.86 (R222) : titre d'un vol neuf : « Nouveau Vol » <-> « Étape Suivante » (v0.89)
   $('#f-title').addEventListener('click', basculerEtape);
   $('#f-title').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculerEtape(); } });
   // v0.86 (R221) : champ repris touché : plus « repris » (fond vert retiré)

@@ -1,4 +1,4 @@
-// v0.87 : R226 « Étape n°2 » : la case de frais reprise (encore verte) suit la date : lendemain d'un J.1 -> J.2 (plus en vert) ; date du
+// v0.87 : R226 « Étape Suivante » : la case de frais reprise (encore verte) suit la date : lendemain d'un J.1 -> J.2 (plus en vert) ; date du
 // vol précédent -> la case reprise revient ; autre date -> reste ; case touchée à la main -> plus rien ne change ; vols enregistrés
 // inchangés. Vols INVENTÉS ; aucun serveur extérieur ; horloge simulée. Usage : node tests/navigateur/v087.mjs
 process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1';
@@ -39,14 +39,14 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.87', 'version 0.87');
+  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 87, 'version 0.87 ou suivante');
   const avant = await vols();
 
   console.log('R226 : la case reprise suit la date');
   await p.click('#fab'); await p.waitForSelector('#v-saisie:not([hidden])'); await p.waitForTimeout(150);
   await p.click('#f-title'); await p.waitForTimeout(150);
   let c = await cases();
-  verifier(await p.textContent('#f-title') === 'Étape n°2' && await p.inputValue('#f-date') === '2026-12-10' && c.coche === 'j1' && c.vert, `Étape n°2 : date 10/12, J.1 repris en vert`);
+  verifier(await p.textContent('#f-title') === 'Étape Suivante' && await p.inputValue('#f-date') === '2026-12-10' && c.coche === 'j1' && c.vert, `Étape Suivante : date 10/12, J.1 repris en vert`);
   await date('2026-12-11');
   c = await cases();
   verifier(c.coche === 'j2' && !c.vert, `date 11/12 (lendemain du J.1) : J.2 coché, J.1 décoché, plus en vert (${c.coche})`);

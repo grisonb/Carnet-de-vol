@@ -1,5 +1,18 @@
 # Journal des versions
 
+## v0.89 — 04/12/2026
+
+Remarques R228 et R229. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF
+de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R228** : « Étape n°2 » devient « Étape Suivante » (même fonctionnement : R221, R222, R226).
+
+**R229** : titre d'un vol neuf (`#f-title.neuf`) en 22 px gras, icône ⇄ 20 px, cadre pointillé 2 px plus foncé ; sur une ligne, centré entre
+la croix et la coche, sans les toucher même à 360 px avec « Étape Suivante » (marge d'environ 2 px de chaque côté à 360 px).
+
+**Tests** : v086 (titre « Étape Suivante », taille, une ligne, place à 393 et 360 px, capture `v089-etape-360.png`) et v087 adaptés et lancés ;
+contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.88 — 04/12/2026
 
 Remarque R227 (correctif). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
