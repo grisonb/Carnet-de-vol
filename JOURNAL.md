@@ -1,5 +1,22 @@
 # Journal des versions
 
+## v0.90 — 04/12/2026
+
+Remarque R230. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de 227
+pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier). PDF : pagination inchangée.
+
+**R230 : la page du carnet papier se clôture toute seule à sa dernière ligne** (papier.js `pagination`, calcul seulement : rien n'est
+écrit dans les vols). Quand une page atteint le nombre de lignes de son carnet (Format Carnet Papier), le vol suivant est ligne 1 de la
+page + 2 ; fin `{ auto: true }` : trait « Fin page » sur l'accueil, « Page N pleine : clôturée toute seule » dans la fiche. Priorité aux
+débuts de page (repères importés, page en cours) et aux clôtures à la main (toujours possibles, « Annuler la clôture » aussi) ; avant le
+dernier repère importé (entre deux repères), aucune clôture automatique. Dernière page pleine : carnet suivant (1re page de son format)
+s'il existe dans Format Carnet Papier ; sinon les vols en trop (`trop`) restent sur la dernière page et ont un « ! » (ui/anomalies.js,
+type k) « Carnet N plein : ajoute le carnet suivant dans Format Carnet Papier » ; « Clôturer le carnet N après ce vol » reste. Les vols
+déjà saisis au-delà de la dernière ligne passent d'eux-mêmes sur les pages suivantes.
+
+**Tests** : `tests/navigateur/v090.mjs` (vols et format INVENTÉS) ; tests unitaires v079 à v081 ; contrôle local avec le vrai fichier.
+Ni test rapide ni test complet.
+
 ## v0.89 — 04/12/2026
 
 Remarques R228 et R229. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF

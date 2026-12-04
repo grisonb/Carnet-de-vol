@@ -2,16 +2,29 @@
 // par l'accueil (triangle « ! », bouton jaune) et la saisie (cadre « Anomalie détectée »). Affichage seulement.
 import { etat } from '../etat.js';
 import { terrain } from '../terrains.js';
-import { anomaliesDuCarnet } from '../anomalies.js';
+import { anomaliesDuCarnet, estIgnore } from '../anomalies.js';
+import { paginationActuelle } from './papier.js'; // v0.90 (R230) : carnet papier plein
 
 let cache = { cle: null, map: new Map() };
 // v0.85 (R219) : « vol dans le futur » : recalculé dès que l'heure de départ du prochain vol futur est passée (à l'affichage)
 const perime = c => c.cle !== `${etat.revision}|${etat.vols.length}|${etat.avions.size}` || c.vols !== etat.vols || Date.now() >= (c.map.prochainFutur ?? Infinity);
 // vrai quand un « vol dans le futur » vient de passer : l'accueil doit se redessiner (app.js, à l'affichage)
 export const anomaliesPerimees = () => cache.cle !== null && Date.now() >= (cache.map.prochainFutur ?? Infinity);
+// v0.90 (R230) : dernière page du carnet pleine sans carnet suivant : « ! » sur les vols en trop (calcul du carnet papier, rien d'enregistré)
+function avecCarnetPlein(map) {
+  const trop = paginationActuelle().trop;
+  if (!trop || !trop.size) return map;
+  const parId = new Map(etat.vols.map(v => [v.id, v]));
+  for (const [id, n] of trop) {
+    if (estIgnore(parId.get(id))) continue;
+    if (!map.has(id)) map.set(id, []);
+    map.get(id).push({ type: 'k', cle: 'k', texte: `Carnet ${n} plein : ajoute le carnet suivant dans Format Carnet Papier` });
+  }
+  return map;
+}
 export function anomaliesActuelles() {
   const cle = `${etat.revision}|${etat.vols.length}|${etat.avions.size}`;
-  if (perime(cache)) cache = { cle, vols: etat.vols, map: anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c)) };
+  if (perime(cache)) cache = { cle, vols: etat.vols, map: avecCarnetPlein(anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c))) };
   return cache.map;
 }
 export const anomaliesDe = id => anomaliesActuelles().get(id) || [];

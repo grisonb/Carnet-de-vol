@@ -84,31 +84,45 @@ export function formatCarnet(cfg, n) {
 // passe à la double page suivante (+ 2) ou au carnet suivant (à sa 1re page).
 // Renvoie { pos: Map id -> { carnet, page, ligne }, fin: Map id -> { type, carnet, page } (clôture à la main après ce vol),
 //           courante: { carnet, page, lignes, n, derniere (double page de fin du carnet) } | null, derniereFin: id | null }
+// v0.90 (R230) : une page qui atteint le nombre de lignes de son carnet se clôture TOUTE SEULE (calcul, rien d'écrit dans les vols) : le vol
+// suivant est ligne 1 de la page + 2 (fin { auto: true } : trait « Fin page » sur l'accueil). Priorité : débuts de page (repères importés,
+// page en cours) et clôtures à la main ; entre deux repères importés (avant le dernier), aucune clôture automatique. Dernière page du carnet
+// pleine : carnet suivant (1re page de son format) s'il existe dans Format Carnet Papier ; sinon les vols en trop restent sur la dernière
+// page (lignes au-delà du format) et sont listés dans `trop` (« ! » : « Carnet N plein »).
+const carnetDefini = (cfg, n) => (cfg.carnets || []).some(c => Number(c.n) === n);
 export function pagination(vols, cfg) {
-  const vide = { pos: new Map(), fin: new Map(), courante: null, derniereFin: null };
+  const vide = { pos: new Map(), fin: new Map(), courante: null, derniereFin: null, trop: new Map() };
   if (!cfg) return vide;
-  const debuts = new Map();
-  for (const r of cfg.reperes || []) if (r.volId) debuts.set(r.volId, { carnet: Number(r.carnet), page: Number(r.page) });
+  const debuts = new Map(), reperes = new Set();
+  for (const r of cfg.reperes || []) if (r.volId) { debuts.set(r.volId, { carnet: Number(r.carnet), page: Number(r.page) }); reperes.add(r.volId); }
   if (cfg.enCours && cfg.enCours.volId) debuts.set(cfg.enCours.volId, { carnet: Number(cfg.enCours.carnet) || 1, page: Number(cfg.enCours.page) });
   const i0 = vols.findIndex(v => debuts.has(v.id));
   if (i0 < 0) return vide;
+  let dernierRepere = -1;
+  vols.forEach((v, i) => { if (reperes.has(v.id)) dernierRepere = i; });
   const fins = new Map((cfg.fins || []).map(f => [f.apres, f]));
   let carnet = 1, page = 0, ligne = 0, derniereFin = null;
-  const pos = new Map(), fin = new Map();
-  for (const v of vols.slice(i0)) {
-    const d = debuts.get(v.id);
+  const pos = new Map(), fin = new Map(), trop = new Map();
+  for (let i = i0; i < vols.length; i++) {
+    const v = vols[i], d = debuts.get(v.id);
     if (d) { carnet = d.carnet; page = pageGauche(d.page || formatCarnet(cfg, carnet).premiere, formatCarnet(cfg, carnet).premiere); ligne = 0; }
     ligne++;
+    const fc = formatCarnet(cfg, carnet);
     pos.set(v.id, { carnet, page, ligne });
+    if (ligne > fc.lignes && i >= dernierRepere && page >= pageDerniere(fc) && !carnetDefini(cfg, carnet + 1)) trop.set(v.id, carnet); // dernière page pleine, pas de carnet suivant
     const f = fins.get(v.id);
     if (f) {
       fin.set(v.id, { type: f.type, carnet, page }); derniereFin = v.id;
       if (f.type === 'carnet') { carnet++; page = formatCarnet(cfg, carnet).premiere; } else page += 2;
       ligne = 0;
+    } else if (ligne === fc.lignes && i >= dernierRepere && !(i + 1 < vols.length && debuts.has(vols[i + 1].id))) {
+      // page pleine : clôture automatique (sauf la dernière page sans carnet suivant : on reste, les vols suivants sont « en trop »)
+      if (page < pageDerniere(fc)) { fin.set(v.id, { type: 'page', carnet, page, auto: true }); page += 2; ligne = 0; }
+      else if (carnetDefini(cfg, carnet + 1)) { fin.set(v.id, { type: 'carnet', carnet, page, auto: true }); carnet++; page = formatCarnet(cfg, carnet).premiere; ligne = 0; }
     }
   }
   const fc = formatCarnet(cfg, carnet);
-  return { pos, fin, courante: { carnet, page, lignes: fc.lignes, n: ligne, derniere: pageDerniere(fc) }, derniereFin };
+  return { pos, fin, courante: { carnet, page, lignes: fc.lignes, n: ligne, derniere: pageDerniere(fc) }, derniereFin, trop };
 }
 // Clôturer après un vol (on remplace une clôture déjà posée sur ce vol) ; annuler
 export const cloturer = (cfg, volId, type, le = new Date().toISOString()) => ({ ...cfg, fins: [...cfg.fins.filter(f => f.apres !== volId), { apres: volId, type, le }] });
