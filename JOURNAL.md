@@ -1,5 +1,34 @@
 # Journal des versions
 
+## v0.86 — 04/12/2026
+
+Remarques R221 à R225 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA
+inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R222** : titre d'un vol neuf « Nouveau Vol », cliquable (`#f-title.bascule`, icône ⇄ dessinée) : « Nouveau Vol » <-> « Étape n°2 ».
+Aucun vol dans l'appli, vol enregistré, brouillon NPF : pas de bascule.
+
+**R221 : « Étape n°2 »** : reprend du vol le plus récent la date (dans le mode de la fiche), l'avion, la fonction et l'autre pilote, les
+règles VFR / IFR, les missions (sans les lignes de feu numérotées), les étiquettes et la case de frais (journée / J.1 / J.2 ; détachement :
+par la date) ; départ = son arrivée ; arrivée vidée ; heures, terrains intermédiaires, temps nuit / IFR, remarques, carnet papier, rond :
+comme un vol neuf. Champs repris : classe `repris` (fond vert) tant qu'on n'y touche pas (`TOUCHE`). Retour à « Nouveau Vol » : seuls les
+champs encore repris reprennent la valeur d'un vol neuf (`F.etape.avant`). Vol neuf normal ensuite (R220 compris).
+
+**R223** : réglage de l'appareil `derniereDateValidee` (date de la fiche au dernier Valider) : postérieure à aujourd'hui -> date d'un vol
+neuf ; sinon aujourd'hui.
+
+**R224** : frais.js `j2DOffice` : vol neuf (ou dont la date change) le lendemain d'un vol coché J.1, sans autre case ni case décochée à la
+main : J.2 coché d'office (`auto`, décochable). ui/frais.js `majFraisNouveau` (ouverture, date ou heures changées), `j2DOfficePour`
+(enregistrement d'un vol dont la date change). Vols déjà enregistrés jamais modifiés tout seuls.
+
+**R225 : coucher du Soleil (CS)** au terrain d'arrivée pour la date du vol : nuit.js `coucherSoleil` (−0,833°, même calcul que la nuit, sans
+les 30 min) ; ui/carnet.js `heureCS` / `texteCS` / `SOLEIL_COUCHANT`. Cartes : `.fl-cs` dans sa propre colonne entre la date et le temps
+de vol (coupé s'il manque de place, jamais par-dessus) ; fiche : `#f-cs` sous la date (la ligne de la date est pleine à 360 px).
+LOC : heure du fuseau du terrain ; UTC : « Z ». Rien sans arrivée connue. Affichage seulement (ni PDF, ni CSV).
+
+**Tests** : `tests/navigateur/v086.mjs` (vols INVENTÉS, horloge simulée) ; titre « Nouveau Vol » dans v015, v028, v044 ; test rapide ;
+contrôle local avec le vrai fichier.
+
 ## v0.85 — 02/12/2026
 
 Remarques R218, R219, R220 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet

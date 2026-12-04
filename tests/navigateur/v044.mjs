@@ -274,7 +274,7 @@ async function lecture(nom, p) {
   await p.click('#fab'); await p.waitForSelector('#v-saisie:not([hidden])');
   e = await t();
   await p.fill('#f-rem', 'NOUVEAU');
-  verifier(!e.lecture && e.titre === 'Nouveau vol' && e.fermer === 'Fermer' && e.save && !e.crayon && await p.inputValue('#f-rem') === 'NOUVEAU',
+  verifier(!e.lecture && e.titre === 'Nouveau Vol' && e.fermer === 'Fermer' && e.save && !e.crayon && await p.inputValue('#f-rem') === 'NOUVEAU',
     `${nom} : nouveau vol (+) : directement en modification (« ${e.titre} », « ${e.saveTxt} »)`);
   await p.click('#cancel'); await p.click('#ab-yes', { timeout: 2000 }).catch(() => {}); await p.waitForSelector('#v-carnet:not([hidden])');
   // recherche puis « Voir dans le carnet » : en lecture seule

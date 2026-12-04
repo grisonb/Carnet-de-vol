@@ -29,6 +29,22 @@ export const HAUTEUR_COUCHER = -0.833, DECALAGE_NUIT_MIN = 30;
 export const estNuit = (ms, lat, lon) => hauteurSoleil(ms - DECALAGE_NUIT_MIN * 60000, lat, lon) < HAUTEUR_COUCHER
   && hauteurSoleil(ms + DECALAGE_NUIT_MIN * 60000, lat, lon) < HAUTEUR_COUCHER;
 
+// v0.86 (R225) : coucher du Soleil officiel (centre à −0,833°, même calcul que la nuit, sans les 30 min) le jour `date` (AAAA-MM-JJ)
+// au lieu (lat, lon) : instant en ms UTC, arrondi à la minute ; null s'il n'y a pas de coucher ce jour-là (régions polaires).
+// Cherché après le midi solaire (pas de 10 min, puis par dichotomie).
+export function coucherSoleil(date, lat, lon) {
+  const midi = Date.parse(`${date}T12:00:00Z`) - (lon / 15) * 3600000;
+  if (!Number.isFinite(midi) || !Number.isFinite(lat) || !Number.isFinite(lon) || hauteurSoleil(midi, lat, lon) < HAUTEUR_COUCHER) return null;
+  const PAS = 600000;
+  for (let t = midi; t < midi + 13 * 3600000; t += PAS) {
+    if (hauteurSoleil(t + PAS, lat, lon) >= HAUTEUR_COUCHER) continue;
+    let a = t, b = t + PAS;
+    while (b - a > 1000) { const m = (a + b) / 2; if (hauteurSoleil(m, lat, lon) >= HAUTEUR_COUCHER) a = m; else b = m; }
+    return Math.round(b / 60000) * 60000;
+  }
+  return null;
+}
+
 // Point à la fraction f (0..1) de l'arc de grand cercle entre a et b ({lat, lon})
 export function interpoler(a, b, f) {
   const p1 = a.lat * RAD, l1 = a.lon * RAD, p2 = b.lat * RAD, l2 = b.lon * RAD;

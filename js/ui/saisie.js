@@ -4,7 +4,7 @@ import { paginationActuelle, cfgPapier, enregistrerPapier, texteLigne } from './
 import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet, texteDoublePage as dp, ordrePapierRecent, refPapier } from '../papier.js';
 import { estAReporter } from '../report.js'; // v0.85 (R220) : rond « reporté sur le carnet papier »
 import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX, apresCalendrier } from './commun.js';
-import { lireJour, formaterJour } from './carnet.js'; // v0.83 (R216) : JJ/MM/AAAA tapé au clavier, comme la période de la loupe
+import { lireJour, formaterJour, heureCS, texteCS, SOLEIL_COUCHANT } from './carnet.js'; // v0.86 (R225) : coucher du Soleil // v0.83 (R216) : JJ/MM/AAAA tapé au clavier, comme la période de la loupe
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVol, supprimerVol, enregistrerPersonne, supprimerPersonne,
   listeMissions, trouverPersonne, enregistrerAvion, enConsultation, enregistrerPersonneEtVols, nomAfficheVol, listeDesCompteurs } from '../etat.js';
 import { compteursDuVol, compteursParDefaut, changerChoix, codeType, deplacer } from '../compteurs.js';
@@ -32,7 +32,7 @@ import { volsGroupesAvion, alerteTemps, dixiemesAvion } from '../vols-groupes.js
 import { anomaliesDe } from './anomalies.js';
 import { ignorer } from '../anomalies.js';
 import { anomaliesAvant, noterCorrection } from './anomalies-traitees.js';
-import { afficherFrais, fraisPourNouveauVol, fraisEnAttente, fraisAttenduPour, validerFrais, abandonnerFrais } from './frais.js';
+import { afficherFrais, fraisPourNouveauVol, fraisEnAttente, fraisAttenduPour, validerFrais, abandonnerFrais, majFraisNouveau, poserFraisNouveau, fraisNouveauActuel, j2DOfficePour } from './frais.js';
 
 let F = null;          // brouillon du vol en cours
 let quitter = () => {};
@@ -419,6 +419,7 @@ function choisirAvion(a, changement = true) {
   if (!a) return;
   const autre = F.avionId !== a.id;
   F.avionId = a.id;
+  if (changement) marquerRepris('avion', false); // v0.86 (R221)
   afficherLigneAvion(a);
   if (changement && (autre || !F.vol)) F.etiquettes = etiquettesPourAvion(F.etiquettes, a);
   ouvrirChoixAvion(false);
@@ -697,6 +698,7 @@ async function cocherCompteur(cle) {
 // ---------- Temps du carnet (récapitulatif EASA) ----------
 function recap() {
   if (!F) return;
+  majCS(); // v0.86 (R225)
   const a = avion(), f = FONCTIONS[F.fonction];
   $('#r-tot').textContent = D(a && a.sim ? 0 : F.bloc);
   $('#r-col-l').textContent = !a ? 'Colonne avion' : a.sim ? 'Simulateur (FSTD)' : a.equipage === 'SP' ? 'Mono-pilote ' + (a.moteurs === 'ME' ? 'ME' : 'SE') : 'Multi-pilote';
@@ -835,6 +837,7 @@ export function ouvrirSaisie(vol, opts = {}) {
     ancien: vol && !(vol.hDep && vol.hArr) && (vol.tempsTotal || vol.simTemps) > 0 ? { temps: vol.tempsTotal || vol.simTemps } : null, nuitProposee: null,
     arrPos: v.arriveePosition ? { ...v.arriveePosition } : null,
     groupe: !!(vol && vol.volsGroupes) }; // v0.58 (R149)
+  F.etape = null; viderRepris(); // v0.86 (R221 / R222)
   F.attSig = undefined; F.attEsc = sommeEsc(); // v0.54 (R134) : atterrissages des escales à l'ouverture
   F.attAuto = !vol; // v0.76 (R205) : seul un vol neuf place son atterrissage de l'arrivée en jour / nuit tout seul
   F.apprEcart = Math.min(0, (v.approches || 0) - approchesEscales(F.escales)); // v0.75 : total plus petit que les terrains intermédiaires : gardé
@@ -877,9 +880,9 @@ export function ouvrirSaisie(vol, opts = {}) {
     $('#f-copi').value = v[FONCTIONS[F.fonction].champ] === 'SELF' ? '' : montrerNom(v[FONCTIONS[F.fonction].champ] || '');
     $('#f-rem').value = vol.remarques || '';
   } else {
-    $('#f-title').textContent = 'Nouveau vol'; $('#f-sub').textContent = '';
+    $('#f-sub').textContent = '';
     $('#del-zone').hidden = true;
-    $('#f-date').value = aujourdhui();
+    $('#f-date').value = dateParDefaut(); // v0.86 (R223)
     // R46 / R58 : départ = arrivée du dernier vol enregistré (sinon la base) ; arrivée = LFTW, ou FMEP si le départ
     // est FMEP. Tant que le pilote n'a pas touché à l'arrivée, elle suit le départ (F.arrAuto) ; toujours modifiable
     $('#f-dep').value = (dernier && dernier.arr) || BASE; $('#f-arr').value = arriveeParDefaut($('#f-dep').value);
@@ -933,6 +936,8 @@ export function ouvrirSaisie(vol, opts = {}) {
   $('#f-sim').hidden = !F.simulation;
   rendreAnomalies(brouillon ? null : vol); // v0.61 (R155)
   afficherFrais({ id: vol ? vol.id : null, date: () => (instants() || {}).dateUTC || $('#f-date').value, change: majBoutons }); // v0.68 (R166) ; v0.71 (R183) : Valider
+  if (!vol) majFraisNouveau(); // v0.86 (R224) : J.2 d'office le lendemain d'un J.1
+  poserTitre(vol, brouillon); // v0.86 (R222)
   recap(); apercu();
   F.empreinte = empreinte();
   // carte du vol enregistré (sans jamais toucher aux heures) ; brouillon NPF : positions des feux reçues
@@ -1227,6 +1232,8 @@ async function enregistrer() {
   }
   // v0.71 (R183) : case changée dans la fiche, en attente : enregistrée avec le vol
   if (F.vol) { const fa = fraisAttenduPour(F.vol.id); if (fa !== undefined) { if (fa) v.frais = fa; else delete v.frais; } }
+  // v0.86 (R224) : vol dont la date change : le lendemain d'un J.1, sans autre case : J.2 d'office (décochable ensuite)
+  if (F.vol && v.date !== F.vol.date && fraisAttenduPour(F.vol.id) === undefined && j2DOfficePour(v.date, v.frais, v.id)) v.frais = { type: 'j2', auto: true, le: new Date().toISOString() };
   if (npf) {
     v.npfId = npf.id; v.npfExporteLe = npf.exporteLe;
     // Flammes retouchées à la main : gardées, sauf si on a demandé de reprendre celles envoyées par NPF-Q400
@@ -1260,8 +1267,96 @@ async function enregistrer() {
     await enregistrerPersonne(p);
   }
   toast(npf ? (F.vol ? 'Vol mis à jour' : F.simulation ? 'Vol de simulation enregistré (hors totaux)' : 'Vol NPF-Q400 enregistré') : F.vol ? 'Vol modifié' : 'Vol enregistré');
+  await ecrireReglageDiscret('derniereDateValidee', $('#f-date').value); // v0.86 (R223) : réglage de cet appareil (aucune synchro)
   F = null;
   quitter();
+}
+
+// ---------- v0.86 (R223) : date d'un vol neuf ----------
+// Dernier vol validé daté après aujourd'hui (vol pré-saisi pour demain) : le « + » suivant propose cette date ; sinon aujourd'hui.
+function dateParDefaut() {
+  const d = reglage('derniereDateValidee'), auj = aujourdhui();
+  return typeof d === 'string' && dateValide(d) && d > auj ? d : auj;
+}
+
+// ---------- v0.86 (R225) : coucher du Soleil au terrain d'arrivée (sous la date, affichage seulement) ----------
+function majCS() {
+  const el = $('#f-cs');
+  if (!F || !el) return;
+  const arr = $('#f-arr').value.trim(), i = instants();
+  const r = arr || F.arrPos ? heureCS({ date: (i && i.dateUTC) || $('#f-date').value, arr, arrPos: F.arrPos, mode: F.mode }) : null;
+  el.hidden = !r;
+  el.innerHTML = r ? SOLEIL_COUCHANT + esc(texteCS(r, { loc: true })) : '';
+}
+
+// ---------- v0.86 (R222 / R221) : « Nouveau Vol » / « Étape n°2 » ----------
+// Vol neuf : le titre bascule entre « Nouveau Vol » (vol neuf normal) et « Étape n°2 » (données du vol précédent = le plus récent :
+// date, avion, fonction et autre pilote, règles, missions (sans les lignes de feu numérotées), étiquettes, case de frais ; départ =
+// son arrivée ; arrivée vidée). Champs repris : fond vert tant qu'on n'y touche pas. Retour à « Nouveau Vol » : seuls les champs
+// encore repris reviennent à la valeur d'un vol neuf. Aucun vol : pas de bascule.
+const ICONE_BASCULE = '<svg class="ti-ic" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const REPRIS = { date: '#f-date', avion: '#ac-cur', fonction: '#f-fn', copi: '#f-copi', dep: '#f-dep', regles: '#ms-regles', missions: '#ml', etiquettes: '#tg-val', frais: '#fe-zone' };
+// ce qui « touche » un champ repris (input : frappe ; click : boutons)
+const TOUCHE = { date: ['#f-date'], fonction: ['#f-fn'], copi: ['#f-copi', '#p-res'], dep: ['#f-dep'], regles: ['#ms-regles'], missions: ['#ml', '#m-res'], etiquettes: ['#tg-val'], frais: ['#fe-zone [data-fe]'] };
+const precedent = () => etat.vols.find(x => !estSimulation(x)) || null;
+function marquerRepris(k, oui) {
+  const el = $(REPRIS[k]);
+  if (el) el.classList.toggle('repris', !!oui);
+  if (!oui && F && F.etape) F.etape.repris.delete(k);
+}
+function viderRepris() { for (const k of Object.keys(REPRIS)) $(REPRIS[k]).classList.remove('repris'); }
+function poserTitre(vol, brouillon) {
+  const t = $('#f-title'), neuf = !vol && !brouillon && F && !F.npf, ok = neuf && !!precedent();
+  t.classList.toggle('bascule', ok);
+  if (ok) { t.setAttribute('role', 'button'); t.tabIndex = 0; } else { t.removeAttribute('role'); t.removeAttribute('tabindex'); }
+  if (neuf) t.innerHTML = `${F.etape ? 'Étape n°2' : 'Nouveau Vol'}${ok ? ICONE_BASCULE : ''}`;
+}
+function etatChamps() {
+  return { date: $('#f-date').value, avionId: F.avionId, fonction: F.fonction, copi: $('#f-copi').value, dep: $('#f-dep').value, arr: $('#f-arr').value,
+    arrAuto: F.arrAuto, ifr: F.ifr, lignes: F.lignes.map(l => ({ ...l })), etiquettes: [...F.etiquettes], frais: fraisNouveauActuel() };
+}
+function basculerEtape() {
+  if (!F || F.vol || F.npf || lecture || !$('#f-title').classList.contains('bascule')) return;
+  const p = precedent();
+  if (!p) return;
+  if (F.etape) revenirNouveau(); else passerEtape(p);
+  poserTitre(null, null);
+}
+function passerEtape(p) {
+  F.etape = { avant: etatChamps(), repris: new Set(), arrVidee: false };
+  let date = p.date;
+  if (F.mode === 'loc' && p.hDep) date = versLocal(p.date, p.hDep, fuseau(p.dep)).date;
+  $('#f-date').value = date;
+  F.fonction = p.fonction || 'cdb';
+  const a = etat.avions.get(p.avionId);
+  if (a) choisirAvion(a, false); else appliquerEquipage();
+  const autre = p[FONCTIONS[F.fonction].champ];
+  $('#f-copi').value = autre && autre !== 'SELF' ? montrerNom(autre) : '';
+  F.etiquettes = [...(p.etiquettes || [])];
+  $('#f-dep').value = p.arr || '';
+  if (F.arrAuto) { $('#f-arr').value = ''; F.arrAuto = false; F.etape.arrVidee = true; }
+  choisirIFR(!!p.regleIFR);
+  F.lignes = (p.missions || []).filter(t => !estLigneFeu(t)).map(t => ({ t, nouveauFeu: null }));
+  const f = p.frais && ['journee', 'j1', 'j2'].includes(p.frais.type) ? { type: p.frais.type, ...(p.frais.paysManuel && p.frais.pays ? { pays: p.frais.pays, paysManuel: true } : {}), le: new Date().toISOString() } : null;
+  noms(); rendreEtiquettes(); rendreLignes(); recalculer();
+  poserFraisNouveau(f);
+  for (const k of Object.keys(REPRIS)) { if (k === 'frais' && !f) continue; if (k === 'missions' && !F.lignes.length) continue; if (k === 'copi' && !$('#f-copi').value) continue; F.etape.repris.add(k); marquerRepris(k, true); }
+}
+function revenirNouveau() {
+  const av = F.etape.avant, r = F.etape.repris;
+  if (r.has('date')) $('#f-date').value = av.date;
+  if (r.has('fonction')) F.fonction = av.fonction;
+  const a = r.has('avion') ? etat.avions.get(av.avionId) : null;
+  if (a) choisirAvion(a, false); else appliquerEquipage();
+  if (r.has('copi')) $('#f-copi').value = av.copi;
+  if (r.has('etiquettes')) F.etiquettes = av.etiquettes;
+  if (r.has('dep')) $('#f-dep').value = av.dep;
+  if (F.etape.arrVidee && !$('#f-arr').value.trim()) { $('#f-arr').value = av.arr; F.arrAuto = av.arrAuto; }
+  if (r.has('regles')) { choisirIFR(av.ifr); if (!av.ifr) poser('#c-ifr', 0); }
+  if (r.has('missions')) F.lignes = av.lignes;
+  F.etape = null; viderRepris();
+  noms(); rendreEtiquettes(); rendreLignes(); recalculer();
+  if (r.has('frais')) poserFraisNouveau(av.frais); else majFraisNouveau();
 }
 
 // ---------- v0.85 (R220) : vol antérieur au dernier vol ----------
@@ -1364,6 +1459,20 @@ export function initSaisie({ fermer }) {
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ajusterAvion(); ajusterDate(); });
   $('#f-date').addEventListener('input', ajusterDate);
+  // v0.86 (R222) : titre d'un vol neuf : « Nouveau Vol » <-> « Étape n°2 »
+  $('#f-title').addEventListener('click', basculerEtape);
+  $('#f-title').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculerEtape(); } });
+  // v0.86 (R221) : champ repris touché : plus « repris » (fond vert retiré)
+  const toucher = e => {
+    if (!F || !F.etape || !e.target.closest) return;
+    if (e.type === 'click' && e.target.closest('input, textarea')) return; // un appui dans un champ n'est pas une modification
+    for (const [k, sels] of Object.entries(TOUCHE)) if (F.etape.repris.has(k) && sels.some(x => e.target.closest(x))) marquerRepris(k, false);
+  };
+  $('#v-saisie').addEventListener('input', toucher);
+  $('#v-saisie').addEventListener('click', toucher);
+  // v0.86 (R224) : vol neuf : date ou heures changées -> J.2 d'office revu
+  for (const x of ['#f-date', '#f-t0', '#f-t1']) $(x).addEventListener('input', () => { if (F && !F.vol) majFraisNouveau(); });
+  $('#f-date').addEventListener('change', () => { if (F && !F.vol) majFraisNouveau(); });
   quitter = fermer;
   champOACI('#f-dep', '#f-arr'); champOACI('#f-arr', '#f-t0');
   champHeure('#f-t0', '#f-t1'); champHeure('#f-t1', null);

@@ -19,7 +19,9 @@ import { hm, heureH, dateFr, aujourdhui, MOIS, arriveeLendemain, dateValide, dur
 import { dixiemesAvion } from '../vols-groupes.js';
 import { typeFraisCarte } from './frais.js';
 import { heuresLocales } from '../fuseaux.js';
-import { fuseau } from '../terrains.js';
+import { fuseau, terrain } from '../terrains.js';
+import { coucherSoleil } from '../nuit.js'; // v0.86 (R225)
+import { versLocal } from '../fuseaux.js';
 import { FONCTIONS, COMPTEURS, identiteAvion, estSimulation } from '../modele.js';
 import { listeCompteurs } from '../compteurs.js';
 const LARGAGES = new Set(COMPTEURS.filter(c => /^lrg/.test(c.court)).map(c => c.cle));
@@ -77,6 +79,30 @@ export function dateAffichee(v) {
   }
   return d;
 }
+
+// ---------- v0.86 (R225) : heure du coucher du Soleil (CS) au terrain d'arrivée, pour la date du vol (affichage seulement) ----------
+// { date (UTC du vol), arr (code), arrPos ({ lat, lon } sans code), mode 'loc' | 'utc' } -> { h: '17h02', z: vrai en UTC } | null
+// (arrivée absente ou position inconnue). LOC : heure du fuseau du terrain ; UTC, ou position sans terrain connu : « Z ».
+const cacheCS = new Map();
+export function heureCS({ date, arr, arrPos, mode }) {
+  const t = arr ? terrain(arr) : null;
+  const pos = t && Number.isFinite(t.lat) && Number.isFinite(t.lon) ? t : (!t && arrPos && Number.isFinite(arrPos.lat) && Number.isFinite(arrPos.lon) ? arrPos : null);
+  if (!date || !pos || !dateValide(date)) return null;
+  const k = `${date}|${pos.lat}|${pos.lon}|${mode}|${t ? t.tz : ''}`;
+  if (cacheCS.has(k)) return cacheCS.get(k);
+  const ms = coucherSoleil(date, pos.lat, pos.lon);
+  let r = null;
+  if (ms !== null) {
+    const iso = new Date(ms).toISOString(), hU = iso.slice(11, 16);
+    r = mode === 'utc' || !t ? { h: heureH(hU), z: true } : { h: heureH(versLocal(iso.slice(0, 10), hU, t.tz).heure), z: false };
+  }
+  if (cacheCS.size > 5000) cacheCS.clear();
+  cacheCS.set(k, r);
+  return r;
+}
+// petit soleil couchant dessiné par l'app (pas un emoji)
+export const SOLEIL_COUCHANT = '<svg class="cs-ic" width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 10.3h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.5 10a3.5 3.5 0 0 1 7 0z" fill="#f2a900"/><path d="M7 1.2v2M2.6 3.2l1.2 1.3M11.4 3.2l-1.2 1.3" stroke="#f2a900" stroke-width="1.3" stroke-linecap="round"/></svg>';
+export const texteCS = (r, { loc = false } = {}) => (r ? `CS ${r.h}${r.z ? ' Z' : loc ? ' loc' : ''}` : '');
 
 // ---------- v0.31 (R71) : période de la loupe ----------
 // « JJ/MM/AAAA » (ou JJMMAAAA, J/M/AAAA) -> « AAAA-MM-JJ » ; null si incomplète ou impossible
@@ -192,7 +218,7 @@ export function carteVol(v, voir = false) {
   // v0.80 (R211) : « Carnet X · page N · ligne L » (petit, gris) pour les vols à partir du premier vol de la page en cours
   const qp = paginationActuelle().pos.get(v.id), cp = qp ? `<div class="fl-cp">${esc(texteLigne(qp))}</div>` : '';
   return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${refP ? ' tard' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
-    ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b><span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
+    ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b>${(c => (c ? `<span class="fl-cs">${SOLEIL_COUCHANT}${esc(texteCS(c))}</span>` : ''))(heureCS({ date: v.date, arr: v.arr, arrPos: v.arriveePosition, mode: v.mode === 'utc' ? 'utc' : 'loc' }))}<span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
     <div class="fl-id">${ligne}</div>
     <div class="fl-meta num">${esc(ligneHeures(v))}</div>
     ${tard}

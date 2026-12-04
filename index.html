@@ -90,6 +90,8 @@
         <div class="seg mini" role="group" aria-label="Heures saisies en">
           <button type="button" id="tz-loc" aria-pressed="true">LOC</button><button type="button" id="tz-utc" aria-pressed="false">UTC</button>
         </div></div></div>
+      <!-- v0.86 (R225) : coucher du Soleil au terrain d'arrivée (affichage seulement) -->
+      <div class="f-cs" id="f-cs" hidden></div>
       <div class="aprow">
         <div class="field"><label for="f-dep">Départ (OACI)</label><input class="big" id="f-dep" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="apname" id="n-dep"></span><button type="button" class="linkbtn ajt" data-ajt="#f-dep" hidden>Ajouter ce terrain ›</button></div>
         <button type="button" class="plus" id="via-add" aria-label="Ajouter un terrain intermédiaire"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button>

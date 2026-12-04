@@ -5,7 +5,7 @@
 import { $, esc, toast, ouvrirOutil, fermerOutil, proposerFichier, enchainerDates } from './commun.js';
 import { etat, reglage, enregistrerReglage, enregistrerReglages, ecrireReglageDiscret, enregistrerVolsFrais, enConsultation } from '../etat.js';
 import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, detachementDe, detachementsActifs, nuitsDe, cleBareme, cleDetachement,
-  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, typeDuVol, dansNuitsDet, dansJoursRepas, auInclus, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut,
+  PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, j2DOffice, typeDuVol, dansNuitsDet, dansJoursRepas, auInclus, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut,
   aCorrigerJourRetour, ajouterJourRetour, montantsDetachements } from '../frais.js';
 import { estSimulation as estSimulationFrais } from '../modele.js';
 import { terrain } from '../terrains.js';
@@ -56,6 +56,20 @@ const NOUVEAU = '__nouveau-vol__';
 let ctx = null, fraisNouveau = null, attente = new Map(), attenteJours = new Map();
 export function afficherFrais(c) { ctx = c; fraisNouveau = null; attente = new Map(); attenteJours = new Map(); rendreFrais(); }
 export const fraisPourNouveauVol = () => fraisNouveau;
+// v0.86 (R224) : vol neuf : J.2 coché d'office le lendemain d'un J.1 (date ou heures changées : revu ; décoché à la main : gardé)
+export function majFraisNouveau() {
+  if (!ctx || ctx.id) return;
+  const date = dateCourante();
+  if (date && !detachementDe(donneesFrais().detachements, date) && j2DOffice(volsVus(), date, fraisNouveau)) {
+    if (!(fraisNouveau && fraisNouveau.type === 'j2')) fraisNouveau = { type: 'j2', auto: true, le: new Date().toISOString() };
+  } else if (fraisNouveau && fraisNouveau.auto) fraisNouveau = null;
+  rendreFrais();
+}
+// v0.86 (R221) : étape n°2 : case du vol précédent reprise (null : aucune)
+export function poserFraisNouveau(f) { if (!ctx || ctx.id) return; fraisNouveau = f ? { ...f } : null; majFraisNouveau(); }
+export const fraisNouveauActuel = () => fraisNouveau;
+// v0.86 (R224) : vol enregistré dont la date change : J.2 d'office à sa nouvelle date ? (hors détachement)
+export const j2DOfficePour = (date, f, sauf) => !!date && !detachementDe(donneesFrais().detachements, date) && j2DOffice(etat.vols.filter(x => x.id !== sauf), date, f);
 export const fraisEnAttente = () => attente.size > 0 || attenteJours.size > 0;
 // Case en attente pour ce vol (undefined : rien en attente)
 export const fraisAttenduPour = id => (attente.has(id) ? attente.get(id).frais : undefined);

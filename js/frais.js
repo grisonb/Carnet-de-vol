@@ -197,6 +197,10 @@ export function fixerFraisParVol(vols) {
 //   J.1 : J.2 mis tout seul (auto) sur les vols du lendemain sans case (sauf ceux décochés à la main) ;
 // - décocher : CE vol seulement (marqué « décoché à la main » : plus recoché tout seul) ; plus aucun J.1 ce jour-là :
 //   les J.2 mis tout seuls le lendemain sont retirés (pas ceux cochés à la main).
+// v0.86 (R224) : un vol neuf (ou dont la date change) le lendemain d'un vol coché J.1, sans autre case (ni case décochée à la main),
+// a J.2 coché d'office (`auto`, comme R181 : il reste décochable). Les vols déjà enregistrés ne changent jamais tout seuls (R206).
+export const j2DOffice = (vols, date, f) => !!date && !(f && (f.decoche || (f.type && !f.auto)))
+  && (vols || []).some(x => x && x.date === ajouterJours(date, -1) && !estSimulation(x) && x.frais && x.frais.type === 'j1');
 export function changerCase(vols, id, t, le = new Date().toISOString()) {
   const v = vols.find(x => x.id === id);
   if (!v) return [];

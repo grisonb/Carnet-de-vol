@@ -200,7 +200,7 @@ try {
 
   console.log('Vol saisi à la main : rien ne change');
   await p.click('#fab'); await p.waitForSelector('#v-saisie:not([hidden])');
-  verifier(await p.isHidden('#npf-zone') && await p.textContent('#f-title') === 'Nouveau vol', 'nouveau vol : pas de zone NPF, titre « Nouveau vol »');
+  verifier(await p.isHidden('#npf-zone') && await p.textContent('#f-title') === 'Nouveau Vol', 'nouveau vol : pas de zone NPF, titre « Nouveau vol »');
   await p.click('#cancel');
 
   verifier(!bloquees.length, 'aucun appel hors de cet ordinateur' + (bloquees.length ? ' : ' + bloquees.join(' ') : ''));

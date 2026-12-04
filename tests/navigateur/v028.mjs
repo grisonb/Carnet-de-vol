@@ -92,7 +92,7 @@ try {
   for (const v of ['totaux', 'plus', 'carnet']) {
     await T.click(`.tabs button[data-v="${v}"]`); await T.click('#fab');
     await T.waitForSelector('#v-saisie:not([hidden])');
-    verifier(await T.textContent('#f-title') === 'Nouveau vol' && await T.inputValue('#f-arr') === 'LFTW', `« + » depuis ${v} : nouveau vol (valeurs par défaut habituelles)`);
+    verifier(await T.textContent('#f-title') === 'Nouveau Vol' && await T.inputValue('#f-arr') === 'LFTW', `« + » depuis ${v} : nouveau vol (valeurs par défaut habituelles)`);
     await fermerFiche(T);
   }
   await T.click('#fab'); await T.waitForSelector('#v-saisie:not([hidden])');
@@ -106,7 +106,7 @@ try {
   await T.click('#ab-no');
   verifier(await T.inputValue('#f-rem') === 'EN COURS', '  « Continuer la saisie » : rien de perdu');
   await T.click('#fab'); await T.click('#ab-yes'); await T.waitForSelector('#v-saisie:not([hidden])'); await T.waitForTimeout(200);
-  verifier(await T.textContent('#f-title') === 'Nouveau vol' && await T.inputValue('#f-rem') === '', '  « Abandonner » : un nouveau vol vide s\'ouvre');
+  verifier(await T.textContent('#f-title') === 'Nouveau Vol' && await T.inputValue('#f-rem') === '', '  « Abandonner » : un nouveau vol vide s\'ouvre');
   await T.click('#cancel');
 
   console.log('Téléphone 360 px');
@@ -129,7 +129,7 @@ try {
   verifier(b.uneLigne && b.fab.visible && b.fab.l >= 48 && ci2.classe === 'mi' && !(await carte(I, 'v-ifr')).chevauche, 'iPad paysage : barre, « + » et pastilles');
   await I.screenshot({ path: join(CAPT, 'v028-05-ipad-paysage.png') });
   await I.tap('#fab'); await I.waitForSelector('#v-saisie:not([hidden])');
-  verifier(await I.textContent('#f-title') === 'Nouveau vol', 'iPad paysage : « + » au doigt ouvre un nouveau vol');
+  verifier(await I.textContent('#f-title') === 'Nouveau Vol', 'iPad paysage : « + » au doigt ouvre un nouveau vol');
   // Portrait : fenêtre ouverte directement à cette taille (WebKit sans écran ne replace pas les éléments fixes
   // quand on change la taille d'une page déjà ouverte)
   const IP = await appareil('iPad portrait', navSafari, { viewport: { width: 810, height: 1080 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
@@ -138,7 +138,7 @@ try {
   verifier(b.uneLigne && b.fab.visible && (await carte(IP, 'v-autre')).classe === 'sable', 'iPad portrait : barre, « + » et pastilles');
   await IP.screenshot({ path: join(CAPT, 'v028-06-ipad-portrait.png') });
   await IP.tap('#fab'); await IP.waitForSelector('#v-saisie:not([hidden])');
-  verifier(await IP.textContent('#f-title') === 'Nouveau vol', 'iPad portrait : « + » au doigt ouvre un nouveau vol');
+  verifier(await IP.textContent('#f-title') === 'Nouveau Vol', 'iPad portrait : « + » au doigt ouvre un nouveau vol');
 
   verifier(!erreurs.length, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
   console.log('\nv0.28 réussie.');
