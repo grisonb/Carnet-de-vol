@@ -105,7 +105,13 @@ export function pagination(vols, cfg) {
   const pos = new Map(), fin = new Map(), trop = new Map();
   for (let i = i0; i < vols.length; i++) {
     const v = vols[i], d = debuts.get(v.id);
-    if (d) { carnet = d.carnet; page = pageGauche(d.page || formatCarnet(cfg, carnet).premiere, formatCarnet(cfg, carnet).premiere); ligne = 0; }
+    if (d) {
+      const nc = d.carnet, np = pageGauche(d.page || formatCarnet(cfg, nc).premiere, formatCarnet(cfg, nc).premiere);
+      // v0.91 (R231) : changement de page venu d'un début de page (repère importé, page en cours) : trait « Fin page » aussi
+      const prec = i > i0 ? vols[i - 1] : null, q = prec && pos.get(prec.id);
+      if (q && !fin.has(prec.id) && (q.carnet !== nc || q.page !== np)) fin.set(prec.id, { type: q.carnet !== nc ? 'carnet' : 'page', carnet: q.carnet, page: q.page, repere: true });
+      carnet = nc; page = np; ligne = 0;
+    }
     ligne++;
     const fc = formatCarnet(cfg, carnet);
     pos.set(v.id, { carnet, page, ligne });

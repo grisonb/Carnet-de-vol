@@ -49,7 +49,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, Array.from({ length: 12 }, (_, i) => vol(i)), PAPIER]); // v00 (avant la page en cours) à v11
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.90', 'version 0.90');
+  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 90, 'version 0.90 ou suivante');
   await toutCharger();
   verifier(await ligne('v00') === null && await ligne('v11') === 'Carnet 5 · page 12-13 · ligne 11', `vol avant la page en cours : sans numéro ; 11e vol « ${await ligne('v11')} »`);
 

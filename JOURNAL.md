@@ -1,5 +1,19 @@
 # Journal des versions
 
+## v0.91 — 04/12/2026
+
+Remarque R231 (correctif). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,
+PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R231 : trait « Fin page » à chaque changement de page.** papier.js `pagination` : un début de page (repère importé, page en cours) qui
+change la page ou le carnet pose aussi une fin `{ repere: true }` sur le vol d'avant (en plus des clôtures à la main et toutes seules).
+Accueil : « Fin page N-N+1 · carnet C », ou « Fin carnet C » au changement de carnet ; quand un titre de mois tombe au même endroit : le
+trait d'abord, puis le titre du mois (le titre reste juste au-dessus des vols de son mois). Fiche : « Fin de la page N-N+1 (repère
+importé) ». Affichage seulement : rien d'enregistré, PDF inchangé.
+
+**Tests** : `tests/navigateur/v091.mjs` (vols, format et repères INVENTÉS) ; v090 relancé ; contrôle local avec le vrai fichier. Ni test
+rapide ni test complet.
+
 ## v0.90 — 04/12/2026
 
 Remarque R230. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de 227

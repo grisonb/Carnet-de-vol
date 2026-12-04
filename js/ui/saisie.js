@@ -987,6 +987,7 @@ function rendreCloture() {
       + `<button type="button" class="clo-b clo-annuler" id="clo-annuler">Annuler la clôture ${f.type === 'carnet' ? 'du carnet' : 'de la page'}</button>`
       + `<p class="clo-info">Le vol suivant commencera ${f.type === 'carnet' ? `le carnet ${c.carnet}, page ${dp(c.page)}` : `la page ${dp(c.page)}`}.</p>`;
   } else if (f && f.auto) h += `<p class="clo-ok">${f.type === 'carnet' ? `Carnet ${f.carnet} plein : clôturé tout seul` : `Page ${dp(f.page)} pleine : clôturée toute seule`} après ce vol</p>`; // v0.90 (R230)
+  else if (f && f.repere) h += `<p class="clo-ok">${f.type === 'carnet' ? `Fin du carnet ${f.carnet}` : `Fin de la page ${dp(f.page)}`} (repère importé)</p>`; // v0.91 (R231)
   else if (f) h += `<p class="clo-ok">${f.type === 'carnet' ? `Carnet ${f.carnet} clôturé` : `Page ${dp(f.page)} clôturée`} après ce vol</p>`;
   else if (surPageEnCours) {
     h += `<button type="button" class="clo-b" id="clo-page">${ICONE_PAGE}Clôturer la page ${dp(q.page)} après ce vol</button>`;

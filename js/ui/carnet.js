@@ -251,7 +251,8 @@ function annoncerOrphelinsPapier() {
 // v0.80 (R211) : trait « Fin page N · carnet X » entre le dernier vol d'une page et le vol suivant (au-dessus dans la liste)
 function finDePage(v) {
   const f = paginationActuelle().fin.get(v.id);
-  return f ? `<div class="fin-page" data-fin="${esc(v.id)}"><span>Fin page ${texteDoublePage(f.page)} · carnet ${f.carnet}</span></div>` : '';
+  // v0.91 (R231) : à chaque changement de page (repère importé, clôture à la main ou toute seule) ; changement de carnet : « Fin carnet C »
+  return f ? `<div class="fin-page${f.type === 'carnet' ? ' fin-carnet' : ''}" data-fin="${esc(v.id)}"><span>${f.type === 'carnet' ? `Fin carnet ${f.carnet}` : `Fin page ${texteDoublePage(f.page)} · carnet ${f.carnet}`}</span></div>` : '';
 }
 let filtreAnomalies = false;
 function majBoutonAnomalies() {
@@ -268,11 +269,13 @@ function afficherPaquet() {
   for (let i = affiches; i < fin; i++) {
     const v = resultats[i];
     const m = moisDe(v);
+    // v0.91 (R231) : trait « Fin page » puis titre du mois (le titre reste juste au-dessus des vols de son mois)
+    html += finDePage(v);
     if (m !== moisCourant) {
       moisCourant = m;
       html += enteteMois(m);
     }
-    html += finDePage(v) + carteVol(v, enRecherche);
+    html += carteVol(v, enRecherche);
   }
   $('#list').insertAdjacentHTML('beforeend', html);
   ajusterTypes();
@@ -307,12 +310,14 @@ function afficherAvant() {
   let html = '', mois = '';
   for (let i = de; i < debut; i++) {
     const v = resultats[i], m = moisDe(v);
+    html += finDePage(v); // v0.91 (R231) : trait puis titre du mois
     if (m !== mois) { mois = m; html += enteteMois(m); }
-    html += finDePage(v) + carteVol(v, enRecherche);
+    html += carteVol(v, enRecherche);
   }
   const liste = $('#list'), repere = liste.querySelector('.flrow');
   const haut = repere ? repere.getBoundingClientRect().top : 0;
-  const tete = liste.firstElementChild;
+  let tete = liste.firstElementChild;
+  if (tete && tete.matches('.fin-page')) tete = tete.nextElementSibling; // v0.91 : un trait peut précéder le titre
   if (tete && tete.matches('h3.month') && tete.dataset.mois === mois) tete.remove(); // même mois : un seul titre
   liste.insertAdjacentHTML('afterbegin', html);
   ajusterTypes();
