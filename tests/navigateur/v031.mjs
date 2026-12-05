@@ -211,7 +211,7 @@ try {
   await T.click('#q-open');
   verifier(await T.isVisible('#p-du') && await T.isVisible('#p-au'), 'loupe : champs « Du » et « Au »');
   await T.fill('#p-du', ''); await T.locator('#p-du').pressSequentially('01012025'); await attendre(T, 400);
-  verifier(await T.inputValue('#p-du') === '01/01/2025', 'chiffres tapés mis en forme : 01/01/2025');
+  verifier(['01/01/2025', '01/01/25'].includes(await T.inputValue('#p-du')), 'chiffres tapés mis en forme : 01/01/2025 (v0.93 : affiché 01/01/25 en quittant le champ)');
   const auj = await T.evaluate(async () => (await import('./js/temps.js')).aujourdhui());
   const depuis = [...VOLS, ].filter(v => v.date >= '2025-01-01' && v.date <= auj);
   let ecran = await T.evaluate(() => ({ n: document.querySelectorAll('#list .flight').length, total: document.getElementById('h-total').textContent,

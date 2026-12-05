@@ -1,5 +1,24 @@
 # Journal des versions
 
+## v0.93 — 05/12/2026
+
+Remarques R235, R236, R237 (correctifs de la recherche). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ;
+carnet EASA inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R235** : filtre « Non reportés sur le papier » : la liste est figée (`listeReportes`) tant qu'on ne retouche pas le bouton, le texte
+recherché, les dates Du / Au ou la loupe : un vol coché (ou ouvert et validé) reste affiché, rond vert, et peut être décoché ; N suit
+tout de suite. Filtre actif : le bouton reste visible même à 0 (pour pouvoir l'éteindre).
+
+**R236** : une date dans « Du » ou « Au » vide « Rechercher » s'il contient une date (un texte sans date, LFTW, FEU…, est gardé) ; une
+date tapée dans « Rechercher » vide Du et Au. Le filtre « Non reportés » ne change pas.
+
+**R237** : « Du » / « Au » de la recherche en JJ/MM/AA (`lireJourCourt`, `jourCourt`) : AA > année en cours -> 19AA, sinon 20AA ;
+JJ/MM/AAAA accepté et raccourci en JJ/MM/AA en quittant le champ ; aide « JJ/MM/AA ». Passage automatique Du -> Au (R184, `data-court`) :
+dès 6 chiffres, sauf une année commençant par 19 / 20 (début possible de AAAA : on attend la suite). Autres dates de l'appli inchangées.
+
+**Tests** : `tests/navigateur/v093.mjs` (vols INVENTÉS, horloge simulée) ; v071 (Du -> Au) adapté et relancé ; v031 adapté (non lancé) ;
+contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.92 — 05/12/2026
 
 Remarques R232, R233, R234 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA

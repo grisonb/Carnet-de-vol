@@ -60,8 +60,8 @@
     <input class="search" id="q" type="search" hidden placeholder="Rechercher : date, terrain, immat., mission…" aria-label="Rechercher un vol">
     <!-- v0.31 (R71) : période (bornes comprises, date du vol affichée sur la carte) -->
     <div class="periode" id="periode" hidden>
-      <label class="pchamp"><span>Du</span><input id="p-du" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AAAA" aria-label="Période : du"></label>
-      <label class="pchamp"><span>Au</span><input id="p-au" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AAAA" aria-label="Période : au"></label>
+      <label class="pchamp"><span>Du</span><input id="p-du" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AA" aria-label="Période : du" data-court="1"></label>
+      <label class="pchamp"><span>Au</span><input id="p-au" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AA" aria-label="Période : au" data-court="1"></label>
       <p class="koc" id="p-err" role="status" hidden></p>
     </div>
     <!-- v0.66 (R162) : ligne « À reporter sur le carnet » supprimée (le rond « reporté » de chaque carte reste) -->

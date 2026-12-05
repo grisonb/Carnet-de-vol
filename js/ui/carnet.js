@@ -121,9 +121,20 @@ export function formaterJour(t) {
   const c = s.replace(/\//g, '').slice(0, 8);
   return c.length > 4 ? `${c.slice(0, 2)}/${c.slice(2, 4)}/${c.slice(4)}` : c.length > 2 ? `${c.slice(0, 2)}/${c.slice(2)}` : c;
 }
+// v0.93 (R237) : « Du » / « Au » de la recherche en JJ/MM/AA (JJ/MM/AAAA toujours accepté) : AA > année en cours (sur 2 chiffres)
+// -> 19AA, sinon 20AA. « 051226 », « 05/12/26 », « 05/12/2026 », « 5/12/26 » -> « 2026-12-05 » ; null si incomplète ou impossible.
+export function lireJourCourt(t, auj = aujourdhui()) {
+  const s = String(t || '').trim();
+  const m = s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2}|\d{4})$/) || s.match(/^(\d{2})(\d{2})(\d{2}|\d{4})$/);
+  if (!m) return null;
+  const a = m[3].length === 4 ? m[3] : `${Number(m[3]) > Number(auj.slice(2, 4)) ? '19' : '20'}${m[3]}`;
+  const iso = `${a}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return dateValide(iso) ? iso : null;
+}
+export const jourCourt = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`; // « 2026-12-05 » -> « 05/12/26 »
 // Période voulue : null (aucune) | { du, au, texte } | { erreur }
 export function periodeDe(duTexte, auTexte, auj = aujourdhui()) {
-  const du = lireJour(duTexte), au = lireJour(auTexte);
+  const du = lireJourCourt(duTexte, auj), au = lireJourCourt(auTexte, auj); // v0.93 (R237)
   if (!du && !au) return null;
   if (du && au && au < du) return { erreur: 'La date « Au » est avant la date « Du » : rien n\'est filtré.' };
   const fin = au || auj;
@@ -265,8 +276,12 @@ function majBoutonAnomalies() {
 
 // v0.92 (R232) : en recherche (loupe ouverte) : bouton « Non reportés sur le papier N » (rond pas vert) ; appui = seulement ces vols
 let filtreReportes = false;
+// v0.93 (R235) : liste du filtre figée tant qu'on ne retouche pas le filtre, la recherche, les dates ou la loupe : un vol coché (ou
+// validé) pendant ce temps reste affiché (rond vert, décochable). null = à recalculer.
+let listeReportes = null;
+const refiltrer = () => { listeReportes = null; };
 function majBoutonReportes() {
-  const n = nbAReporter(etat.vols), b = $('#nr-btn'), vu = !$('#q').hidden && n > 0;
+  const n = nbAReporter(etat.vols), b = $('#nr-btn'), vu = !$('#q').hidden && (n > 0 || filtreReportes); // v0.93 (R235) : filtre actif : visible même à 0
   if (!vu) filtreReportes = false;
   b.hidden = !vu;
   b.setAttribute('aria-pressed', String(filtreReportes));
@@ -517,7 +532,10 @@ export function rafraichirCarnet({ haut = false, versVol = null, retour = false 
   majBoutonAnomalies();
   if (filtreAnomalies) { const m = anomaliesActuelles(); resultats = resultats.filter(v => m.has(v.id)); } // v0.61 (R155)
   majBoutonReportes();
-  if (filtreReportes) resultats = resultats.filter(estAReporter); // v0.92 (R232) : avec le texte recherché
+  if (filtreReportes) { // v0.92 (R232) : avec le texte recherché ; v0.93 (R235) : liste figée
+    if (!listeReportes) listeReportes = new Set(resultats.filter(estAReporter).map(v => v.id));
+    resultats = resultats.filter(v => listeReportes.has(v.id));
+  } else listeReportes = null;
   // v0.79 (R210) : ordre du carnet papier (un vol écrit en retard juste après le vol choisi) ; les totaux ci-dessus restent par date
   resultats = ordrePapierRecent(resultats); papierParId = new Map(resultats.map(v => [v.id, v]));
   annoncerOrphelinsPapier();
@@ -547,7 +565,12 @@ export function rafraichirCarnet({ haut = false, versVol = null, retour = false 
 export function initCarnet(ouvrir) {
   ouvrirVol = ouvrir;
   let attente = null;
-  $('#q').addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(() => rafraichirCarnet({ haut: true }), 120); });
+  $('#q').addEventListener('input', () => {
+    refiltrer(); // v0.93 (R235)
+    // v0.93 (R236) : une date tapée dans « Rechercher » remplace la période Du / Au (les deux ne se mélangent pas)
+    if (filtreDate(lireDate($('#q').value)) && ($('#p-du').value || $('#p-au').value)) { $('#p-du').value = ''; $('#p-au').value = ''; }
+    clearTimeout(attente); attente = setTimeout(() => rafraichirCarnet({ haut: true }), 120);
+  });
   // Touche loupe / Entrée du clavier : ferme le clavier pour laisser voir les résultats (le texte reste) (R39)
   $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#q').blur(); } });
   // v0.31 (R71) : période (Du / Au) : chiffres mis en forme JJ/MM/AAAA au fil de la frappe
@@ -555,15 +578,21 @@ export function initCarnet(ouvrir) {
     $(id).addEventListener('input', e => {
       const f = formaterJour(e.target.value);
       if (f !== e.target.value) e.target.value = f;
+      refiltrer(); // v0.93 (R235)
+      // v0.93 (R236) : une date dans Du / Au vide « Rechercher » s'il contient une date (un texte sans date, LFTW, FEU…, reste)
+      if (e.target.value && filtreDate(lireDate($('#q').value))) $('#q').value = '';
       clearTimeout(attente); attente = setTimeout(() => rafraichirCarnet({ haut: true }), 120);
     });
+    // v0.93 (R237) : date complète affichée JJ/MM/AA (JJ/MM/AAAA tapé : raccourci en quittant le champ)
+    $(id).addEventListener('change', e => { const d = lireJourCourt(e.target.value); if (d && e.target.value !== jourCourt(d)) e.target.value = jourCourt(d); });
     $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   }
   enchainerDates($('#p-du'), $('#p-au')); // v0.71 (R184)
-  $('#pb-x').addEventListener('click', () => { effacerPeriode(); rafraichirCarnet({ haut: true }); });
+  $('#pb-x').addEventListener('click', () => { effacerPeriode(); refiltrer(); rafraichirCarnet({ haut: true }); });
   // Loupe : ouvre la recherche ; la refermer efface la recherche (la période reste, bandeau avec sa croix)
   $('#q-open').addEventListener('click', () => {
     const ouvrir = $('#q').hidden;
+    refiltrer(); // v0.93 (R235)
     $('#q').hidden = !ouvrir;
     $('#periode').hidden = !ouvrir;
     $('#q-open').setAttribute('aria-expanded', String(ouvrir));
@@ -633,7 +662,7 @@ export function initCarnet(ouvrir) {
     .observe($('#list-debut'));
   $('#list-debut').addEventListener('click', afficherAvant);
   $('#an-btn').addEventListener('click', () => { filtreAnomalies = !filtreAnomalies; rafraichirCarnet({ haut: true }); });
-  $('#nr-btn').addEventListener('click', () => { filtreReportes = !filtreReportes; rafraichirCarnet({ haut: true }); }); // v0.92 (R232)
+  $('#nr-btn').addEventListener('click', () => { filtreReportes = !filtreReportes; refiltrer(); rafraichirCarnet({ haut: true }); }); // v0.92 (R232)
   $('#top-btn').addEventListener('click', allerAuDernierVol);
   addEventListener('scroll', () => {
     if (bhEnAttente) return;

@@ -194,7 +194,7 @@ try {
       await aller();
       const ok = await essai(du, '01012025'), val = await p.inputValue(du);
       const reste = await essai(du, '010120');
-      verifier(ok === au.slice(1) && /2025/.test(val) && reste === du.slice(1), `${largeur} px, ${nom} : 01/01/2025 dans « Du » -> curseur dans « Au » ; 01/01/20 -> le curseur reste dans « Du »`);
+      verifier(ok === au.slice(1) && (/2025/.test(val) || (du === '#p-du' && val === '01/01/25')) && reste === du.slice(1), /* v0.93 (R237) : accueil en JJ/MM/AA */ `${largeur} px, ${nom} : 01/01/2025 dans « Du » -> curseur dans « Au » ; 01/01/20 -> le curseur reste dans « Du »`);
       await p.focus(du); verifier(await actif() === du.slice(1), `${largeur} px, ${nom} : on peut revenir dans « Du »`);
       verifier(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${largeur} px, ${nom} : rien ne déborde`);
       if (fin[nom]) await fin[nom]();

@@ -103,7 +103,10 @@ export const pause = () => new Promise(r => setTimeout(r, 0));
 // invalide (ex. 01/01/20) : le curseur reste. Seulement quand on tape ou choisit dans « Du » : on peut toujours y revenir corriger.
 export function dateDuComplete(el) {
   const v = el.value || '';
-  const iso = el.type === 'date' ? v : /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? `${v.slice(6)}-${v.slice(3, 5)}-${v.slice(0, 2)}` : '';
+  // v0.93 (R237) : champ JJ/MM/AA (data-court) : complet à 2 chiffres d'année, sauf « 19 » / « 20 » (début possible de JJ/MM/AAAA : on attend)
+  const court = el.dataset && el.dataset.court && /^\d{2}\/\d{2}\/\d{2}$/.test(v) && !/^(19|20)$/.test(v.slice(6))
+    ? `${Number(v.slice(6)) > Number(new Date().getFullYear() % 100) ? '19' : '20'}${v.slice(6)}` : null;
+  const iso = el.type === 'date' ? v : court ? `${court}-${v.slice(3, 5)}-${v.slice(0, 2)}` : /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? `${v.slice(6)}-${v.slice(3, 5)}-${v.slice(0, 2)}` : '';
   if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(iso)) return false;
   const [y, m, j] = iso.split('-').map(Number), d = new Date(Date.UTC(y, m - 1, j));
   return d.getUTCFullYear() === y && d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
