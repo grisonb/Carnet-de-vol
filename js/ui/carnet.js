@@ -8,7 +8,7 @@ import { $, esc, codeAvecDrapeau, enchainerDates, toast } from './commun.js';
 import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier, texteDoublePage } from '../papier.js';
 import { paginationActuelle, texteLigne } from './papier.js';
 import { etat, avionDe, reglage, enregistrerReglage, ecrireReglageDiscret, nomAfficheVol, enregistrerVol } from '../etat.js';
-import { estAReporter, basculerReport } from '../report.js';
+import { estAReporter, basculerReport, nbAReporter } from '../report.js';
 import { anomaliesActuelles, TRIANGLE } from './anomalies.js';
 import { activerGlisser } from './glisser.js';
 import { instExamDuVol, ROLES_IE } from '../inst-exam.js';
@@ -263,6 +263,16 @@ function majBoutonAnomalies() {
   $('#an-n').textContent = `${n} vol${n > 1 ? 's' : ''} à vérifier`;
 }
 
+// v0.92 (R232) : en recherche (loupe ouverte) : bouton « Non reportés sur le papier N » (rond pas vert) ; appui = seulement ces vols
+let filtreReportes = false;
+function majBoutonReportes() {
+  const n = nbAReporter(etat.vols), b = $('#nr-btn'), vu = !$('#q').hidden && n > 0;
+  if (!vu) filtreReportes = false;
+  b.hidden = !vu;
+  b.setAttribute('aria-pressed', String(filtreReportes));
+  $('#nr-n').textContent = String(n);
+}
+
 function afficherPaquet() {
   const fin = Math.min(resultats.length, affiches + PAQUET);
   let html = '';
@@ -506,6 +516,8 @@ export function rafraichirCarnet({ haut = false, versVol = null, retour = false 
   resultats = parDate ? base.filter(v => parDate(dateAffichee(v) || '')) : q ? base.filter(v => texteRecherche(v).includes(q)) : base;
   majBoutonAnomalies();
   if (filtreAnomalies) { const m = anomaliesActuelles(); resultats = resultats.filter(v => m.has(v.id)); } // v0.61 (R155)
+  majBoutonReportes();
+  if (filtreReportes) resultats = resultats.filter(estAReporter); // v0.92 (R232) : avec le texte recherché
   // v0.79 (R210) : ordre du carnet papier (un vol écrit en retard juste après le vol choisi) ; les totaux ci-dessus restent par date
   resultats = ordrePapierRecent(resultats); papierParId = new Map(resultats.map(v => [v.id, v]));
   annoncerOrphelinsPapier();
@@ -555,8 +567,9 @@ export function initCarnet(ouvrir) {
     $('#q').hidden = !ouvrir;
     $('#periode').hidden = !ouvrir;
     $('#q-open').setAttribute('aria-expanded', String(ouvrir));
-    if (ouvrir) $('#q').focus();
-    else if ($('#q').value) { $('#q').value = ''; rafraichirCarnet({ haut: true }); }
+    if (ouvrir) { $('#q').focus(); majBoutonReportes(); }
+    else if ($('#q').value || filtreReportes) { $('#q').value = ''; filtreReportes = false; rafraichirCarnet({ haut: true }); }
+    else majBoutonReportes();
   });
   activerGlisser($('#list'), { largeur: 110, mode: 'decaler' });
   initSuppression();
@@ -620,6 +633,7 @@ export function initCarnet(ouvrir) {
     .observe($('#list-debut'));
   $('#list-debut').addEventListener('click', afficherAvant);
   $('#an-btn').addEventListener('click', () => { filtreAnomalies = !filtreAnomalies; rafraichirCarnet({ haut: true }); });
+  $('#nr-btn').addEventListener('click', () => { filtreReportes = !filtreReportes; rafraichirCarnet({ haut: true }); }); // v0.92 (R232)
   $('#top-btn').addEventListener('click', allerAuDernierVol);
   addEventListener('scroll', () => {
     if (bhEnAttente) return;

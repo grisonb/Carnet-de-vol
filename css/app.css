@@ -1363,3 +1363,17 @@ button.ter-t.sans-code b{color:var(--feu)}
 #v-saisie .formhead>div:has(#f-title.neuf){display:flex;flex-direction:column;align-items:center} /* titre centré entre la croix et la coche */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #f-title.bascule{border-color:#aab4c3}}
 :root[data-theme="dark"] #f-title.bascule{border-color:#aab4c3}
+/* v0.92 (R232) : en recherche : vols non reportés sur le carnet papier */
+.nr-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:30px;margin-top:8px;padding:0 10px;border-radius:12px;
+  background:var(--surface);border:1.5px solid #8a93a3;color:#3b4658;font:inherit;font-weight:800;font-size:15px;line-height:1}
+.nr-btn[hidden]{display:none}
+.nr-btn[aria-pressed="true"]{background:#1f4e79;border-color:#1f4e79;color:#fff}
+.nr-o{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box;flex:none}
+.nr-n{background:rgba(31,78,121,.12);border-radius:999px;padding:2px 8px}
+.nr-btn[aria-pressed="true"] .nr-n{background:rgba(255,255,255,.25)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nr-btn:not([aria-pressed="true"]){color:var(--ink);border-color:var(--muted)}}
+:root[data-theme="dark"] .nr-btn:not([aria-pressed="true"]){color:var(--ink);border-color:var(--muted)}
+/* v0.92 (R233) : question « Vol antérieur » : Annuler à gauche, Non et Oui à droite */
+.ar-bts{display:flex;justify-content:space-between;gap:8px}
+.ar-bts>span{display:flex;gap:8px}
+.ar-bts button{flex:none;min-width:84px}

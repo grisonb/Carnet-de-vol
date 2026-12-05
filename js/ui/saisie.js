@@ -249,7 +249,9 @@ function recalculer() {
   // v0.76 (R205) : cette répartition ne sert plus qu'à placer l'atterrissage d'un vol NEUF (ou reçu de NPF-Q400) tant qu'on n'a
   // touché à aucun compteur de l'arrivée (F.attAuto) ; un vol enregistré, ou des compteurs réglés à la main, ne sont jamais réécrits.
   const sig = signatureAtt(i);
-  if (F.attAuto && sig !== F.attSig) { F.attSig = sig; repartirAtt(i, p); }
+  // v0.92 (R234) : vol enregistré en modification aussi : l'atterrissage d'arrivée suit l'heure (et la date / le terrain) tant que ses
+  // compteurs n'ont pas été touchés dans cette fiche (jamais pendant l'ouverture : la répartition enregistrée est d'abord affichée)
+  if (F.attAuto && sig !== F.attSig && (!F.vol || (!F.charge && F.attSig !== undefined))) { F.attSig = sig; repartirAtt(i, p); }
   else { F.attSig = sig; suivreEscales(); }
   recap(); apercu();
 }
@@ -840,7 +842,7 @@ export function ouvrirSaisie(vol, opts = {}) {
     groupe: !!(vol && vol.volsGroupes) }; // v0.58 (R149)
   F.etape = null; viderRepris(); // v0.86 (R221 / R222)
   F.attSig = undefined; F.attEsc = sommeEsc(); // v0.54 (R134) : atterrissages des escales à l'ouverture
-  F.attAuto = !vol; // v0.76 (R205) : seul un vol neuf place son atterrissage de l'arrivée en jour / nuit tout seul
+  F.attAuto = !vol || !(vol.hDep && vol.hArr) ? !vol : true; // v0.76 (R205) ; v0.92 (R234) : vol enregistré (avec heures) aussi, tant qu'on ne touche pas à ses compteurs
   F.apprEcart = Math.min(0, (v.approches || 0) - approchesEscales(F.escales)); // v0.75 : total plus petit que les terrains intermédiaires : gardé
   // v0.53 (R130) : instructeur / examinateur du vol (jamais repris d'un vol précédent)
   const ieInst = vol && v.fonction !== 'dc' && nomReel(v.nomInstructeur), ieExam = vol && nomReel(v.nomExaminateur);
@@ -1386,7 +1388,7 @@ function questionAnterieur(v) {
   return new Promise(ok => {
     let choix = reporte ? 'rep' : 'der', autre = { jour: null, id: null };
     const vue = n => { for (const k of ['q', 'c', 'a']) $(`#ar-${k}`).hidden = k !== n; };
-    const fin = r => { $('#ar-modal').hidden = true; for (const id of ['#ar-x', '#ar-non', '#ar-oui', '#ar-ann', '#ar-ok', '#ar-ret', '#ar-ok2', '#ar-cal-b']) $(id).onclick = null;
+    const fin = r => { $('#ar-modal').hidden = true; for (const id of ['#ar-x', '#ar-qann', '#ar-non', '#ar-oui', '#ar-ann', '#ar-ok', '#ar-ret', '#ar-ok2', '#ar-cal-b']) $(id).onclick = null;
       $('#ar-l').onclick = $('#ar-vl').onclick = $('#ar-date').oninput = $('#ar-cal').onchange = null; ok(r); };
     const ligne = (k, titre, sous, rec) => `<button type="button" class="ar-ch${choix === k ? ' on' : ''}" data-ch="${k}"><b>${esc(titre)}${rec ? '<span class="ar-rec">conseillé</span>' : ''}</b><small>${esc(sous)}</small></button>`;
     const rendreChoix = () => {
@@ -1411,6 +1413,7 @@ function questionAnterieur(v) {
     $('#ar-date').value = ''; $('#ar-cal').value = ''; $('#ar-cal').min = soi; $('#ar-vl').innerHTML = '';
     vue('q'); $('#ar-modal').hidden = false;
     $('#ar-x').onclick = () => fin(null);
+    $('#ar-qann').onclick = () => fin(null); // v0.92 (R233) : retour à la fiche, rien d'enregistré
     $('#ar-non').onclick = () => fin(undefined);
     $('#ar-oui').onclick = () => { rendreChoix(); vue('c'); };
     $('#ar-ann').onclick = () => fin(null);

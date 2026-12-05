@@ -1,5 +1,23 @@
 # Journal des versions
 
+## v0.92 — 05/12/2026
+
+Remarques R232, R233, R234 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA
+inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R232** : en recherche (loupe ouverte), bouton `#nr-btn` « ○ Non reportés sur le papier N » (N = vols au rond pas vert, `nbAReporter`) : appui
+= seulement ces vols (ordre habituel), nouvel appui = tous ; combiné avec le texte recherché ; N suit les ronds cochés ; caché à 0 et hors
+recherche (refermer la loupe enlève le filtre).
+
+**R233** : question « Vol antérieur au dernier vol » (R220) : « Annuler » à gauche (`#ar-qann` : retour à la fiche, rien d'enregistré, la
+saisie reste), Non et Oui à droite ; Valider repose la question.
+
+**R234** : l'atterrissage d'arrivée suit l'heure d'arrivée (et la date / le terrain, règle de nuit R207) aussi quand on modifie un vol
+enregistré (avant : vol neuf seulement), tant que ses compteurs n'ont pas été touchés dans la fiche ; à l'ouverture, la répartition
+enregistrée est affichée telle quelle. Total inchangé ; terrains intermédiaires non concernés ; vols non ouverts jamais modifiés.
+
+**Tests** : `tests/navigateur/v092.mjs` (vols INVENTÉS) ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.91 — 04/12/2026
 
 Remarque R231 (correctif). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux,

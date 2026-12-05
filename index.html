@@ -54,6 +54,8 @@
     <div class="socle" id="h-socle" hidden></div>
     <!-- v0.61 (R155) : vols avec une anomalie (« ! ») : appui = seulement eux, nouvel appui = tous ; caché à 0 -->
     <button type="button" class="an-btn" id="an-btn" hidden aria-pressed="false"><span class="an-tri" aria-hidden="true"></span><span id="an-n"></span><span class="an-tri" aria-hidden="true"></span></button>
+    <!-- v0.92 (R232) : en recherche : vols dont le rond « reporté sur le carnet papier » n'est pas vert (appui = seulement eux) ; caché à 0 -->
+    <button type="button" class="nr-btn" id="nr-btn" hidden aria-pressed="false"><span class="nr-o" aria-hidden="true"></span><span class="nr-t">Non reportés sur le papier</span><span class="nr-n" id="nr-n"></span></button>
     <div class="quick" id="h-quick"></div>
     <input class="search" id="q" type="search" hidden placeholder="Rechercher : date, terrain, immat., mission…" aria-label="Rechercher un vol">
     <!-- v0.31 (R71) : période (bornes comprises, date du vol affichée sur la carte) -->
@@ -538,7 +540,8 @@
 <div class="modal" id="ar-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ar-t" style="z-index:33"><div class="mbox">
   <button type="button" id="ar-x" hidden>Retour à la fiche</button>
   <div id="ar-q"><h3 id="ar-t">Vol antérieur au dernier vol</h3><p id="ar-txt"></p>
-    <div class="row2"><button type="button" class="ghost" id="ar-non">Non</button><button type="button" class="ghost vert" id="ar-oui">Oui</button></div></div>
+    <!-- v0.92 (R233) : Annuler à gauche (retour à la fiche, rien d'enregistré), Non et Oui à droite -->
+    <div class="ar-bts"><button type="button" class="ghost annuler" id="ar-qann">Annuler</button><span><button type="button" class="ghost" id="ar-non">Non</button><button type="button" class="ghost vert" id="ar-oui">Oui</button></span></div></div>
   <div id="ar-c" hidden><h3>Écrit sur le papier après le vol du…</h3><div id="ar-l"></div>
     <div class="row2"><button type="button" class="ghost annuler" id="ar-ann">Annuler</button><button type="button" class="ghost vert" id="ar-ok">Valider</button></div></div>
   <div id="ar-a" hidden><h3>Après le vol du…</h3>
