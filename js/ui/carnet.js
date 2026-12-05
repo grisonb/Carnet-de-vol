@@ -271,6 +271,7 @@ function majBoutonAnomalies() {
   if (!n) filtreAnomalies = false;
   b.hidden = !n;
   b.setAttribute('aria-pressed', String(filtreAnomalies));
+  document.body.classList.toggle('filtre-an', filtreAnomalies); // v0.94 (R238) : fond jaune pâle quand la liste est filtrée
   $('#an-n').textContent = `${n} vol${n > 1 ? 's' : ''} à vérifier`;
 }
 

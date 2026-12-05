@@ -237,12 +237,16 @@ function recalculer() {
   $('#f-j1').hidden = !(i && i.ma && new Date(i.mb).toISOString().slice(0, 10) > i.dateUTC && minutesDuJour(heureDe('#f-t1')) < minutesDuJour(heureDe('#f-t0')));
   const p = points();
   if (!F.nuitMain) {
-    if (g && sN === g.n) { if (F.sigN !== sN) poser('#c-nuit', g.nuit); }
+    // v0.94 (R239) : vol enregistré : dès que l'heure, la date ou un terrain a changé une fois, la nuit est recalculée (règle R207), même si
+    // on revient ensuite aux valeurs d'origine (retaper la même heure recalcule aussi) ; alerte jaune sous « Temps Nuit » jusqu'à Valider
+    if (g && sN !== g.n && F.sigN !== undefined && sN !== F.sigN) F.nuitRecalc = true;
+    if (g && sN === g.n && !F.nuitRecalc) { if (F.sigN !== sN) poser('#c-nuit', g.nuit); }
     // v0.64 (R160) : nuit calculée arrondie au dixième d'heure (multiple de 6 min), jamais plus que le temps de vol
     else if (i && p) poser('#c-nuit', Math.min(arrondiDixieme(minutesDeNuit(i.ma, bloc, p)), bloc));
     else if (i) poser('#c-nuit', 0);
   }
   F.sigN = sN;
+  if (g && F.nuitRecalc && !F.nuitMain) alerteNuit(g.nuit, '(heures modifiées)');
   // v0.54 (R134) : atterrissages jour / nuit répartis par la règle quand les heures ou les terrains changent ; sinon la
   // répartition (corrigée à la main, ou celle du vol enregistré) est gardée. v0.64 (R159) : un nombre d'atterrissages changé
   // sur un terrain intermédiaire s'ajoute (ou s'enlève) seulement, sans répartir de nouveau ceux de l'arrivée.
@@ -927,7 +931,7 @@ export function ouvrirSaisie(vol, opts = {}) {
   // total ne changent (aucun rattrapage des anciens vols)
   if (vol && !brouillon) { F.attSig = signatureAtt(instants()); F.attEsc = sommeEsc(); }
   // v0.64 (R159) : valeurs enregistrées et ce dont elles dépendent (voir recalculer)
-  F.nuitMain = !!(vol && vol.nuitManuelle);
+  F.nuitMain = false; F.nuitRecalc = false; $('#nuit-al').hidden = true; // v0.94 (R239) : « touchée à la main » compte dans CETTE fiche
   if (vol && !brouillon) {
     const i0 = instants();
     F.garde = { h: sigHeures(i0), n: sigNuit(i0), bloc: F.bloc, nuit: lireChamp('#c-nuit') || 0, ifr: lireChamp('#c-ifr') || 0, ifrRegle: F.ifr,
@@ -1077,6 +1081,39 @@ function rendreAnomalies(vol) {
   if (!l.length) return;
   $('#an-l').innerHTML = l.map(a => `<li>${esc(a.texte)}</li>`).join('');
   $('#an-ign').textContent = l.length > 1 ? 'Ignorer ces anomalies' : 'Ignorer cette anomalie';
+  // v0.94 (R240) : « Arrivée de nuit : 0 atterrissage de nuit » : correction calculée proposée (règle R207), seulement si elle change quelque chose
+  const pr = l.some(a => a.type === 'b') ? propositionNuit() : null;
+  $('#an-corr').hidden = !pr;
+  $('#an-corr').textContent = pr ? pr.texte : '';
+}
+// v0.94 (R240) : arrivée de nuit selon la règle R207 (coucher + 30 min) au terrain d'arrivée : 1 atterrissage de l'arrivée de jour -> nuit
+// (total inchangé) et temps de nuit calculé ; null si R207 ne voit pas de nuit à l'arrivée (anomalie venue de l'ancienne règle −6°)
+function propositionNuit() {
+  const i = instants(), p = points();
+  if (!i || !p || !i.ma) return null;
+  const fin = p[p.length - 1];
+  if (!estNuit(i.mb, fin.lat, fin.lon)) return null;
+  const a = arrivee(), att = a.attNuit === 0 && a.attJour > 0;
+  const nuit = Math.min(arrondiDixieme(minutesDeNuit(i.ma, F.bloc, p)), F.bloc), n0 = lireChamp('#c-nuit') || 0, dn = nuit !== n0;
+  if (!att && !dn) return null;
+  return { att, nuit, dn, texte: `Corriger : ${[att && '1 att de nuit', dn && `${D(nuit)} de nuit`].filter(Boolean).join(', ')}` };
+}
+function corrigerNuit() {
+  if (!F || !F.vol || enConsultation()) return;
+  const pr = propositionNuit();
+  if (!pr) return;
+  if (lecture) fixerLecture(false); // la correction se fait en modification : Valider apparaît, rien n'est enregistré avant
+  const n0 = lireChamp('#c-nuit') || 0;
+  if (pr.att) { F.s.attJour -= 1; F.s.attNuit += 1; F.attAuto = false; afficherCompteurs(); }
+  if (pr.dn) { poser('#c-nuit', pr.nuit); F.nuitRecalc = true; alerteNuit(n0, ''); }
+  $('#an-corr').hidden = true;
+  recap(); majBoutons();
+}
+// v0.94 (R239) : « Temps de nuit recalculé : 0.0 -> 0.2 (heures modifiées) » sous Temps Nuit (caché si rien n'a changé)
+function alerteNuit(avant, raison) {
+  const apres = lireChamp('#c-nuit') || 0, el = $('#nuit-al');
+  el.hidden = apres === avant;
+  if (!el.hidden) el.textContent = `⚠ Temps de nuit recalculé : ${D(avant)} → ${D(apres)}${raison ? ' ' + raison : ''}`;
 }
 // « Ignorer » : enlève le « ! » sans toucher aux données du vol (ni « Modifié le », ni alerte R150)
 async function ignorerAnomalies() {
@@ -1217,7 +1254,7 @@ async function enregistrer() {
     if (role === F.ieOrig || (ie && ie.role === role)) v[champ] = ie && ie.role === role ? texteGarde(ie.nom.trim()) : '';
   }
   v.tempsNuit = nuit; v.tempsIFR = ifr; v.regleIFR = F.ifr;
-  if (F.nuitMain) v.nuitManuelle = true; else delete v.nuitManuelle; // v0.64 (R159)
+  if (F.nuitMain || (F.vol && F.vol.nuitManuelle && !F.nuitRecalc)) v.nuitManuelle = true; else delete v.nuitManuelle; // v0.64 (R159) ; v0.94 (R239) : marque gardée si la nuit n'a pas été recalculée
   v.approches = totalApproches(); v.attJour = F.s.attJour; v.attNuit = F.s.attNuit; // R63 : total
   v.missions = F.lignes.map(l => l.t.trim()).filter(Boolean);
   v.feux = nbFeux();
@@ -1562,12 +1599,13 @@ export function initSaisie({ fermer }) {
     poser('#c-nuit', F.nuitProposee); F.nuitProposee = null; $('#nuit-calc').hidden = true; recap();
   });
   $('#c-nuit').addEventListener('input', () => {
-    if (F) F.nuitMain = true; // v0.64 (R159) : tapée à la main : plus jamais remplacée par un calcul (gardé avec le vol)
+    if (F) { F.nuitMain = true; $('#nuit-al').hidden = true; } // v0.64 (R159) : tapée à la main : plus jamais remplacée par un calcul ; v0.94 : dans cette fiche
     if (F && F.ancien && !F.groupe) recalculerAncien(instants());
   });
   // v0.58 (R149) : vols groupés : interrupteur et temps tapé (« 145 » -> 1h45)
   $('#f-vg').addEventListener('click', basculerVG);
   $('#an-ign').addEventListener('click', ignorerAnomalies); // v0.61 (R155)
+  $('#an-corr').addEventListener('click', corrigerNuit); // v0.94 (R240)
   const vgIn = $('#f-bloc-in');
   vgIn.addEventListener('input', () => {
     // v0.67 (R164) : en dixièmes, « 1.4 » (ou « 1,4 ») tel quel ; en heures, « 145 » -> 1h45 (comme avant)

@@ -83,7 +83,7 @@
     <div class="sim-bandeau" id="f-sim" hidden role="note">SIMULATION VOL<small>Ne compte dans aucun total ni dans le PDF</small></div>
     <!-- v0.61 (R155) : anomalies de ce vol (l'app ne corrige rien) ; « Ignorer » enlève le « ! » sans toucher aux données -->
     <div class="an-cadre" id="an-cadre" hidden role="note"><b><span class="an-tri" aria-hidden="true"></span>Anomalie détectée</b><ul id="an-l"></ul>
-      <button type="button" class="an-ign" id="an-ign">Ignorer cette anomalie</button></div>
+      <div class="an-bts"><button type="button" class="an-corr" id="an-corr" hidden></button><button type="button" class="an-ign" id="an-ign">Ignorer cette anomalie</button></div></div>
     <div class="npf-zone" id="npf-zone" hidden><p id="npf-txt"></p><button type="button" class="linkbtn" id="npf-copi-add" hidden></button><button type="button" class="linkbtn" id="npf-feux" hidden></button><button type="button" class="linkbtn npf-ign" id="npf-ign">Ignorer ce vol</button></div>
 
     <div class="sec c-vol">
@@ -124,6 +124,8 @@
         <div class="mstep ms-ifr"><label class="mlbl" for="c-ifr">Temps IFR</label><input id="c-ifr" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
         <div class="mstep ms-nuit"><label class="mlbl" for="c-nuit">Temps Nuit</label><input id="c-nuit" class="tin num" value="0h00" inputmode="decimal" autocomplete="off"></div>
       </div>
+      <!-- v0.94 (R239) : temps de nuit recalculé (heures modifiées, ou correction de l'anomalie) : alerte jusqu'à Valider -->
+      <p class="nuit-al" id="nuit-al" role="status" hidden></p>
       <!-- v0.32 (R76) : ancien vol : le calcul de nuit ne remplace jamais le temps saisi ; on le propose seulement -->
       <p class="nuit-calc" id="nuit-calc" role="status" hidden><span id="nuit-calc-t"></span><button type="button" class="linkbtn" id="nuit-appl">Appliquer</button></p>
     </div>

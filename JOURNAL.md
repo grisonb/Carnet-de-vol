@@ -1,5 +1,26 @@
 # Journal des versions
 
+## v0.94 — 05/12/2026
+
+Remarques R238, R239, R240 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA
+inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R238** : filtre « ⚠ N vols à vérifier ⚠ » actif : fond de l'accueil jaune pâle (`body.filtre-an`, `--fond-accueil` #f7e9a6 ; sombre #3a3314) ;
+bleu de nouveau quand il est retiré. Pas pour « Non reportés ».
+
+**R239** : vol enregistré en modification : dès que l'heure, la date ou un terrain change (même si on retape ensuite la même valeur), le
+temps de nuit est recalculé (règle R207, comme un vol neuf) ; alerte jaune `#nuit-al` sous Temps Nuit « Temps de nuit recalculé : 0.0 → 0.2
+(heures modifiées) » jusqu'à Valider. Avant : le retour aux heures d'origine remettait la valeur enregistrée. « Touché à la main » ne compte
+plus que dans la fiche ouverte (`F.nuitMain`) ; la marque `nuitManuelle` reste si la nuit n'est pas recalculée. Vols non ouverts inchangés.
+
+**R240** : anomalie « Arrivée de nuit (…) : 0 atterrissage de nuit » : bouton vert `#an-corr` « Corriger : 1 att de nuit, 0.2 de nuit » (seulement
+ce qui change) à côté de « Ignorer » ; appui : passe la fiche en modification, 1 atterrissage de l'arrivée de jour -> nuit (total inchangé),
+Temps Nuit calculé (R207), alerte R239 ; rien d'enregistré avant Valider. Pas de bouton si R207 ne voit pas de nuit à l'arrivée (anomalie
+venue de l'ancienne règle −6°).
+
+**Tests** : `tests/navigateur/v094.mjs` (vols INVENTÉS, terrains de la table OACI publique) ; contrôle local avec le vrai fichier. Ni test
+rapide ni test complet.
+
 ## v0.93 — 05/12/2026
 
 Remarques R235, R236, R237 (correctifs de la recherche). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ;
