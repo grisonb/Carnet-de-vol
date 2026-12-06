@@ -49,6 +49,13 @@ export function texteEcart(code, ms) {
 export const ecartUTC = (code, ms) => { const e = texteEcart(code, ms); return e ? `<span class="ecart">(${e})</span>` : ''; };
 // code + drapeau + écart, insécables (la route d'une carte ne se coupe qu'entre deux terrains)
 export const codeEcart = (code, ms) => codeAvecDrapeau(code).replace(/<\/span>$/, `${ecartUTC(code, ms)}</span>`);
+// v0.99 (R251) : flèche « → » et chevron « › » dessinés par l'app, hauts comme les majuscules (posés sur la ligne de base) : leur milieu tombe
+// sur le milieu du texte, quelle que soit la police (Barlow n'a pas « → » : le téléphone la prenait dans une autre police, trop basse ; son « › »
+// est bas aussi). Le caractère reste dans le texte (caché à l'œil : lecteurs d'écran, copier, recherche).
+export const FLECHE = '<span class="fleche"><span class="sr">→</span><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1.5 7h16M12.5 2l5 5-5 5"/></svg></span>';
+export const CHEVRON = '<span class="fleche chevron"><span class="sr">›</span><svg viewBox="0 0 8 14" aria-hidden="true"><path d="M2 2l4.5 5L2 12"/></svg></span>';
+// texte DÉJÀ échappé (esc) : « → » et « › » remplacés par les signes dessinés
+export const fleches = html => String(html).replace(/→/g, FLECHE).replace(/›/g, CHEVRON);
 export function codeAvecDrapeau(code) {
   const t = terrain(code);
   return `<span class="ap">${drapeau(t ? t.pays : '')}${esc(code)}</span>`;

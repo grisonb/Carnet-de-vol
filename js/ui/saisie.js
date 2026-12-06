@@ -3,7 +3,7 @@
 import { paginationActuelle, cfgPapier, enregistrerPapier, texteLigne } from './papier.js';
 import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet, texteDoublePage as dp, ordrePapierRecent, refPapier } from '../papier.js';
 import { estAReporter } from '../report.js'; // v0.85 (R220) : rond « reporté sur le carnet papier »
-import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX, apresCalendrier, texteEcart, ecartUTC } from './commun.js';
+import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX, apresCalendrier, texteEcart, ecartUTC, fleches } from './commun.js';
 import { lireJour, formaterJour, heureCS, texteCS, SOLEIL_COUCHANT } from './carnet.js'; // v0.86 (R225) : coucher du Soleil // v0.83 (R216) : JJ/MM/AAAA tapé au clavier, comme la période de la loupe
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVol, supprimerVol, enregistrerPersonne, supprimerPersonne,
   listeMissions, trouverPersonne, enregistrerAvion, enConsultation, enregistrerPersonneEtVols, nomAfficheVol, listeDesCompteurs } from '../etat.js';
@@ -874,8 +874,8 @@ export function ouvrirSaisie(vol, opts = {}) {
 
   if (vol) {
     $('#f-title').textContent = enConsultation() ? 'Vol' : 'Modifier le vol';
-    $('#f-sub').textContent = `du ${dateFr(vol.date)} · ${[vol.dep, ...F.escales.map(e => e.code), vol.arr].join(' › ')}`
-      + (enConsultation() ? ' · se modifie sur le téléphone' : '');
+    $('#f-sub').innerHTML = fleches(esc(`du ${dateFr(vol.date)} · ${[vol.dep, ...F.escales.map(e => e.code), vol.arr].join(' › ')}`
+      + (enConsultation() ? ' · se modifie sur le téléphone' : ''))); // v0.99 (R251) : signes centrés
     $('#del-zone').hidden = false; $('#del-confirm').hidden = true;
     let date = vol.date, t0 = vol.hDep, t1 = vol.hArr;
     if (F.mode === 'loc' && vol.hDep) {
@@ -1038,12 +1038,12 @@ function rendrePapier({ champ = true } = {}) {
   if (cal.min !== (soi || '')) cal.min = soi || '';
   const montrerChoix = !!P.id && !P.change;
   $('#pa-choix').hidden = !montrerChoix;
-  if (montrerChoix) { $('#pa-choix-t').textContent = texteVolPapier(etat.vols.find(x => x.id === P.id)); $('#pa-l').innerHTML = ''; return; }
+  if (montrerChoix) { $('#pa-choix-t').innerHTML = fleches(esc(texteVolPapier(etat.vols.find(x => x.id === P.id)))); /* v0.99 (R251) */ $('#pa-l').innerHTML = ''; return; }
   let h = '';
   if (P.jour && soi && P.jour < soi) h = `<p class="pa-vide">Choisis une date à partir du ${esc(dateFr(soi))}</p>`;
   else if (P.jour) {
     const l = volsDuJourPapier(P.jour);
-    h = l.length ? l.map(x => `<button type="button" class="pa-v${x.id === P.id ? ' on' : ''}" data-pa="${esc(x.id)}">${esc(texteVolPapier(x))}</button>`).join('')
+    h = l.length ? l.map(x => `<button type="button" class="pa-v${x.id === P.id ? ' on' : ''}" data-pa="${esc(x.id)}">${fleches(esc(texteVolPapier(x)))}</button>`).join('')
       : `<p class="pa-vide">Aucun vol le ${esc(dateFr(P.jour))}</p>`;
   }
   $('#pa-l').innerHTML = h;
@@ -1448,7 +1448,7 @@ function questionAnterieur(v) {
     const vue = n => { for (const k of ['q', 'c', 'a']) $(`#ar-${k}`).hidden = k !== n; };
     const fin = r => { $('#ar-modal').hidden = true; for (const id of ['#ar-x', '#ar-qann', '#ar-non', '#ar-oui', '#ar-ann', '#ar-ok', '#ar-ret', '#ar-ok2', '#ar-cal-b']) $(id).onclick = null;
       $('#ar-l').onclick = $('#ar-vl').onclick = $('#ar-date').oninput = $('#ar-cal').onchange = null; ok(r); };
-    const ligne = (k, titre, sous, rec) => `<button type="button" class="ar-ch${choix === k ? ' on' : ''}" data-ch="${k}"><b>${esc(titre)}${rec ? '<span class="ar-rec">conseillé</span>' : ''}</b><small>${esc(sous)}</small></button>`;
+    const ligne = (k, titre, sous, rec) => `<button type="button" class="ar-ch${choix === k ? ' on' : ''}" data-ch="${k}"><b>${esc(titre)}${rec ? '<span class="ar-rec">conseillé</span>' : ''}</b><small>${fleches(esc(sous))}</small></button>`;
     const rendreChoix = () => {
       $('#ar-l').innerHTML = (reporte ? ligne('rep', 'Dernier vol reporté sur le papier', `${texteVolPapier(reporte)} (rond vert)`, true) : '')
         + (saisi ? ligne('der', 'Dernier vol saisi', texteVolPapier(saisi)) : '')
@@ -1459,7 +1459,7 @@ function questionAnterieur(v) {
       if (autre.jour && autre.jour < soi) h = `<p class="pa-vide">Choisis une date à partir du ${esc(dateFr(soi))}</p>`;
       else if (autre.jour) {
         const l = autres.filter(x => x.date === autre.jour).sort((a, b) => String(a.hDep || '').localeCompare(String(b.hDep || '')));
-        h = l.length ? `<p class="ar-jl">Vols du ${esc(dateFr(autre.jour))} :</p>` + l.map(x => `<button type="button" class="pa-v${x.id === autre.id ? ' on' : ''}" data-pa="${esc(x.id)}">${esc(texteVolPapier(x))}</button>`).join('')
+        h = l.length ? `<p class="ar-jl">Vols du ${esc(dateFr(autre.jour))} :</p>` + l.map(x => `<button type="button" class="pa-v${x.id === autre.id ? ' on' : ''}" data-pa="${esc(x.id)}">${fleches(esc(texteVolPapier(x)))}</button>`).join('')
           : `<p class="pa-vide">Aucun vol le ${esc(dateFr(autre.jour))}</p>`;
       }
       $('#ar-vl').innerHTML = h;

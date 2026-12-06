@@ -1428,3 +1428,11 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 /* … sauf si une ligne de mission suit le cadre : c'est elle qui est à côté de l'étiquette et du rond (elle garde sa réserve), le cadre a
    toute la largeur de la carte */
 .flight.avec-an .chips.chips-pap:has(+ .fl-rem),.flight.avec-ft .chips.chips-pap:has(+ .fl-rem),.flight.avec-ft.avec-an .chips.chips-pap:has(+ .fl-rem){max-width:100%}
+/* v0.99 (R251) : flèche et chevron dessinés : hauts comme les majuscules de Barlow (0,7 em), posés sur la ligne de base -> centrés sur le
+   milieu du texte ; même couleur que le texte ; trait selon la graisse du texte */
+.fleche{display:inline-block;position:relative;line-height:0}
+.fleche>svg{display:inline-block;width:1em;height:.7em;vertical-align:baseline;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fleche.chevron>svg{width:.42em}
+.fleche>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fl-route .fleche>svg,.fv-v b .fleche>svg{stroke-width:2.1}
+.fl-route .via .fleche>svg{stroke-width:1.7}

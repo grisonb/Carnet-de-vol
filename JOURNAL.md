@@ -1,5 +1,22 @@
 # Journal des versions
 
+## v0.99 — 06/12/2026
+
+Remarque R251. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de 227 pages,
+CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R251 : flèches centrées verticalement.** Mesure : la police Barlow de l'app n'a pas « → » (le téléphone le prenait dans une autre police :
+milieu de la flèche 4 % (Chrome) à 9 % (Safari) de la taille du texte trop bas) ; son « › » est bas aussi (6 % à 12 %). commun.js `FLECHE`,
+`CHEVRON`, `fleches(html)` : signes dessinés (SVG), hauts comme les majuscules (0,7 em) et posés sur la ligne de base, donc centrés sur le
+milieu du texte ; même couleur, trait selon la graisse ; le caractère reste dans le texte, caché à l'œil (lecteurs d'écran, recherche).
+Cartes : route (→, › des terrains intermédiaires) et heures ; fiche : en-tête « du … · LFPB › LFML › LFTW », choix « Après le vol du » ; frais
+d'escale : liste des vols d'une ligne, message des détachements. Taille du texte et hauteur des lignes inchangées. Les « › » en fin de bouton
+(« Voir dans le carnet › »…) ne sont pas touchés.
+
+**Tests** : `tests/navigateur/v099.mjs` (vols INVENTÉS : frais J.2, « ! », mission, UTC / LOC, terrain intermédiaire ; Chromium Android 412 px et
+WebKit iPad, police de secours puis Barlow : chaque signe à ± 1 px du milieu des majuscules) ; v095, v098 relancés ; vérification à l'œil des
+deux cartes du pilote avec sa sauvegarde (captures dans le dossier privé) ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.98 — 06/12/2026
 
 Remarque R250 (correctif de R248 / R249). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA

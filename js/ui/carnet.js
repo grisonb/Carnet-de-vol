@@ -4,7 +4,7 @@
 // recherche ouvre la liste complète SUR ce vol (fenêtre qui commence à ce vol : les vols plus récents se chargent
 // quand on remonte) ; bouton « ↑ Dernier vol » pour revenir en haut en un geste.
 
-import { $, esc, codeAvecDrapeau, codeEcart, enchainerDates, toast } from './commun.js';
+import { $, esc, codeAvecDrapeau, codeEcart, enchainerDates, toast, FLECHE, CHEVRON, fleches } from './commun.js';
 import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier, texteDoublePage } from '../papier.js';
 import { paginationActuelle, texteLigne } from './papier.js';
 import { etat, avionDe, reglage, enregistrerReglage, ecrireReglageDiscret, nomAfficheVol, enregistrerVol } from '../etat.js';
@@ -181,8 +181,8 @@ export function carteVol(v, voir = false) {
   // v0.95 (R244) : écart heure locale - UTC à la date du vol après chaque code (« LFKJ (+2) → LFTW (+2) »)
   const ms = Date.parse(`${v.date}T${/^\d\d:\d\d$/.test(v.hDep || '') ? v.hDep : '12:00'}:00Z`), ce = c => codeEcart(c, ms);
   const route = esc0.length
-    ? `${ce(v.dep)} <span class="via">› ${esc0.map(ce).join(' › ')} ›</span> ${ce(v.arr)}`
-    : `${ce(v.dep)} → ${ce(v.arr)}`;
+    ? `${ce(v.dep)} <span class="via">${CHEVRON} ${esc0.map(ce).join(` ${CHEVRON} `)} ${CHEVRON}</span> ${ce(v.arr)}` // v0.99 (R251) : signes centrés
+    : `${ce(v.dep)} ${FLECHE} ${ce(v.arr)}`;
   const modele = a ? (a.sim ? 'Simulateur' + (a.fstd ? ' ' + a.fstd : '') : (a.modele || a.typeOACI)) : '';
   // Nom de l'avion (couleur Avion), immatriculation, modèle en petit gris coupé par « … » (R32)
   // v0.42 (R105) : la date n'est plus sur cette ligne : elle est en tête de la carte, en gros
@@ -236,7 +236,7 @@ export function carteVol(v, voir = false) {
   return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${refP ? ' tard' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
     ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b>${(c => (c ? `<span class="fl-cs">${SOLEIL_COUCHANT}${esc(texteCS(c))}</span>` : ''))(heureCS({ date: v.date, arr: v.arr, arrPos: v.arriveePosition, mode: v.mode === 'utc' ? 'utc' : 'loc' }))}<span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
     <div class="fl-id">${ligne}</div>
-    <div class="fl-meta num">${esc(ligneHeures(v))}</div>
+    <div class="fl-meta num">${fleches(esc(ligneHeures(v)))}</div>
     ${tard}
     <div class="chips">${puces.join('')}</div>${papier.length ? `<div class="chips chips-pap">${papier.join('')}</div>` : ''}
     ${mission ? `<div class="fl-rem">${esc(mission)}</div>` : ''}${cp}${voir ? `<span class="fl-voir" data-voir="${esc(v.id)}">Voir dans le carnet ›</span>` : ''}${anomalie ? `<span class="fl-an" role="img" aria-label="Anomalie à vérifier">${TRIANGLE}</span>` : ''}${rondReport(v)}</button></div>`;

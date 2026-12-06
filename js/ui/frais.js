@@ -2,7 +2,7 @@
 // Plus › Frais d'escale (une ligne par année ; barème de l'année, liste, total, PDF). Calcul : js/frais.js.
 // Ce n'est pas une donnée du carnet EASA : cocher une case n'écrit que vol.frais (sans changer « Modifié le », sans alerte R150,
 // sans ligne « Anomalies traitées »).
-import { $, esc, toast, ouvrirOutil, fermerOutil, proposerFichier, enchainerDates } from './commun.js';
+import { $, esc, toast, ouvrirOutil, fermerOutil, proposerFichier, enchainerDates, fleches } from './commun.js';
 import { etat, reglage, enregistrerReglage, enregistrerReglages, ecrireReglageDiscret, enregistrerVolsFrais, enConsultation } from '../etat.js';
 import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, detachementDe, detachementsActifs, nuitsDe, cleBareme, cleDetachement,
   PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, j2DOffice, typeDuVol, dansNuitsDet, dansJoursRepas, auInclus, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut,
@@ -370,8 +370,8 @@ function choisirVolFrais(x, annee) {
   if (vols.length === 1) { ouvrirDepuisFrais(vols[0].id, annee); return; }
   const jours = [...new Set(vols.map(v => v.date))].sort();
   const c = ouvrirOutil(`${jours.map(j => dateFr(j)).join(' – ')} · ${vols.length} vols`,
-    `<div class="fv-liste" id="fv-l">${vols.map(v => `<button type="button" class="fv-v" data-fv="${esc(v.id)}"><span><b>${esc([v.dep, ...(v.escales || []).map(e => e.code || e.nom), v.arr].filter(Boolean).join(' → '))}</b>`
-      + `<small>${jours.length > 1 ? esc(dateFr(v.date).slice(0, 5)) + ' · ' : ''}${esc(ligneHeures(v))}</small></span><span class="pch" aria-hidden="true">›</span></button>`).join('')}</div>`);
+    `<div class="fv-liste" id="fv-l">${vols.map(v => `<button type="button" class="fv-v" data-fv="${esc(v.id)}"><span><b>${fleches(esc([v.dep, ...(v.escales || []).map(e => e.code || e.nom), v.arr].filter(Boolean).join(' → ')))}</b>`
+      + `<small>${jours.length > 1 ? esc(dateFr(v.date).slice(0, 5)) + ' · ' : ''}${fleches(esc(ligneHeures(v)))}</small></span><span class="pch" aria-hidden="true">›</span></button>`).join('')}</div>`);
   c.querySelector('#fv-l').addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (b) ouvrirDepuisFrais(b.dataset.fv, annee); });
 }
 export function ecranAnneeFrais(annee) {
@@ -573,7 +573,7 @@ function annoncerJourRetour(res) {
   const n = res.length, total = res.reduce((t, x) => t + x.ecart, 0);
   const html = `<p class="jr-txt" id="jr-txt">${n} détachement${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''} avant la v0.78 ${n > 1 ? 'ont' : 'a'} reçu leur jour de retour. Écart total : ${esc(euros(total))}</p>`
     + `<details class="jr-det" id="jr-det"><summary>Voir ${n > 1 ? `les ${n} détachements` : 'le détachement'}</summary><ul class="jr-l">`
-    + res.map(x => `<li data-jr="${esc(x.id)}"><span>${esc(dateFr(x.du))} → ${esc(dateFr(x.au))}</span><b>${esc(euros(x.ecart))}</b></li>`).join('') + '</ul></details>'
+    + res.map(x => `<li data-jr="${esc(x.id)}"><span>${esc(dateFr(x.du))} ${fleches('→')} ${esc(dateFr(x.au))}</span><b>${esc(euros(x.ecart))}</b></li>`).join('') + '</ul></details>'
     + '<button type="button" class="bigbtn vert" id="jr-ok">OK</button>';
   // n'efface jamais un écran ou un message en cours : attend que l'écran soit libre
   const montrer = (essais = 0) => {
