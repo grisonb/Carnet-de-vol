@@ -1,5 +1,23 @@
 # Journal des versions
 
+## v0.98 — 06/12/2026
+
+Remarque R250 (correctif de R248 / R249). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA
+inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R250 : cadre des pastilles « papier » toujours faux sur les vrais vols.** Reproduit en local avec la sauvegarde du pilote (jamais dans le dépôt) :
+aucun élément invisible dans le cadre (seulement les pastilles visibles). Cause : ces cartes ont une case de frais d'escale (étiquette « J.2 »)
+et un « ! » ; la place réservée à droite des lignes de pastilles pour l'étiquette et le rond (`.flight.avec-ft .chips` padding-right 64 px,
+92 px avec le « ! », v0.61 / v0.75) s'appliquait aussi À L'INTÉRIEUR du cadre (même classe « chips ») : vide à droite et pastille passée à la
+ligne alors qu'il restait de la place. Les vols inventés des tests n'avaient ni frais ni « ! ». Correction (CSS) : le cadre garde 5 px de
+marge intérieure des deux côtés ; la réserve passe à l'extérieur (largeur maximale réduite), et seulement si le cadre est la dernière ligne
+de la carte (sans ligne de mission dessous, c'est elle qui est à côté de l'étiquette et du rond).
+
+**Tests** : `tests/navigateur/v098.mjs` (vols INVENTÉS reprenant la structure exacte des vols du pilote : frais J.2, « ! », mission, UTC / LOC ;
+Chromium Android 360 / 412 / 430 px et WebKit iPad ; police de secours puis Barlow ; la v0.97 échoue à ce test) ; v096, v097 relancés ;
+vérification locale sur la sauvegarde du pilote (captures avant / après dans le dossier privé) ; contrôle local avec le vrai fichier.
+Ni test rapide ni test complet.
+
 ## v0.97 — 06/12/2026
 
 Remarque R249 (correctif de R248) et anciens tests. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet

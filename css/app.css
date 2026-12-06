@@ -1418,3 +1418,13 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 .flight .chips:empty+.chips-pap{margin-top:10px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .flight .chips.chips-pap{border-color:#6b7584}}
 :root[data-theme="dark"] .flight .chips.chips-pap{border-color:#6b7584}
+/* v0.98 (R250) : carte avec frais d'escale (étiquette « J.2 »…) ou « ! » : la place réservée à droite (padding-right 50 / 64 / 92 px des
+   lignes de pastilles, v0.61 / v0.75) s'appliquait AUSSI à l'intérieur du cadre « papier » (même classe « chips ») : vide à droite dans le cadre
+   et pastille passée à la ligne alors qu'il restait de la place. Le cadre garde sa marge intérieure (5 px des deux côtés) ; la réserve reste
+   à l'extérieur du cadre (largeur maximale réduite d'autant) : il ne passe jamais sous l'étiquette ni le rond. */
+.flight.avec-an .chips.chips-pap{padding-right:5px;max-width:calc(100% - 45px)}
+.flight.avec-ft .chips.chips-pap{padding-right:5px;max-width:calc(100% - 59px)}
+.flight.avec-ft.avec-an .chips.chips-pap{padding-right:5px;max-width:calc(100% - 87px)}
+/* … sauf si une ligne de mission suit le cadre : c'est elle qui est à côté de l'étiquette et du rond (elle garde sa réserve), le cadre a
+   toute la largeur de la carte */
+.flight.avec-an .chips.chips-pap:has(+ .fl-rem),.flight.avec-ft .chips.chips-pap:has(+ .fl-rem),.flight.avec-ft.avec-an .chips.chips-pap:has(+ .fl-rem){max-width:100%}
