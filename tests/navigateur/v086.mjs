@@ -91,7 +91,7 @@ try {
   await p.fill('#f-arr', 'LFTW'); await p.dispatchEvent('#f-arr', 'input'); await p.waitForTimeout(120);
   f = await fiche();
   const cs1 = await csAttendu('2026-12-03', 'LFTW', 'loc');
-  verifier(f.cs === cs1 && /^CS \d\dh\d\d loc$/.test(f.cs) && await p.isVisible('#f-cs svg'), `CS sous la date : « ${f.cs} » (soleil dessiné)`);
+  verifier(f.cs === cs1 && /^CS \d\dh\d\d L$/.test(f.cs) /* v0.96 (R246) */ && await p.isVisible('#f-cs svg'), `CS sous la date : « ${f.cs} » (soleil dessiné)`);
   await p.fill('#f-dep', 'LFML'); await p.dispatchEvent('#f-dep', 'input'); await p.waitForTimeout(100);
   f = await fiche();
   verifier(!f.repris.includes('#f-dep') && f.repris.length === 8, 'départ modifié : plus en vert, les autres le restent');

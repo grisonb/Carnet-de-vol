@@ -102,7 +102,7 @@ export function heureCS({ date, arr, arrPos, mode }) {
 }
 // petit soleil couchant dessiné par l'app (pas un emoji)
 export const SOLEIL_COUCHANT = '<svg class="cs-ic" width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 10.3h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.5 10a3.5 3.5 0 0 1 7 0z" fill="#f2a900"/><path d="M7 1.2v2M2.6 3.2l1.2 1.3M11.4 3.2l-1.2 1.3" stroke="#f2a900" stroke-width="1.3" stroke-linecap="round"/></svg>';
-export const texteCS = (r, { loc = false } = {}) => (r ? `CS ${r.h}${r.z ? ' Z' : loc ? ' loc' : ''}` : '');
+export const texteCS = r => (r ? `CS ${r.h}${r.z ? ' Z' : ' L'}` : ''); // v0.96 (R246) : « L » en heure locale (comme « Z » en UTC), cartes et fiche
 
 // ---------- v0.31 (R71) : période de la loupe ----------
 // « JJ/MM/AAAA » (ou JJMMAAAA, J/M/AAAA) -> « AAAA-MM-JJ » ; null si incomplète ou impossible
@@ -143,8 +143,11 @@ export function periodeDe(duTexte, auTexte, auj = aujourdhui()) {
 }
 let periode = null;
 const dansPeriode = v => { const d = dateAffichee(v) || ''; return d >= periode.du && d <= periode.au; };
+// v0.96 (R245) : croix de « Rechercher » (celle de l'appli) : visible si la recherche est ouverte et contient du texte
+const majCroixQ = () => { $('[data-qx]').hidden = $('#q').hidden || !$('#q').value; };
 function lirePeriode() {
   for (const id of ['p-du', 'p-au']) $(`[data-px="${id}"]`).hidden = !$(`#${id}`).value; // v0.95 (R241) : croix si le champ est rempli
+  majCroixQ(); // v0.96 (R245)
   const p = periodeDe($('#p-du').value, $('#p-au').value);
   periode = p && !p.erreur ? p : null;
   $('#p-err').hidden = !(p && p.erreur);
@@ -212,15 +215,14 @@ export function carteVol(v, voir = false) {
     if (n > 0) puces.push(`<span class="chip hl${LARGAGES.has(c.cle) ? lrg : ''}">${n} ${esc(c.court)}</span>`);
   }
   // v0.38 (R97 / R98) : « N att » = atterrissages de jour (contour noir) ; ceux de nuit à part : « N att nuit » (comme « Nuit »)
-  const attJour = v.attJour || 0, attNuit = v.attNuit || 0;
-  const pucesAttNuit = attNuit ? `<span class="chip nuit att-nuit">${attNuit} att nuit</span>` : '';
-  if (attJour) puces.push(`<span class="chip att">${attJour} att</span>`);
-  if (attNuit && !v.tempsNuit) puces.push(pucesAttNuit); // pas d'étiquette « Nuit » : à la place des atterrissages
-  if (v.tempsIFR) puces.push(`<span class="chip ifr">IFR ${D(v.tempsIFR)}</span>`);
-  // v0.28 (R65) : approches du vol (total : arrivée + terrains intermédiaires), juste après l'IFR
-  if (v.approches > 0) puces.push(`<span class="chip appr">${v.approches} appr</span>`);
-  if (v.tempsNuit) puces.push(`<span class="chip nuit">Nuit ${D(v.tempsNuit)}</span>`);
-  if (attNuit && v.tempsNuit) puces.push(pucesAttNuit); // juste après « Nuit 0h40 »
+  // v0.96 (R248) : 2e ligne, dans un cadre fin ajusté au contenu : ce qui se reporte sur le carnet papier, dans l'ordre att. jour, att. nuit,
+  // approches, temps de nuit, temps IFR (mêmes pastilles, mêmes couleurs) ; pas de cadre s'il n'y en a aucune
+  const attJour = v.attJour || 0, attNuit = v.attNuit || 0, papier = [];
+  if (attJour) papier.push(`<span class="chip att">${attJour} att</span>`);
+  if (attNuit) papier.push(`<span class="chip nuit att-nuit">${attNuit} att nuit</span>`);
+  if (v.approches > 0) papier.push(`<span class="chip appr">${v.approches} appr</span>`); // v0.28 (R65) : total (arrivée + terrains intermédiaires)
+  if (v.tempsNuit) papier.push(`<span class="chip nuit">Nuit ${D(v.tempsNuit)}</span>`);
+  if (v.tempsIFR) papier.push(`<span class="chip ifr">IFR ${D(v.tempsIFR)}</span>`);
   const mission = texteMissions(v);
   const duree = v.tempsTotal || v.simTemps || 0;
   const couleur = couleurTemps(feu, regles, v); // v0.38 (R94 / R95) : couleur du vol (pastille, barre de la remarque)
@@ -236,7 +238,7 @@ export function carteVol(v, voir = false) {
     <div class="fl-id">${ligne}</div>
     <div class="fl-meta num">${esc(ligneHeures(v))}</div>
     ${tard}
-    <div class="chips">${puces.join('')}</div>
+    <div class="chips">${puces.join('')}</div>${papier.length ? `<div class="chips chips-pap">${papier.join('')}</div>` : ''}
     ${mission ? `<div class="fl-rem">${esc(mission)}</div>` : ''}${cp}${voir ? `<span class="fl-voir" data-voir="${esc(v.id)}">Voir dans le carnet ›</span>` : ''}${anomalie ? `<span class="fl-an" role="img" aria-label="Anomalie à vérifier">${TRIANGLE}</span>` : ''}${rondReport(v)}</button></div>`;
 }
 // v0.61 (R154) : rond « reporté sur le carnet papier » en bas à droite (vert coché = reporté ; vide = à reporter).
@@ -322,8 +324,21 @@ function ajusterEcarts(tout = false) {
     if (deux()) { r.classList.add('ec-s'); if (deux()) { r.classList.remove('ec-s'); r.classList.add('ec-xs'); } }
   }
 }
+// v0.96 (R248) : cadre des pastilles « papier » passé à la ligne : largeur ramenée à sa ligne la plus longue (ajusté au contenu)
+function ajusterCadres(tout = false) {
+  for (const c of document.querySelectorAll(tout ? '#list .chips-pap' : '#list .chips-pap:not([data-aj])')) {
+    if (!c.clientWidth) continue;
+    c.dataset.aj = '1'; c.style.width = '';
+    const enf = [...c.children], tops = new Set(enf.map(x => Math.round(x.getBoundingClientRect().top)));
+    if (tops.size < 2) continue;
+    const r = c.getBoundingClientRect(), s = getComputedStyle(c);
+    const droite = Math.max(...enf.map(x => x.getBoundingClientRect().right));
+    c.style.width = `${Math.ceil(droite - r.left + parseFloat(s.paddingRight) + parseFloat(s.borderRightWidth))}px`;
+  }
+}
 function ajusterTypes(tout = false) {
   ajusterEcarts(tout);
+  ajusterCadres(tout);
   const types = [...document.querySelectorAll(tout ? '#list .fl-mod' : '#list .fl-mod:not([data-aj])')];
   if (tout) for (const t of types) t.style.removeProperty('--mod');
   // carnet caché (largeur 0) : rien n'est marqué, l'ajustement se fera quand il réapparaîtra (montrer -> ajusterEntete)
@@ -587,6 +602,10 @@ export function initCarnet(ouvrir) {
   });
   // Touche loupe / Entrée du clavier : ferme le clavier pour laisser voir les résultats (le texte reste) (R39)
   $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#q').blur(); } });
+  $('#q').addEventListener('input', majCroixQ);
+  const qx = $('[data-qx]');
+  qx.addEventListener('pointerdown', e => e.preventDefault()); qx.addEventListener('mousedown', e => e.preventDefault());
+  qx.addEventListener('click', e => { e.preventDefault(); $('#q').value = ''; majCroixQ(); refiltrer(); rafraichirCarnet({ haut: true }); });
   // v0.31 (R71) : période (Du / Au) : chiffres mis en forme JJ/MM/AAAA au fil de la frappe
   for (const id of ['#p-du', '#p-au']) {
     $(id).addEventListener('input', e => {
@@ -616,6 +635,7 @@ export function initCarnet(ouvrir) {
     $('#q').hidden = !ouvrir;
     $('#periode').hidden = !ouvrir;
     $('#q-open').setAttribute('aria-expanded', String(ouvrir));
+    majCroixQ(); // v0.96 (R245)
     if (ouvrir) { $('#q').focus(); majBoutonReportes(); }
     else if ($('#q').value || filtreReportes) { $('#q').value = ''; filtreReportes = false; rafraichirCarnet({ haut: true }); }
     else majBoutonReportes();

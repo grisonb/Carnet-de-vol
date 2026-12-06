@@ -1403,3 +1403,14 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 :root[data-theme="dark"] .ecart,:root[data-theme="dark"] .ecart-f{color:#8fb8e8}
 .fl-route.ec-s .ecart{font-size:.52em;margin-left:2px}
 .fl-route.ec-xs .ecart{font-size:.45em;margin-left:1px}
+/* v0.96 (R245) : croix de « Rechercher » = celle de « Du » / « Au » (la croix du navigateur est cachée) */
+.q-zone{position:relative}
+.q-zone .search{padding-right:40px}
+.q-zone .qx{position:absolute;right:7px;top:50%;transform:translateY(-50%);margin:0}
+#q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+/* v0.96 (R248) : 2e ligne des pastilles (à reporter sur le carnet papier) : cadre fin gris, ajusté au contenu */
+.flight .chips.chips-pap{width:fit-content;max-width:100%;box-sizing:border-box;margin-top:6px;padding:4px 5px;border:1px solid #9aa3b1;border-radius:10px}
+.flight .chips:empty{display:none}
+.flight .chips:empty+.chips-pap{margin-top:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .flight .chips.chips-pap{border-color:#6b7584}}
+:root[data-theme="dark"] .flight .chips.chips-pap{border-color:#6b7584}

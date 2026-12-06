@@ -1,5 +1,23 @@
 # Journal des versions
 
+## v0.96 — 06/12/2026
+
+Remarques R245, R246, R248 (maquette validée pour R248). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet
+EASA inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R245** : « Rechercher » a la croix de l'appli, identique à celles de « Du » / « Au » (`[data-qx]`, classe `px` : même dessin, taille, couleur,
+fond, 7 px du bord droit) ; visible si le champ contient du texte ; appui : vidé, liste à jour. Le champ passe de `type=search` (croix du
+navigateur) à `type=text` avec `enterkeyhint=search` (touche « Rechercher » du clavier gardée).
+
+**R246** : CS en heure locale : « CS 16h53 L » (comme « Z » en UTC), cartes et fiche (« loc » remplacé par « L »).
+
+**R248** : cartes : 2e ligne `.chips-pap` dans un cadre fin gris (1 px, coins 10 px) ajusté au contenu (`ajusterCadres` : passé à la ligne,
+largeur ramenée à sa ligne la plus longue) : att. jour, att. nuit, approches, temps de nuit, temps IFR ; pas de cadre sans pastille à
+reporter. 1re ligne : fonction, autre pilote, missions, feu, largages… inchangée. Mêmes pastilles, mêmes couleurs.
+
+**Tests** : `tests/navigateur/v096.mjs` (vols INVENTÉS ; Chromium 360 / 400 px, WebKit iPad ; captures) ; v086 (CS « L ») adapté et relancé ;
+contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.95 — 06/12/2026
 
 Remarques R241 à R244 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA

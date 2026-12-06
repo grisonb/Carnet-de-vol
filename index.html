@@ -57,7 +57,8 @@
     <!-- v0.92 (R232) : en recherche : vols dont le rond « reporté sur le carnet papier » n'est pas vert (appui = seulement eux) ; caché à 0 -->
     <button type="button" class="nr-btn" id="nr-btn" hidden aria-pressed="false"><span class="nr-o" aria-hidden="true"></span><span class="nr-t">Non reportés sur le papier</span><span class="nr-n" id="nr-n"></span></button>
     <div class="quick" id="h-quick"></div>
-    <input class="search" id="q" type="search" hidden placeholder="Rechercher : date, terrain, immat., mission…" aria-label="Rechercher un vol">
+    <!-- v0.96 (R245) : croix de l'appli (la même que « Du » / « Au »), à la place de la croix du navigateur -->
+    <div class="q-zone"><input class="search" id="q" type="text" enterkeyhint="search" autocomplete="off" hidden placeholder="Rechercher : date, terrain, immat., mission…" aria-label="Rechercher un vol"><button type="button" class="px qx" data-qx hidden aria-label="Vider « Rechercher »"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <!-- v0.31 (R71) : période (bornes comprises, date du vol affichée sur la carte) -->
     <div class="periode" id="periode" hidden>
       <label class="pchamp"><span>Du</span><input id="p-du" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AA" aria-label="Période : du" data-court="1"><button type="button" class="px" data-px="p-du" hidden aria-label="Vider « Du »"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>

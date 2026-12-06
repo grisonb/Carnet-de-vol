@@ -1355,7 +1355,7 @@ function majCS() {
   const arr = $('#f-arr').value.trim(), i = instants();
   const r = arr || F.arrPos ? heureCS({ date: (i && i.dateUTC) || $('#f-date').value, arr, arrPos: F.arrPos, mode: F.mode }) : null;
   el.hidden = !r;
-  el.innerHTML = r ? SOLEIL_COUCHANT + esc(texteCS(r, { loc: true })) : '';
+  el.innerHTML = r ? SOLEIL_COUCHANT + esc(texteCS(r)) : ''; // v0.96 (R246) : « L » / « Z »
 }
 
 // ---------- v0.86 (R222 / R221) : « Nouveau Vol » / « Étape Suivante » (v0.89, R228 : « Étape n°2 » avant) ----------
