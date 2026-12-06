@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#1f4e79">
 <meta name="description" content="Carnet de vol électronique au format EASA">
 <title>Carnet de Vol</title>
@@ -60,8 +60,8 @@
     <input class="search" id="q" type="search" hidden placeholder="Rechercher : date, terrain, immat., mission…" aria-label="Rechercher un vol">
     <!-- v0.31 (R71) : période (bornes comprises, date du vol affichée sur la carte) -->
     <div class="periode" id="periode" hidden>
-      <label class="pchamp"><span>Du</span><input id="p-du" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AA" aria-label="Période : du" data-court="1"></label>
-      <label class="pchamp"><span>Au</span><input id="p-au" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AA" aria-label="Période : au" data-court="1"></label>
+      <label class="pchamp"><span>Du</span><input id="p-du" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AA" aria-label="Période : du" data-court="1"><button type="button" class="px" data-px="p-du" hidden aria-label="Vider « Du »"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
+      <label class="pchamp"><span>Au</span><input id="p-au" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AA" aria-label="Période : au" data-court="1"><button type="button" class="px" data-px="p-au" hidden aria-label="Vider « Au »"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
       <p class="koc" id="p-err" role="status" hidden></p>
     </div>
     <!-- v0.66 (R162) : ligne « À reporter sur le carnet » supprimée (le rond « reporté » de chaque carte reste) -->
@@ -95,9 +95,9 @@
       <!-- v0.86 (R225) : coucher du Soleil au terrain d'arrivée (affichage seulement) -->
       <div class="f-cs" id="f-cs" hidden></div>
       <div class="aprow">
-        <div class="field"><label for="f-dep">Départ (OACI)</label><input class="big" id="f-dep" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="apname" id="n-dep"></span><button type="button" class="linkbtn ajt" data-ajt="#f-dep" hidden>Ajouter ce terrain ›</button></div>
+        <div class="field"><label for="f-dep">Départ (OACI)</label><span class="oaci"><input class="big" id="f-dep" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="ecart-f" id="e-dep"></span></span><span class="apname" id="n-dep"></span><button type="button" class="linkbtn ajt" data-ajt="#f-dep" hidden>Ajouter ce terrain ›</button></div>
         <button type="button" class="plus" id="via-add" aria-label="Ajouter un terrain intermédiaire"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg></button>
-        <div class="field"><label for="f-arr">Arrivée (OACI)</label><input class="big" id="f-arr" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="apname" id="n-arr"></span><button type="button" class="linkbtn ajt" data-ajt="#f-arr" hidden>Ajouter ce terrain ›</button></div>
+        <div class="field"><label for="f-arr">Arrivée (OACI)</label><span class="oaci"><input class="big" id="f-arr" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="ecart-f" id="e-arr"></span></span><span class="apname" id="n-arr"></span><button type="button" class="linkbtn ajt" data-ajt="#f-arr" hidden>Ajouter ce terrain ›</button></div>
       </div>
       <div class="blocrow">
         <div class="field"><label for="f-t0">Bloc Départ</label><input class="big tm" id="f-t0" type="text" inputmode="numeric" autocomplete="off" placeholder="hhmm"></div>

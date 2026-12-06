@@ -180,6 +180,11 @@ function demenager() {
 async function lancer() {
   if (aAncienneAdresse(location.pathname) && await nouvelleAdresseRepond(location.origin)) { demenager(); return; }
   demarrer();
+  // v0.95 (R243) : iPad / iPhone : clavier ouvert, Safari fait glisser la vue visible sous le bandeau collé : on le descend d'autant
+  if (window.visualViewport) {
+    const vv = window.visualViewport, poser = () => document.documentElement.style.setProperty('--vv-haut', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+    vv.addEventListener('resize', poser); vv.addEventListener('scroll', poser);
+  }
   // v0.85 (R219) : retour sur l'app : un « vol dans le futur » dont l'heure est passée perd son « ! »
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && vue === 'carnet' && anomaliesPerimees()) rafraichirCarnet({ retour: true }); });
   if (!aAncienneAdresse(location.pathname)) return;

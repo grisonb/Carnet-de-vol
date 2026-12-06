@@ -2,6 +2,7 @@
 
 import { terrain } from '../terrains.js';
 import { drapeau } from '../drapeaux.js';
+import { decalage } from '../fuseaux.js'; // v0.95 (R244)
 
 // Signes « + » et « − » dessinés (parfaitement centrés dans les boutons ronds)
 export const PLUS = '<svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.75 4h2.5v16h-2.5zM4 10.75h16v2.5H4z"/></svg>';
@@ -37,6 +38,17 @@ export function toast(texte, duree = 1800) {
 }
 
 // Code OACI avec son drapeau, toujours collés
+// v0.95 (R244) : écart heure locale - UTC d'un terrain à un instant (ms) : « +1 », « +2 », « −3 », « +5:30 », « 0 » ; '' si terrain inconnu
+// ou sans fuseau (même fuseau / heure d'été que la bascule LOC / UTC). Affichage seulement.
+export function texteEcart(code, ms) {
+  const t = code ? terrain(code) : null;
+  if (!t || !t.tz || (t.perso && t.tz === 'UTC') || !Number.isFinite(ms)) return '';
+  const m = decalage(ms, t.tz), a = Math.abs(m);
+  return m === 0 ? '0' : `${m < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''}`;
+}
+export const ecartUTC = (code, ms) => { const e = texteEcart(code, ms); return e ? `<span class="ecart">(${e})</span>` : ''; };
+// code + drapeau + écart, insécables (la route d'une carte ne se coupe qu'entre deux terrains)
+export const codeEcart = (code, ms) => codeAvecDrapeau(code).replace(/<\/span>$/, `${ecartUTC(code, ms)}</span>`);
 export function codeAvecDrapeau(code) {
   const t = terrain(code);
   return `<span class="ap">${drapeau(t ? t.pays : '')}${esc(code)}</span>`;

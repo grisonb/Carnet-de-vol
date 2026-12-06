@@ -1,5 +1,28 @@
 # Journal des versions
 
+## v0.95 — 06/12/2026
+
+Remarques R241 à R244 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA
+inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R241** : croix `[data-px]` à droite de « Du » / « Au » (recherche), visible si le champ est rempli ; appui : champ vidé, liste à jour, sans
+clavier ni calendrier (pas de focus).
+
+**R242** : le focus des champs ouverts par un bouton est donné PENDANT l'appui (Safari iPad n'ouvre le clavier que dans le geste) : avion
+(`#ac-q`), terrain intermédiaire (`#vm-icao`), nouvelle personne (`#pm-nom`), nouvelle étiquette (`#pm2-v`), instructeur / examinateur
+(`#ie-nom`) ; avant : après 30-50 ms. Départ, arrivée, autre pilote, mission : champs touchés directement, déjà bons.
+
+**R243** : le bandeau Annuler / Valider restait collé au défilement ; il disparaissait clavier ouvert. Android : viewport
+`interactive-widget=resizes-content` (la page se règle sur le clavier) ; iPad / iPhone : `--vv-haut` = décalage de la vue visible
+(`visualViewport`), ajouté au `top` du bandeau.
+
+**R244** : écart heure locale - UTC à la date du vol (même fuseau / heure d'été que LOC / UTC) : commun.js `texteEcart`, `ecartUTC`,
+`codeEcart` ; fiche : départ et arrivée (`#e-dep`, `#e-arr`, le code se décale à gauche de l'écart), ligne Arrivée, terrains intermédiaires ;
+cartes : après chaque code, réduit (`ec-s`, `ec-xs`) si la route passerait sur deux lignes. Terrain inconnu : rien. Affichage seulement.
+
+**Tests** : `tests/navigateur/v095.mjs` (vols INVENTÉS ; Chromium 360 px et WebKit au format iPad) ; contrôle local avec le vrai fichier.
+Ni test rapide ni test complet.
+
 ## v0.94 — 05/12/2026
 
 Remarques R238, R239, R240 (maquette validée). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA

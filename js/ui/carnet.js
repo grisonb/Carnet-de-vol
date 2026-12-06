@@ -4,7 +4,7 @@
 // recherche ouvre la liste complète SUR ce vol (fenêtre qui commence à ce vol : les vols plus récents se chargent
 // quand on remonte) ; bouton « ↑ Dernier vol » pour revenir en haut en un geste.
 
-import { $, esc, codeAvecDrapeau, enchainerDates, toast } from './commun.js';
+import { $, esc, codeAvecDrapeau, codeEcart, enchainerDates, toast } from './commun.js';
 import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier, texteDoublePage } from '../papier.js';
 import { paginationActuelle, texteLigne } from './papier.js';
 import { etat, avionDe, reglage, enregistrerReglage, ecrireReglageDiscret, nomAfficheVol, enregistrerVol } from '../etat.js';
@@ -144,6 +144,7 @@ export function periodeDe(duTexte, auTexte, auj = aujourdhui()) {
 let periode = null;
 const dansPeriode = v => { const d = dateAffichee(v) || ''; return d >= periode.du && d <= periode.au; };
 function lirePeriode() {
+  for (const id of ['p-du', 'p-au']) $(`[data-px="${id}"]`).hidden = !$(`#${id}`).value; // v0.95 (R241) : croix si le champ est rempli
   const p = periodeDe($('#p-du').value, $('#p-au').value);
   periode = p && !p.erreur ? p : null;
   $('#p-err').hidden = !(p && p.erreur);
@@ -174,9 +175,11 @@ export function carteVol(v, voir = false) {
   const dx = dixiemesAvion(a, reglage('dixiemesTypes')), D = m => dureeAffichee(m, dx);
   const esc0 = (v.escales || []).map(e => e.code || e.nom || '?');
   const taille = esc0.length > 2 ? ' xsmall' : esc0.length > 1 ? ' small' : '';
+  // v0.95 (R244) : écart heure locale - UTC à la date du vol après chaque code (« LFKJ (+2) → LFTW (+2) »)
+  const ms = Date.parse(`${v.date}T${/^\d\d:\d\d$/.test(v.hDep || '') ? v.hDep : '12:00'}:00Z`), ce = c => codeEcart(c, ms);
   const route = esc0.length
-    ? `${codeAvecDrapeau(v.dep)} <span class="via">› ${esc0.map(codeAvecDrapeau).join(' › ')} ›</span> ${codeAvecDrapeau(v.arr)}`
-    : `${codeAvecDrapeau(v.dep)} → ${codeAvecDrapeau(v.arr)}`;
+    ? `${ce(v.dep)} <span class="via">› ${esc0.map(ce).join(' › ')} ›</span> ${ce(v.arr)}`
+    : `${ce(v.dep)} → ${ce(v.arr)}`;
   const modele = a ? (a.sim ? 'Simulateur' + (a.fstd ? ' ' + a.fstd : '') : (a.modele || a.typeOACI)) : '';
   // Nom de l'avion (couleur Avion), immatriculation, modèle en petit gris coupé par « … » (R32)
   // v0.42 (R105) : la date n'est plus sur cette ligne : elle est en tête de la carte, en gros
@@ -310,7 +313,17 @@ function afficherPaquet() {
 
 // v0.45 (R115) : ligne avion des cartes sur UNE ligne : si le type (15 px) ne tient pas, il rapetisse par pas de 0,5 px
 // jusqu'à 13 px, puis « … » (style). Seules les cartes pas encore ajustées sont mesurées (tout = après un changement de taille).
+// v0.95 (R244) : route avec écarts UTC sur deux lignes (écran étroit) : écarts un peu plus petits, puis encore un peu
+function ajusterEcarts(tout = false) {
+  for (const r of document.querySelectorAll(tout ? '#list .fl-route' : '#list .fl-route:not([data-ec])')) {
+    if (!r.clientWidth || !r.querySelector('.ecart')) continue;
+    r.dataset.ec = '1'; r.classList.remove('ec-s', 'ec-xs');
+    const lh = parseFloat(getComputedStyle(r).lineHeight) || 24, deux = () => r.getBoundingClientRect().height > lh * 1.5;
+    if (deux()) { r.classList.add('ec-s'); if (deux()) { r.classList.remove('ec-s'); r.classList.add('ec-xs'); } }
+  }
+}
 function ajusterTypes(tout = false) {
+  ajusterEcarts(tout);
   const types = [...document.querySelectorAll(tout ? '#list .fl-mod' : '#list .fl-mod:not([data-aj])')];
   if (tout) for (const t of types) t.style.removeProperty('--mod');
   // carnet caché (largeur 0) : rien n'est marqué, l'ajustement se fera quand il réapparaîtra (montrer -> ajusterEntete)
@@ -589,6 +602,12 @@ export function initCarnet(ouvrir) {
     $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   }
   enchainerDates($('#p-du'), $('#p-au')); // v0.71 (R184)
+  // v0.95 (R241) : croix de « Du » / « Au » : vide le champ, sans clavier ni calendrier (le libellé ne donne pas le focus au champ)
+  for (const b of document.querySelectorAll('[data-px]')) {
+    b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const el = $(`#${b.dataset.px}`); el.value = ''; b.hidden = true; refiltrer(); rafraichirCarnet({ haut: true }); });
+  }
+  for (const id of ['#p-du', '#p-au']) $(id).addEventListener('input', () => { $(`[data-px="${id.slice(1)}"]`).hidden = !$(id).value; });
   $('#pb-x').addEventListener('click', () => { effacerPeriode(); refiltrer(); rafraichirCarnet({ haut: true }); });
   // Loupe : ouvre la recherche ; la refermer efface la recherche (la période reste, bandeau avec sa croix)
   $('#q-open').addEventListener('click', () => {

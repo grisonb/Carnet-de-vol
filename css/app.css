@@ -1388,3 +1388,18 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 .an-bts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .an-corr{background:#2e7d32;color:#fff;border:1.5px solid #2e7d32;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;font-size:14px}
 .an-corr[hidden]{display:none}
+/* v0.95 (R241) : croix de « Du » / « Au » (recherche) */
+.periode .pchamp{position:relative}
+.px{flex:none;display:flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 6px 0 0;padding:0;border:0;border-radius:50%;background:#9aa3b1;color:#fff}
+.px[hidden]{display:none}
+.px svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+/* v0.95 (R243) : bandeau Annuler / Valider collé en haut, aussi clavier ouvert (iPad : --vv-haut = décalage de la vue visible) */
+#v-saisie .formhead{top:calc(8px + env(safe-area-inset-top,0px) + var(--vv-haut,0px))}
+/* v0.95 (R244) : écart heure locale - UTC à côté des codes OACI */
+.ecart{font-size:.62em;font-weight:800;color:#1f4e79;margin-left:3px;letter-spacing:0;white-space:nowrap}
+.oaci{position:relative;display:block}
+.ecart-f{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:800;color:#1f4e79;pointer-events:none;letter-spacing:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ecart,:root:not([data-theme="light"]) .ecart-f{color:#8fb8e8}}
+:root[data-theme="dark"] .ecart,:root[data-theme="dark"] .ecart-f{color:#8fb8e8}
+.fl-route.ec-s .ecart{font-size:.52em;margin-left:2px}
+.fl-route.ec-xs .ecart{font-size:.45em;margin-left:1px}

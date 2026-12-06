@@ -3,7 +3,7 @@
 import { paginationActuelle, cfgPapier, enregistrerPapier, texteLigne } from './papier.js';
 import { cloturer, annulerCloture, avecCarnetSuivant, formatCarnet, texteDoublePage as dp, ordrePapierRecent, refPapier } from '../papier.js';
 import { estAReporter } from '../report.js'; // v0.85 (R220) : rond « reporté sur le carnet papier »
-import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX, apresCalendrier } from './commun.js';
+import { $, $$, esc, segs, choisir, toast, toastAction, codeAvecDrapeau, PLUS, MOINS, CROIX, apresCalendrier, texteEcart, ecartUTC } from './commun.js';
 import { lireJour, formaterJour, heureCS, texteCS, SOLEIL_COUCHANT } from './carnet.js'; // v0.86 (R225) : coucher du Soleil // v0.83 (R216) : JJ/MM/AAAA tapé au clavier, comme la période de la loupe
 import { etat, reglage, enregistrerReglage, ecrireReglageDiscret, enregistrerVol, supprimerVol, enregistrerPersonne, supprimerPersonne,
   listeMissions, trouverPersonne, enregistrerAvion, enConsultation, enregistrerPersonneEtVols, nomAfficheVol, listeDesCompteurs } from '../etat.js';
@@ -74,6 +74,7 @@ function noms() {
   const arr = $('#f-arr').value.trim().toUpperCase();
   $('#ter-arr-fl').innerHTML = arr ? drapeau(terrain(arr)?.pays) : ''; // terrain absent de la table : drapeau neutre (comme les intermédiaires)
   $('#ter-arr-c').textContent = arr || (F && F.arrPos && F.arrPos.nom) || '—';
+  if (F) majEcarts(); // v0.95 (R244)
 }
 // R48 : bouton « LF » (réglage prefixeLF, mémorisé) : les cases terrain gardent « LF » et on ne tape que les 2 dernières
 // lettres. Pour un terrain hors LF : effacer le « LF » (retour arrière) libère la case, ou désactiver le bouton ; un
@@ -363,6 +364,7 @@ function rendreEscales() {
       + '</div></div>';
   }).join('');
   afficherCompteurs();
+  majEcarts(); // v0.95 (R244)
 }
 // v0.64 (R158) : terrain intermédiaire sans code OACI (altisurface saisie par son nom, pélicandrome NPF) : ses atterrissages et
 // approches se modifient comme les autres ; le nom reste tel quel (le code peut rester vide)
@@ -390,7 +392,7 @@ function ouvrirEscale(i) {
   $('#vm-ok').textContent = i >= 0 ? 'Valider' : 'Ajouter';
   $('#vm-del').hidden = i < 0;
   $('#via-modal').hidden = false;
-  if (!sansCode) setTimeout(() => $('#vm-icao').focus(), 50); // sans code : pas de clavier (ni « LF » ajouté)
+  if (!sansCode) $('#vm-icao').focus(); // sans code : pas de clavier (ni « LF » ajouté) ; v0.95 (R242) : dans le geste (clavier iPad)
 }
 
 // ---------- Avion ----------
@@ -531,7 +533,7 @@ export function ouvrirPersonne(p = null, titre = null) {
   $('#pm-del').hidden = !p;
   verifierPersonne();
   $('#p-modal').hidden = false;
-  setTimeout(() => $('#pm-nom').focus(), 50);
+  $('#pm-nom').focus(); // v0.95 (R242) : dans le geste (clavier iPad)
 }
 function verifierPersonne() { $('#pm-ok').disabled = !['#pm-pre', '#pm-nom', '#pm-tri'].some(x => $(x).value.trim()); }
 
@@ -705,6 +707,7 @@ async function cocherCompteur(cle) {
 function recap() {
   if (!F) return;
   majCS(); // v0.86 (R225)
+  majEcarts(); // v0.95 (R244)
   const a = avion(), f = FONCTIONS[F.fonction];
   $('#r-tot').textContent = D(a && a.sim ? 0 : F.bloc);
   $('#r-col-l').textContent = !a ? 'Colonne avion' : a.sim ? 'Simulateur (FSTD)' : a.equipage === 'SP' ? 'Mono-pilote ' + (a.moteurs === 'ME' ? 'ME' : 'SE') : 'Multi-pilote';
@@ -1320,6 +1323,24 @@ async function enregistrer() {
   quitter();
 }
 
+// ---------- v0.95 (R244) : écart heure locale - UTC à côté des codes de la fiche (date du vol) ----------
+function majEcarts() {
+  const i = instants(), ms = (i && i.ma) || Date.parse(`${$('#f-date').value}T12:00:00Z`);
+  for (const [c, e] of [['#f-dep', '#e-dep'], ['#f-arr', '#e-arr']]) {
+    const t = texteEcart($(c).value.trim().toUpperCase(), ms);
+    $(e).textContent = t ? `(${t})` : '';
+    // le code se décale à gauche de la place de l'écart (jamais l'un sur l'autre)
+    const w = t ? $(e).getBoundingClientRect().width : 0;
+    $(c).style.paddingRight = w ? `${Math.ceil(w) + 12}px` : '';
+  }
+  const arr = $('#f-arr').value.trim().toUpperCase();
+  $('#ter-arr-c').innerHTML = `${esc(arr || (F && F.arrPos && F.arrPos.nom) || '—')}${ecartUTC(arr, ms)}`;
+  for (const b of document.querySelectorAll('#via-list .ter-t[data-vi]')) {
+    const v = F.escales[Number(b.dataset.vi)], el = b.querySelector('b');
+    if (v && el) el.innerHTML = `${esc(v.code || nomSansCode(v) || 'Code ?')}${v.code ? ecartUTC(v.code, ms) : ''}`;
+  }
+}
+
 // ---------- v0.86 (R223) : date d'un vol neuf ----------
 // Dernier vol validé daté après aujourd'hui (vol pré-saisi pour demain) : le « + » suivant propose cette date ; sinon aujourd'hui.
 function dateParDefaut() {
@@ -1671,7 +1692,7 @@ export function initSaisie({ fermer }) {
   $('#ac-cur').addEventListener('click', () => {
     const o = $('#ac-sz').hidden;
     ouvrirChoixAvion(o);
-    if (o) setTimeout(() => $('#ac-q').focus(), 50);
+    if (o) $('#ac-q').focus(); // v0.95 (R242) : focus PENDANT l'appui (Safari iPad n'ouvre le clavier que dans le geste lui-même)
   });
 
   // terrains absents de la table
@@ -1688,7 +1709,7 @@ export function initSaisie({ fermer }) {
     F.etiquettes = basculerEtiquette(F.etiquettes, b.dataset.tg3);
     rendreEtiquettes();
   });
-  $('#tg-add').addEventListener('click', () => { $('#pm2-v').value = ''; $('#pm2-ok').disabled = true; $('#tg-modal').hidden = false; setTimeout(() => $('#pm2-v').focus(), 50); });
+  $('#tg-add').addEventListener('click', () => { $('#pm2-v').value = ''; $('#pm2-ok').disabled = true; $('#tg-modal').hidden = false; $('#pm2-v').focus(); }); // v0.95 (R242)
   $('#pm2-v').addEventListener('input', () => { $('#pm2-ok').disabled = !$('#pm2-v').value.trim(); });
   $('#pm2-x').addEventListener('click', () => { $('#tg-modal').hidden = true; });
   // Nouvelle étiquette : ajoutée à la liste générale ET à la fiche de l'avion choisi, puis cochée
@@ -1706,7 +1727,7 @@ export function initSaisie({ fermer }) {
   segs('#f-fn', b => choisirFonction(b.dataset.r));
   $('#f-copi').addEventListener('input', rendrePersonnes);
   // v0.53 (R130)
-  $('#ie-add').addEventListener('click', () => { if (!F) return; F.ie = { role: F.fonction === 'dc' ? 'exam' : 'inst', nom: '' }; rendreIE(); setTimeout(() => $('#ie-nom').focus(), 30); });
+  $('#ie-add').addEventListener('click', () => { if (!F) return; F.ie = { role: F.fonction === 'dc' ? 'exam' : 'inst', nom: '' }; rendreIE(); $('#ie-nom').focus(); }); // v0.95 (R242)
   $('#ie-x').addEventListener('click', () => { if (!F) return; F.ie = null; rendreIE(); });
   $('#ie-inst').addEventListener('click', () => { if (F && F.ie && F.fonction !== 'dc') { F.ie.role = 'inst'; rendreIE(); } });
   $('#ie-exam').addEventListener('click', () => { if (F && F.ie) { F.ie.role = 'exam'; rendreIE(); } });
