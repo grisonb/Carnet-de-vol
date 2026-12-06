@@ -324,21 +324,8 @@ function ajusterEcarts(tout = false) {
     if (deux()) { r.classList.add('ec-s'); if (deux()) { r.classList.remove('ec-s'); r.classList.add('ec-xs'); } }
   }
 }
-// v0.96 (R248) : cadre des pastilles « papier » passé à la ligne : largeur ramenée à sa ligne la plus longue (ajusté au contenu)
-function ajusterCadres(tout = false) {
-  for (const c of document.querySelectorAll(tout ? '#list .chips-pap' : '#list .chips-pap:not([data-aj])')) {
-    if (!c.clientWidth) continue;
-    c.dataset.aj = '1'; c.style.width = '';
-    const enf = [...c.children], tops = new Set(enf.map(x => Math.round(x.getBoundingClientRect().top)));
-    if (tops.size < 2) continue;
-    const r = c.getBoundingClientRect(), s = getComputedStyle(c);
-    const droite = Math.max(...enf.map(x => x.getBoundingClientRect().right));
-    c.style.width = `${Math.ceil(droite - r.left + parseFloat(s.paddingRight) + parseFloat(s.borderRightWidth))}px`;
-  }
-}
 function ajusterTypes(tout = false) {
   ajusterEcarts(tout);
-  ajusterCadres(tout);
   const types = [...document.querySelectorAll(tout ? '#list .fl-mod' : '#list .fl-mod:not([data-aj])')];
   if (tout) for (const t of types) t.style.removeProperty('--mod');
   // carnet caché (largeur 0) : rien n'est marqué, l'ajustement se fera quand il réapparaîtra (montrer -> ajusterEntete)
@@ -696,6 +683,9 @@ export function initCarnet(ouvrir) {
   addEventListener('orientationchange', prevoirAjustement);
   if (window.visualViewport) visualViewport.addEventListener('resize', prevoirAjustement);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ajusterEntete(); ajusterTypes(true); });
+  // v0.97 (R249) : « fonts.ready » peut se résoudre au démarrage, avant que les polices des cartes ne commencent à charger : chaque police
+  // arrivée ensuite refait les tailles (types d'avion, écarts UTC) mesurées avec la police de secours
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', prevoirAjustement);
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) completer(); }, { rootMargin: '800px' })
     .observe($('#list-fin'));
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) completerAvant(); }, { rootMargin: '600px' })

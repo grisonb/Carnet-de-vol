@@ -68,7 +68,8 @@ try {
   verifier(!c['v-zero'].chips.some(x => / appr$/.test(x)), 'vol sans approche : pas d\'étiquette « appr »');
   verifier(c['v-autre'].chips.includes('2 appr') && c['v-autre'].chips.indexOf('2 appr') === c['v-autre'].chips.indexOf('1 att') + 1, 'VFR 2 approches : « 2 appr » à la place de l\'IFR (après « 1 att. »)');
   const ci = c['v-ifr'].chips;
-  verifier(ci.indexOf('3 appr') === ci.indexOf('IFR 1h36') + 1, `IFR avec approches à l'arrivée et sur un terrain intermédiaire : « IFR 1h36 » puis « 3 appr » (${ci.join(' | ')})`);
+  // v0.96 (R248) : 2e ligne « papier » : att. jour, att. nuit, approches, nuit, IFR (« 3 appr » juste avant « IFR 1h36 »)
+  verifier(ci.indexOf('3 appr') === ci.indexOf('IFR 1h36') - 1, `IFR avec approches à l'arrivée et sur un terrain intermédiaire : « 3 appr » puis « IFR 1h36 » (${ci.join(' | ')})`);
   // v0.38 (R99) : « appr » fond blanc, texte du bleu de l'IFR (avant : vert-de-gris clair)
   verifier(c['v-ifr'].refAppr && c['v-ifr'].refAppr === 'rgb(255, 255, 255)|' + c['v-ifr'].refIfr.split('|')[1], `« appr » blanc, bleu IFR : ${c['v-ifr'].refAppr}`);
   // R66

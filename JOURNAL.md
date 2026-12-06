@@ -1,5 +1,28 @@
 # Journal des versions
 
+## v0.97 — 06/12/2026
+
+Remarque R249 (correctif de R248) et anciens tests. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet
+EASA inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R249 : cadre des pastilles « papier » mal ajusté sur le téléphone.** Cause : en v0.96, la largeur du cadre était calculée en JavaScript au
+premier affichage de la carte puis figée (`data-aj`) ; sur le téléphone, la police Barlow des cartes arrivait APRÈS cet affichage : mesurée
+avec la police de secours (plus large), une pastille passait à la ligne et la largeur restait figée (« IFR » seul sur une 2e ligne, cadre vide
+à droite une fois Barlow arrivée). `document.fonts.ready` se résolvait au démarrage, avant que ces polices ne commencent à charger.
+Correction : cadre en CSS seul (`width: fit-content`, `max-width: 100%`, `flex-wrap`) : il épouse ses pastilles sur une ligne, reste juste
+quand la police arrive, quand on tourne l'écran ou change de taille ; s'il faut vraiment passer à la ligne, il prend la largeur de la carte.
+Les autres réglages mesurés (type d'avion, écarts UTC) sont refaits à chaque police arrivée (`document.fonts` « loadingdone »).
+
+**Réglage clavier (R243)** : `interactive-widget=resizes-content` n'est plus posé que pour Chrome (script en tête de index.html) : Safari ne le
+connaît pas et affichait un avertissement (compté comme erreur par les tests iPad).
+
+**Anciens tests adaptés** : v027 (nom du terrain intermédiaire sans l'écart UTC), v028 et v038 (ordre R248 : att. jour, att. nuit, appr., nuit,
+IFR), v034 et v037 (plus d'avertissement Safari), v095 et v096 (version suivante acceptée ; v096 : cadre passé à la ligne = largeur de la carte).
+
+**Tests** : `tests/navigateur/v097.mjs` (vols INVENTÉS ; Chromium profil Android 360 / 412 / 430 px et WebKit iPad, police de secours d'abord puis
+Barlow ; la v0.96 échoue à ce test, la v0.97 le passe) ; v027, v028, v034, v037, v038, v095, v096 lancés ; contrôle local avec le vrai fichier.
+Ni test rapide ni test complet.
+
 ## v0.96 — 06/12/2026
 
 Remarques R245, R246, R248 (maquette validée pour R248). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet

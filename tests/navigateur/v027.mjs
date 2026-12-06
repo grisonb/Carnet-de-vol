@@ -139,7 +139,7 @@ try {
   await T.click('#via-list [data-ei="0"][data-ek="approches"][data-d="1"]'); await T.click('#via-list [data-ei="0"][data-ek="approches"][data-d="1"]');
   await escale('LFMD', 1);
   await T.click('[data-s="approches"][data-d="1"]');
-  const chips = await T.$$eval('#via-list .ter-esc', l => l.map(x => `${x.querySelector('.ter-t b').textContent} ${x.querySelector('[data-ev$="-approches"]').textContent} appr`));
+  const chips = await T.$$eval('#via-list .ter-esc', l => l.map(x => `${x.querySelector('.ter-t b').firstChild.textContent /* v0.95 : sans l'écart UTC */} ${x.querySelector('[data-ev$="-approches"]').textContent} appr`));
   verifier(chips[0] === 'LFTH 2 appr' && chips[1] === 'LFMD 1 appr', `terrains intermédiaires : ${chips.join(' | ')}`);
   verifier(await T.textContent('#s-approches') === '1', 'compteur « Appr » principal = arrivée seulement (1)');
   verifier((await T.textContent('#rec-x')).includes('4 (arrivée 1 + terrains intermédiaires 3)'), 'récapitulatif : total 4');

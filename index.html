@@ -2,7 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- v0.95 (R243) / v0.97 : Chrome (Android, PC) : la page se règle sur le clavier (bandeau Annuler / Valider visible) ; pas pour Safari, qui ne
+     connaît pas ce réglage (il l'ignore avec un avertissement ; l'iPad est réglé par --vv-haut, app.js) -->
+<script>(function () { var u = navigator.userAgent; if (/Chrome\//.test(u) && !/CriOS|EdgiOS|FxiOS/.test(u)) { var m = document.querySelector('meta[name="viewport"]'); m.setAttribute('content', m.getAttribute('content') + ', interactive-widget=resizes-content'); } })();</script>
 <meta name="theme-color" content="#1f4e79">
 <meta name="description" content="Carnet de vol électronique au format EASA">
 <title>Carnet de Vol</title>

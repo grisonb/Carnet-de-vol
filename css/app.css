@@ -1410,6 +1410,10 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 #q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 /* v0.96 (R248) : 2e ligne des pastilles (à reporter sur le carnet papier) : cadre fin gris, ajusté au contenu */
 .flight .chips.chips-pap{width:fit-content;max-width:100%;box-sizing:border-box;margin-top:6px;padding:4px 5px;border:1px solid #9aa3b1;border-radius:10px}
+/* v0.97 (R249) : largeur en CSS seul (plus de calcul JavaScript, figé avec la police de secours) : le cadre épouse ses pastilles quand elles
+   tiennent sur une ligne, juste quand la police arrive, quand on tourne l'écran ou change de taille ; s'il faut vraiment passer à la ligne, il
+   prend la largeur de la carte */
+.flight .chips.chips-pap{display:flex;flex-wrap:wrap;justify-content:flex-start;align-self:flex-start;min-width:0}
 .flight .chips:empty{display:none}
 .flight .chips:empty+.chips-pap{margin-top:10px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .flight .chips.chips-pap{border-color:#6b7584}}

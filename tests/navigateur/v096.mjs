@@ -48,7 +48,7 @@ const IPAD = { viewport: { width: 820, height: 1180 }, userAgent: 'Mozilla/5.0 (
 let A = await lancer('chromium', { viewport: { width: 360, height: 800 } });
 try {
   let p = A.p;
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.96', 'version 0.96');
+  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 96, 'version 0.96 ou suivante');
 
   for (const [nom, type, opt] of [['Chromium 360 px', 'chromium', null], ['WebKit iPad', 'webkit', IPAD]]) {
     console.log(`R245 : croix de « Rechercher » (${nom})`);
@@ -96,7 +96,7 @@ try {
     verifier(c.m1.l1.t.join() === 'CdB,Copi ABC' && c.m2.l1.t.join() === 'CdB,Copi ABC,1 lrg Dash' || c.m2.l1.t.length === 3, `${largeur} px : 1re ligne : fonction, autre pilote, métier (${c.m2.l1.t.join(' · ')})`);
     verifier(c.m3.pap.t.join() === '1 att' && c.m4.pap === null, `${largeur} px : « 1 att » seul encadré ; vol sans rien à reporter : pas de cadre`);
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: join(CAPT, `v096-pastilles-${largeur}.png`), fullPage: false });
-    verifier(c.m1.pap.bord === '1px solid' && parseFloat(c.m1.pap.rayon) >= 8 && c.m3.pap.w < c.m3.pap.carte / 2 && c.m1.pap.w < c.m1.pap.carte - 40, `${largeur} px : cadre fin (${c.m1.pap.bord}, coins ${c.m1.pap.rayon}), ajusté au contenu (${c.m3.pap.w} px pour « 1 att »)`);
+    verifier(c.m1.pap.bord === '1px solid' && parseFloat(c.m1.pap.rayon) >= 8 && c.m3.pap.w < c.m3.pap.carte / 2 && (c.m1.pap.lignes > 1 || c.m1.pap.w < c.m1.pap.carte - 40) /* v0.97 (R249) : passé à la ligne : largeur de la carte (CSS seul) */, `${largeur} px : cadre fin (${c.m1.pap.bord}, coins ${c.m1.pap.rayon}), ajusté au contenu (${c.m3.pap.w} px pour « 1 att »)`);
     const tous = Object.values(c).flatMap(x => [x.l1, x.pap]).filter(Boolean);
     verifier(tous.every(x => x.lignes === 1 || !x.tient), `${largeur} px : aucune pastille ne passe à la ligne quand elle tenait (${tous.map(x => `${x.lignes}:${x.somme}/${x.dispo}`).join(' ')})`);
     await p.evaluate(() => scrollTo(0, 0));
