@@ -59,7 +59,7 @@ try {
   }, [AVIONS, VOLS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
   const version = await p.evaluate(async () => (await import('./js/version.js')).VERSION);
-  verifier(Number(version.split('.')[1]) >= 64, `version ${version} (0.64 ou suivante)`);
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(version) >= 64, `version ${version} (0.64 ou suivante)`);
   const carnet0 = await etatCarnet();
 
   // v0.67 (R164) : le petit temps « 1,4 » de R161 est retiré (le temps encadré suit le format choisi : test v067.mjs)

@@ -62,7 +62,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS, REGLAGES]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 69, 'version 0.69 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 69, 'version 0.69 ou suivante');
   const carnet0 = await carnet();
 
   console.log('R169 : barème 2025 du bulletin dans la fenêtre « Barème »');

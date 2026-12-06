@@ -84,7 +84,7 @@ try {
   }, [AVIONS, VOLS]);
   await p.clock.setFixedTime(new Date('2026-12-01T12:00:00Z'));
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 79, 'version 0.79 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 79, 'version 0.79 ou suivante');
   const chiffres0 = await chiffres(), ordre0 = await ordre(), pdf0 = await textesPdf();
   verifier(pdf0.indexOf('09/06/26') < pdf0.indexOf('26/10/26'), 'avant : PDF par date (09/06 avant 26/10)');
 

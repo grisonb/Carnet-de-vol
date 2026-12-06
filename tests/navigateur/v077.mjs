@@ -52,7 +52,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS, PERSO]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 77, 'version 0.77 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 77, 'version 0.77 ou suivante');
   const easa0 = await carnetEASA();
 
   console.log('R207 : règle de nuit (coucher + 30 min / lever − 30 min)');

@@ -1436,3 +1436,9 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 .fleche>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .fl-route .fleche>svg,.fv-v b .fleche>svg{stroke-width:2.1}
 .fl-route .via .fleche>svg{stroke-width:1.7}
+/* v1.00 (R252) : la route utilise toute la largeur de la carte (elle passe SOUS le cadre du temps de vol, aligné sur la ligne de la date) :
+   une route à 3 terrains tient sur une ligne ; taille du texte, drapeaux, écarts UTC et flèches inchangés ; au-delà, retour à la ligne */
+.fl-tete>.fl-route{grid-column:1 / -1}
+.fl-tete>.fl-bloc,.fl-tete>.fl-tps{grid-row:1;align-self:start}
+.flight .fl-top.fl-tete>.fl-route{margin-top:-3px} /* au plus près du cadre du temps de vol (sans le toucher) : la carte ne grandit presque pas */
+.flight .fl-top.fl-tete>.fl-cs{align-self:start;margin-top:5.5px} /* la ligne de la date a la hauteur du cadre du temps de vol : le CS reste au milieu de la date */

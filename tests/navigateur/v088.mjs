@@ -61,7 +61,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.88', 'version 0.88');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(await p.evaluate(async () => (await import('./js/version.js')).VERSION)) >= 88, 'version 0.88 ou suivante');
 
   console.log('Vol enregistré -> Modifier (crayon) -> un changement');
   await cas('Remarques', 'rem', async () => { await vers('#f-rem'); await p.fill('#f-rem', 'REMARQUE ESSAI'); }, v => v.remarques === 'REMARQUE ESSAI');

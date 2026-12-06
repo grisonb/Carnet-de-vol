@@ -53,7 +53,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 74, 'version 0.74 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 74, 'version 0.74 ou suivante');
   const easa0 = await carnetEASA();
   const neutre = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mstep'; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
 

@@ -1,5 +1,20 @@
 # Journal des versions
 
+## v1.00 — 06/12/2026
+
+Remarque R252. Numéro choisi par le pilote : v1.00 après v0.99 (puis 1.01, 1.02…). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ;
+NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de 227 pages, CSV, minutes, atterrissages, 63 anomalies identiques sur le vrai fichier).
+
+**R252 : route à 3 terrains sur une ligne.** En-tête des cartes : le cadre du temps de vol n'occupe plus que la ligne de la date (aligné sur
+elle) ; la route passe dessous et utilise toute la largeur de la carte (`grid-column: 1 / -1`, 3 px plus haut pour coller au cadre sans le
+toucher) ; le « CS » reste au milieu de la date. Taille du texte, drapeaux, écarts UTC et signes v0.99 inchangés ; une route trop longue passe
+toujours à la ligne. Le reste de la carte descend de 7 px (la ligne de la date a la hauteur du cadre).
+
+**Tests** : `tests/navigateur/v100.mjs` (vols INVENTÉS : 2, 3 et 4 terrains, frais, « ! », mission, UTC / LOC ; Chromium Android 360 / 412 / 430 px
+et WebKit iPad ; police de secours puis Barlow) ; v086, v095 à v099 relancés ; vérification de version des anciens tests adaptée à « 1.00 »
+(numéro sur 100 : 0.95 -> 95, 1.00 -> 100 ; vérifications exactes remplacées par « ou suivante ») ; vérification à l'œil de la carte du 30/11
+du pilote avec sa sauvegarde (captures dans le dossier privé) ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v0.99 — 06/12/2026
 
 Remarque R251. carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (totaux, PDF de 227 pages,

@@ -67,7 +67,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 81, 'version 0.81 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 81, 'version 0.81 ou suivante');
   const chiffres0 = await chiffres();
 
   console.log('R213 : page en cours impaire de la v0.80 ramenée au pair');

@@ -247,7 +247,7 @@ try {
   const A = await appareil('A');
   await A.p.evaluate(async () => { const m = await import('./js/ui/profil.js'); window.__profil = m._profilAffiche; window.__plein = m._profilPlein; });
   const version = await A.p.evaluate(async () => (await import('./js/version.js')).VERSION);
-  verifier(Number(version.split('.')[1]) >= 60, `version ${version} (0.60 ou suivante)`);
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(version) >= 60, `version ${version} (0.60 ou suivante)`);
   const t0 = await totaux(A.p), vols0 = await A.p.evaluate(async () => JSON.stringify((await import('./js/etat.js')).etat.vols));
 
   console.log('R152 : bouton « Profil » de la carte en plein écran');

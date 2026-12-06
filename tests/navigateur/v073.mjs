@@ -113,7 +113,7 @@ const carnetEASA = p => p.evaluate(async () => { const e = await import('./js/et
 try {
   const A = await appareil('A'); await remplir(A.p, VOLS);
   const p = A.p, easa0 = await carnetEASA(p);
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 73, 'version 0.73 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 73, 'version 0.73 ou suivante');
 
   console.log('R189 / R190 : ordre des zones de la fiche');
   await ouvrir(p, 'a1');

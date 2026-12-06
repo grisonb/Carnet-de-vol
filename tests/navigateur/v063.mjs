@@ -132,7 +132,7 @@ const resume = c => c.map(x => `${x.vol}|${x.barre.map(b => b[0]).join('/')}>${x
 try {
   const A = await appareil('A');
   const version = await A.p.evaluate(async () => (await import('./js/version.js')).VERSION);
-  verifier(Number(version.split('.')[1]) >= 63, `version ${version} (0.63 ou suivante)`);
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(version) >= 63, `version ${version} (0.63 ou suivante)`);
   await onglet(A.p, 'plus'); await A.p.setInputFiles('#file-flylog', FICHIER); await A.p.waitForSelector('#im-ok'); await A.p.click('#im-ok'); await A.p.waitForSelector('.ctab'); await A.p.click('#ou-x');
   const V = {};
   for (const [k, d] of Object.entries({ 1: '2026-06-13', 2: '2026-07-01', 3: '2026-08-01', 4: '2026-09-09', 5: '2026-09-20', 6: '2026-10-02', 7: '2026-10-05' })) V[k] = await volDu(A.p, d);

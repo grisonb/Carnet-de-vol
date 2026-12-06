@@ -42,7 +42,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, Array.from({ length: 23 }, (_, i) => vol(i)), PAPIER]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.91', 'version 0.91');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(await p.evaluate(async () => (await import('./js/version.js')).VERSION)) >= 91, 'version 0.91 ou suivante');
   await toutCharger();
   const traits = await p.$$eval('#list .fin-page', l => Object.fromEntries(l.map(t => [t.dataset.fin, t.textContent.trim()])));
   console.log('  traits :', JSON.stringify(traits));

@@ -58,7 +58,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.83', 'version 0.83');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(await p.evaluate(async () => (await import('./js/version.js')).VERSION)) >= 83, 'version 0.83 ou suivante');
   const chiffres0 = await chiffres();
 
   await p.locator('.flight[data-id="m0520"] .fl-route').scrollIntoViewIfNeeded(); await p.click('.flight[data-id="m0520"] .fl-route');

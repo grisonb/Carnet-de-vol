@@ -52,7 +52,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS, DETS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(await p.evaluate(async () => (await import('./js/version.js')).VERSION) === '0.84', 'version 0.84');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(await p.evaluate(async () => (await import('./js/version.js')).VERSION)) >= 84, 'version 0.84 ou suivante');
 
   console.log('R217 : message unique au premier lancement');
   await p.waitForSelector('#jr-txt', { timeout: 8000 });

@@ -126,7 +126,7 @@ const carnetEASA = p => p.evaluate(async () => { const e = await import('./js/et
 try {
   const A = await appareil('A'); await remplir(A.p, VOLS);
   const p = A.p, easa0 = await carnetEASA(p);
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 70, 'version 0.70 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 70, 'version 0.70 ou suivante');
 
   console.log('Reprise des anciennes cases J+2');
   let v = await vols(p);

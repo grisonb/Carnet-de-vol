@@ -78,7 +78,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, [...VOLS, ...FRAIS]]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 71, 'version 0.71 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 71, 'version 0.71 ou suivante');
   const easa0 = await carnetEASA();
 
   console.log(`R179 : un seul titre par mois (${VOLS.length + FRAIS.length} vols inventés)`);

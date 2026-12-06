@@ -51,7 +51,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVION, VOLS]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 66, 'version 0.66 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 66, 'version 0.66 ou suivante');
   const carnet0 = await carnet();
 
   console.log('Plus de ligne « À reporter sur le carnet »');

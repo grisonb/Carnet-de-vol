@@ -62,7 +62,7 @@ try {
   }, [AVIONS, VOLS]);
   await p.clock.setFixedTime(new Date('2026-12-01T12:00:00Z'));
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 80, 'version 0.80 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 80, 'version 0.80 ou suivante');
   const chiffres0 = await chiffres();
   verifier(await ligne('f10') === null, 'sans page en cours : aucune ligne « Carnet · page · ligne »');
 

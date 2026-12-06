@@ -124,7 +124,7 @@ const jourFr = () => { const d = new Date(), z = n => String(n).padStart(2, '0')
 try {
   const A = await appareil('A');
   const version = await A.p.evaluate(async () => (await import('./js/version.js')).VERSION);
-  verifier(Number(version.split('.')[1]) >= 62, `version ${version} (0.62 ou suivante)`);
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(version) >= 62, `version ${version} (0.62 ou suivante)`);
   verifier(await reg(A.p, 'questionModifications') === 'non', 'carnet vide au premier lancement : aucune question à poser');
   await onglet(A.p, 'plus'); await A.p.setInputFiles('#file-flylog', FICHIER); await A.p.waitForSelector('#im-ok'); await A.p.click('#im-ok'); await A.p.waitForSelector('.ctab'); await A.p.click('#ou-x');
   // corrections faites AVANT la mise à jour (vol 1 : le 20/11/2026 ; vol 2 : date inconnue), vol 6 supprimé ; la nouvelle version arrive

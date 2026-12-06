@@ -149,7 +149,7 @@ const sansEtats = v => { const { anomaliesIgnorees, aReporter, reporteLe, ...r }
 try {
   const A = await appareil('A');
   const version = await A.p.evaluate(async () => (await import('./js/version.js')).VERSION);
-  verifier(Number(version.split('.')[1]) >= 61, `version ${version} (0.61 ou suivante)`);
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(version) >= 61, `version ${version} (0.61 ou suivante)`);
   const t0 = await totaux(A.p), vols0 = await vols(A.p);
   const csv = p => p.evaluate(async () => { const s = await import('./js/sauvegarde.js'), e = await import('./js/etat.js'); return s.texteTableur([...e.etat.vols].reverse(), e.etat.avions, e.listeDesCompteurs()); });
   const pdf = p => p.evaluate(async () => { const s = await import('./js/pdf.js'), e = await import('./js/etat.js'); return JSON.stringify(s.totauxPDF(e.etat.vols, e.etat.avions)); });

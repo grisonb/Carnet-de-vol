@@ -60,7 +60,7 @@ try {
     await new Promise(ok => { t.oncomplete = ok; }); db.close();
   }, [AVIONS, VOLS, PAPIER]);
   await p.reload(); await p.waitForSelector('body[data-pret="1"]');
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 82, 'version 0.82 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 82, 'version 0.82 ou suivante');
   await toutCharger();
   verifier(await ligne('w2709') === 'Carnet 2 · page 40-41 · ligne 1' && await ligne('w1510b') === 'Carnet 2 · page 40-41 · ligne 3' && await ligne('w1510c') === 'Carnet 2 · page 42-43 · ligne 1',
     `départ : page importée 40-41 (w1510b « ${await ligne('w1510b')} »), page 42-43 commence à la simu du 15/10`);

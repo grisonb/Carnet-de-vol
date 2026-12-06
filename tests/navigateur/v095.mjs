@@ -40,7 +40,7 @@ const IPAD = { viewport: { width: 820, height: 1180 }, userAgent: 'Mozilla/5.0 (
 let A = await lancer('chromium', { viewport: { width: 360, height: 740 } });
 let p = A.p;
 try {
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 95, 'version 0.95 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 95, 'version 0.95 ou suivante');
 
   console.log('R244 : écart heure locale - UTC (cartes, 360 px)');
   const route = id => p.evaluate(i => { const r = document.querySelector(`.flight[data-id="${i}"] .fl-route`), s = getComputedStyle(r);

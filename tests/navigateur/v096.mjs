@@ -48,7 +48,7 @@ const IPAD = { viewport: { width: 820, height: 1180 }, userAgent: 'Mozilla/5.0 (
 let A = await lancer('chromium', { viewport: { width: 360, height: 800 } });
 try {
   let p = A.p;
-  verifier(Number((await p.evaluate(async () => (await import('./js/version.js')).VERSION)).split('.')[1]) >= 96, 'version 0.96 ou suivante');
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))((await p.evaluate(async () => (await import('./js/version.js')).VERSION))) >= 96, 'version 0.96 ou suivante');
 
   for (const [nom, type, opt] of [['Chromium 360 px', 'chromium', null], ['WebKit iPad', 'webkit', IPAD]]) {
     console.log(`R245 : croix de « Rechercher » (${nom})`);

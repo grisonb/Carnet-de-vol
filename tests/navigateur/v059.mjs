@@ -193,7 +193,7 @@ try {
   const A = await appareil('A');
   await A.p.evaluate(async () => { window.__profil = (await import('./js/ui/profil.js'))._profilAffiche; });
   const version = await A.p.evaluate(async () => (await import('./js/version.js')).VERSION);
-  verifier(Number(version.split('.')[1]) >= 59, `version ${version} (0.59 ou suivante)`);
+  verifier((v => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1]))(version) >= 59, `version ${version} (0.59 ou suivante)`);
   const t0 = await totaux(A.p), vols0 = JSON.stringify(await A.p.evaluate(async () => (await import('./js/etat.js')).etat.vols));
 
   console.log('Trace ADS-B inventée (altitude du serveur, vitesse sol calculée) : deux courbes');
