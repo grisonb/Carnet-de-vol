@@ -34,6 +34,8 @@ export const TRIANGLE = '<svg viewBox="0 0 24 22" width="20" height="18" aria-hi
 let cacheB = { cle: null, map: new Map() };
 export function anomaliesBrutes() {
   const cle = `${etat.revision}|${etat.vols.length}|${etat.avions.size}`;
-  if (perime(cacheB)) cacheB = { cle, vols: etat.vols, map: anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c), { avecIgnorees: true }) };
+  // v1.03 : « Carnet N plein » (R230) aussi, exactement comme à l'affichage : sinon enregistrer un vol qui a ce « ! » notait une fausse
+  // correction (l'anomalie semblait disparue alors que le « ! » restait)
+  if (perime(cacheB)) cacheB = { cle, vols: etat.vols, map: avecCarnetPlein(anomaliesDuCarnet(etat.vols, etat.avions, c => terrain(c), { avecIgnorees: true })) };
   return cacheB.map;
 }

@@ -60,7 +60,7 @@ try {
   await p.click('.flight[data-id="v1"] .fl-route'); await p.waitForSelector('#v-saisie:not([hidden])');
   console.log('R193 : code seul (v0.75 : dans le titre de la ligne « Arrivée »)');
   const ter = await p.textContent('#ter-arr-c');
-  verifier(ter === 'LFXA', `« LFXA » sans « à » (${ter})`);
+  verifier(ter === 'LFXA(+2)' /* v0.95 (R244) : écart heure locale - UTC à la date du vol après le code */, `« LFXA(+2) » sans « à » (${ter})`);
 
   console.log('R195 / R196 : couleurs des cases');
   for (const mode of ['lecture', 'modification']) {

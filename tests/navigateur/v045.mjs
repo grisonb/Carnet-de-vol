@@ -137,7 +137,9 @@ try {
             `${n} : ${id} : contour de la date identique au pixel (${(qb.dateBas - qb.dateHaut).toFixed(2)} px de haut)`);
           // choix du pilote : le trajet descend de 4 px (les tests mesuraient déjà environ 6 px, le téléphone 1 à 2 px)
           // (deux mesures arrondies au pixel de l'écran : jusqu'à 4 pixels d'écran d'écart sur un écran ×3, soit 1,33 px)
-          verifier(Math.abs(qb.ecartTrajet - qa.ecartTrajet - 4) <= 1.34, `${n} : ${id} : trajet descendu de ${(qb.ecartTrajet - qa.ecartTrajet).toFixed(2)} px : ${qb.ecartTrajet.toFixed(2)} px entre le bas du contour de la date et le haut du trajet (avant : ${qa.ecartTrajet.toFixed(2)} px)`);
+          // v1.00 (R252) : la route passe SOUS le cadre du temps de vol, à sa place à elle (`margin-top: -3px`, plus forte que la règle
+          // v0.45) : retirer la règle v0.45 ne la déplace plus ; elle est à 15-19 px sous le contour de la date (cadre + 7 px)
+          verifier(Math.abs(qb.ecartTrajet - qa.ecartTrajet) <= 1.34 && qb.ecartTrajet >= 15 && qb.ecartTrajet <= 19, `${n} : ${id} : trajet placé par R252 (écart de ${(qb.ecartTrajet - qa.ecartTrajet).toFixed(2)} px sans la règle v0.45) : ${(qb.ecartTrajet - qa.ecartTrajet).toFixed(2)} px : ${qb.ecartTrajet.toFixed(2)} px entre le bas du contour de la date et le haut du trajet (avant : ${qa.ecartTrajet.toFixed(2)} px)`);
           verifier(Math.abs(qb.ecartPastille) <= 1, `${n} : ${id} : haut de la pastille = haut du contour de la date (écart ${qb.ecartPastille.toFixed(2)} px ; avant : ${qa.ecartPastille.toFixed(2)} px)`);
         }
         // R115 : tailles, couleurs, graisses ; une seule ligne

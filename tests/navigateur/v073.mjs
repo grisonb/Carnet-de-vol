@@ -124,9 +124,9 @@ try {
 
   console.log('R188 : terrain sous les compteurs d\'atterrissage');
   const ter = async () => [await p.textContent('#ter-arr-c')]; // v0.75 (R200) : le code est dans le titre de la ligne « Arrivée »
-  verifier(JSON.stringify(await ter()) === '["LFTH"]', `« LFTH » sous (v0.74 : sans « à ») Appr, Att. Jour et Att. Nuit (${(await ter()).join(' / ')})`);
+  verifier(JSON.stringify(await ter()) === '["LFTH(+1)"]' /* v0.95 (R244) : écart heure locale - UTC à la date du vol après le code */, `« LFTH » sous (v0.74 : sans « à ») Appr, Att. Jour et Att. Nuit (${(await ter()).join(' / ')})`);
   await p.click('#f-edit'); await p.fill('#f-arr', 'LFXB'); await p.dispatchEvent('#f-arr', 'input'); await p.waitForTimeout(100);
-  verifier(JSON.stringify(await ter()) === '["LFXB"]', 'arrivée changée : « LFXB »');
+  verifier(JSON.stringify(await ter()) === '["LFXB(+1)"]' /* v0.95 (R244) : écart heure locale - UTC à la date du vol après le code */, 'arrivée changée : « LFXB(+1) »');
   await p.fill('#f-arr', ''); await p.dispatchEvent('#f-arr', 'input'); await p.waitForTimeout(100);
   verifier(JSON.stringify(await ter()) === '["—"]', 'arrivée vide : « — »');
   await p.click('#cancel'); if (await p.isVisible('#ab-yes')) await p.click('#ab-yes'); await p.waitForSelector('#v-carnet:not([hidden])');

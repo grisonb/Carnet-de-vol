@@ -119,13 +119,20 @@ try {
   verifier(!(await p.locator('#at-l .lv[data-vol="nuit"]').innerText()).includes('Nuit :') && await p.isHidden('#tv-modal'), 'ligne « Nuit » retirée (la carte reste pour l\'heure changée), pas d\'alerte R150');
   await p.click('#ou-x');
 
-  console.log('R159 : nuit tapée à la main jamais remplacée');
+  // v0.94 (R239) : « touché à la main » ne compte plus que dans la fiche ouverte : vol rouvert, heure changée -> nuit recalculée (R207),
+  // alerte jaune « Temps de nuit recalculé » jusqu'à Valider (avant : la nuit tapée restait)
+  console.log('R159 / R239 : nuit tapée à la main, puis heure changée dans une autre ouverture : recalculée avec alerte');
   await ouvrir('nuit'); await p.fill('#c-nuit', '0h17'); await enregistrer();
   verifier((await vol('nuit')).tempsNuit === 17, 'nuit tapée 0h17 enregistrée');
   await ouvrir('nuit'); await p.fill('#f-t1', ''); await p.type('#f-t1', '1830'); await p.waitForTimeout(150);
-  verifier(await p.inputValue('#c-nuit') === '0h17', 'heure changée ensuite : 0h17 reste');
+  const calc2 = await p.evaluate(async () => { const t = await import('./js/temps.js'); return t.lireDuree(document.querySelector('#c-nuit').value); });
+  const brut2 = await p.evaluate(async () => { const n = await import('./js/nuit.js'), t = await import('./js/terrains.js'), lf = t.terrain('LFML');
+    return n.minutesDeNuit(Date.parse('2026-01-10T16:30:00Z'), 120, [lf, lf]); });
+  const alerte = await p.evaluate(() => { const a = document.getElementById('nuit-al'); return a.hidden ? null : a.textContent.trim(); });
+  verifier(calc2 !== 17 && calc2 % 6 === 0 && Math.abs(calc2 - brut2) <= 3 && alerte && alerte.includes('Temps de nuit recalculé : 0h17 →'),
+    `heure changée ensuite : nuit recalculée ${calc2} min (calcul brut ${brut2} min), alerte « ${alerte} »`);
   await enregistrer(true);
-  verifier((await vol('nuit')).tempsNuit === 17, 'enregistrée : 0h17');
+  verifier((await vol('nuit')).tempsNuit === calc2, `enregistrée : ${calc2} min`);
 
   verifier(!bloquees.length, 'aucun appel hors de cet ordinateur' + (bloquees.length ? ' : ' + [...new Set(bloquees)].slice(0, 5).join(' ') : ''));
   verifier(!erreurs.length, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.slice(0, 5).join(' | ') : ''));

@@ -73,6 +73,9 @@ try {
   await p.click('#cpf-add');
   verifier((await rangs()).at(-1) === '6/12/159/12', `« + Ajouter un carnet » : reprend le format du précédent (${(await rangs()).at(-1)})`);
   await p.fill('#cpf-c', '5'); // v0.81 (R213) : doubles pages 156-157 puis 158-159 (dernière)
+  // v0.90 (R230) : une page pleine se clôture toute seule ; ce test met 15 lignes sur la page 156-157 pour la clôture À LA MAIN (R211) :
+  // le carnet 5 passe à 16 lignes par page (carnet 6, ajouté avant, garde 12 lignes)
+  await p.locator('#cpf-l .cpf-r').nth(4).locator('.cpf-li').fill('16');
   await p.fill('#cpf-p', '156'); await p.selectOption('#cpf-v', 'f3');
   await p.screenshot({ path: join(CAPT, 'v080-format-carnet.png'), fullPage: true });
   await p.click('#cpf-ok'); await p.waitForTimeout(250);
@@ -88,7 +91,7 @@ try {
   await ouvrir('f8');
   let z = await zone();
   // f3..f16 = 14 vols + la séance simu = 15 lignes sur la page 156-157
-  verifier(z.t.includes('Carnet 5 · page 156-157 · ligne 7') && z.b.length === 1 && z.b[0][1] === 'Clôturer la page 156-157 après ce vol' && z.t.includes('Page 156-157 : 15 lignes / 12'), `fiche en lecture : « ${z.t} »`);
+  verifier(z.t.includes('Carnet 5 · page 156-157 · ligne 7') && z.b.length === 1 && z.b[0][1] === 'Clôturer la page 156-157 après ce vol' && z.t.includes('Page 156-157 : 15 lignes / 16') /* v0.90 (R230) : 16 lignes, voir plus haut */, `fiche en lecture : « ${z.t} »`);
   await p.screenshot({ path: join(CAPT, 'v080-fiche-cloturer.png') });
   await p.click('#clo-page'); await p.waitForTimeout(250);
   z = await zone();

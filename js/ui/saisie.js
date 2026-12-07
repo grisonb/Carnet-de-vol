@@ -1362,15 +1362,22 @@ function majEcarts() {
   for (const [c, e] of [['#f-dep', '#e-dep'], ['#f-arr', '#e-arr']]) {
     const t = texteEcart($(c).value.trim().toUpperCase(), ms);
     $(e).textContent = t ? `(${t})` : '';
-    // le code se décale à gauche de la place de l'écart (jamais l'un sur l'autre)
-    const w = t ? $(e).getBoundingClientRect().width : 0;
-    $(c).style.paddingRight = w ? `${Math.ceil(w) + 12}px` : '';
   }
+  placeEcarts();
   const arr = $('#f-arr').value.trim().toUpperCase();
   $('#ter-arr-c').innerHTML = `${esc(arr || (F && F.arrPos && F.arrPos.nom) || '—')}${ecartUTC(arr, ms)}`;
   for (const b of document.querySelectorAll('#via-list .ter-t[data-vi]')) {
     const v = F.escales[Number(b.dataset.vi)], el = b.querySelector('b');
     if (v && el) el.innerHTML = `${esc(v.code || nomSansCode(v) || 'Code ?')}${v.code ? ecartUTC(v.code, ms) : ''}`;
+  }
+}
+
+// Le code se décale à gauche de la place de l'écart (jamais l'un sur l'autre). v1.03 : fiche encore cachée (vol qu'on ouvre) : largeur 0,
+// la place est posée dès que l'écart a sa largeur (ResizeObserver de initSaisie) ; avant, seulement si on retapait le terrain.
+function placeEcarts() {
+  for (const [c, e] of [['#f-dep', '#e-dep'], ['#f-arr', '#e-arr']]) {
+    const w = $(e).textContent ? $(e).getBoundingClientRect().width : 0;
+    $(c).style.paddingRight = w ? `${Math.ceil(w) + 12}px` : '';
   }
 }
 
@@ -1562,6 +1569,12 @@ export function initSaisie({ fermer }) {
     new ResizeObserver(es => { const l = es[0].contentRect.width; if (l === largeur) return; largeur = l; requestAnimationFrame(() => { ajusterAvion(); ajusterDate(); }); }).observe($('#ac-cur'));
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ajusterAvion(); ajusterDate(); });
+  // v1.03 (R244) : place de l'écart UTC posée quand il prend sa largeur (fiche affichée, police arrivée), à l'image suivante
+  if (window.ResizeObserver) {
+    const l = new Map();
+    const ro = new ResizeObserver(es => { let ch = false; for (const x of es) { if (l.get(x.target) !== x.contentRect.width) { l.set(x.target, x.contentRect.width); ch = true; } } if (ch) requestAnimationFrame(placeEcarts); });
+    ro.observe($('#e-dep')); ro.observe($('#e-arr'));
+  }
   $('#f-date').addEventListener('input', ajusterDate);
   // v0.86 (R222) : titre d'un vol neuf : « Nouveau Vol » <-> « Étape Suivante » (v0.89)
   $('#f-title').addEventListener('click', basculerEtape);

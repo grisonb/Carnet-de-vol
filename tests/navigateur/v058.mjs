@@ -141,6 +141,17 @@ async function centrage(p, quoi) {
   }
   for (const [sel, nom] of [['#f-dep', 'contenu Départ'], ['#f-arr', 'contenu Arrivée'], ['#f-t0', 'contenu Bloc Départ'], ['#f-t1', 'contenu Bloc Arrivée'],
     ['#c-ifr', 'Temps IFR'], ['#c-nuit', 'Temps nuit']]) {
+    // v0.95 (R244) : écart heure locale - UTC « (+1) » à droite du Départ / de l'Arrivée ; le code se décale à gauche de sa place (jamais l'un
+    // sur l'autre) : le CODE (écart caché pour la mesure) est centré dans la place qui reste, l'écart est à 8 px du bord droit
+    const ec = { '#f-dep': '#e-dep', '#f-arr': '#e-arr' }[sel];
+    if (ec && (await p.textContent(ec))) {
+      const g = await p.evaluate(([s, ec]) => { const i = document.querySelector(s), st = getComputedStyle(i), ri = i.getBoundingClientRect(), re = document.querySelector(ec).getBoundingClientRect();
+        return { pg: parseFloat(st.paddingLeft), pd: parseFloat(st.paddingRight), l: ri.width, ecG: re.left - ri.left, ecL: re.width, ecD: ri.right - re.right }; }, [sel, ec]);
+      await p.$eval(ec, e => { e.style.visibility = 'hidden'; }); const c = await ecartsEncre(p, sel); await p.$eval(ec, e => { e.style.visibility = ''; });
+      verifier(c.encre && Math.abs((c.g - g.pg) - (c.d - g.pd)) <= 1 && g.pd >= g.ecL + 12 - 0.5 && Math.abs(g.ecD - 8) <= 1 && g.l - c.d <= g.ecG,
+        `${quoi} : ${nom} : code centré à gauche de l'écart (${(c.g - g.pg).toFixed(2)} / ${(c.d - g.pd).toFixed(2)} px ; place réservée ${g.pd} px pour un écart de ${g.ecL.toFixed(1)} px, à ${g.ecD.toFixed(1)} px du bord ; code jusqu'à ${(g.l - c.d).toFixed(1)} px, écart à ${g.ecG.toFixed(1)} px)`);
+      continue;
+    }
     const e = await ecartsEncre(p, sel);
     if (process.env.V058_SONDE) console.log('    sonde', quoi, nom, e.g, e.d); else verifier(e.encre && Math.abs(e.g - e.d) <= 1, `${quoi} : ${nom} centré au pixel (${e.g.toFixed(2)} / ${e.d.toFixed(2)} px)`);
   }

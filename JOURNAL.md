@@ -1,5 +1,30 @@
 # Journal des versions
 
+## v1.03 — 07/12/2026
+
+Deux défauts trouvés en remettant à jour les anciens tests du test complet. carnet.php, format carnet-vol-npf, NPF-Q400 et Fiche de suivi
+de vol inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (contrôle local avec le vrai fichier : totaux (41 rubriques + par avion),
+PDF de 227 pages identique case par case, CSV, 63 vols avec « ! » ; identiques à la v1.02).
+
+**Fausse correction dans « Anomalies traitées » (R230 v0.90).** Les vols en trop d'un carnet plein ont le « ! » « Carnet N plein » ; il
+manquait dans la liste des anomalies qui sert à noter les corrections (ui/anomalies.js `anomaliesBrutes`). Enregistrer un de ces vols notait
+une anomalie « corrigée » vide alors que le « ! » restait (et une modification de plus partait à la synchro). Corrigé : même liste qu'à
+l'affichage. Les corrections déjà notées ne sont pas effacées.
+
+**Écart UTC sur le code du terrain dans la fiche en lecture (R244 v0.95).** À l'ouverture d'un vol, la place de l'écart « (+1) » à droite
+du Départ / de l'Arrivée n'était pas réservée (fiche encore cachée : largeur 0) ; seulement si on retapait le terrain. Le code restait
+centré et pouvait toucher l'écart sur un écran étroit. Corrigé : la place est posée dès que l'écart a sa largeur (saisie.js `placeEcarts`,
+ResizeObserver). Affichage seulement.
+
+**Anciens tests du test complet mis aux règles d'aujourd'hui** (attentes seulement, aucun supprimé) : v09 et v056 (« Format Carnet Papier »
+R212 / R218), v042, v044, v045 (route sous le cadre du temps de vol R252), v058 (code décalé à gauche de l'écart UTC R244), v064 (nuit
+recalculée R239), v073, v074, v075 (écart UTC après le code R244), v078 (bouton amené à l'écran avant l'appui : il était derrière la barre
+d'onglets), v080 (carnet de 16 lignes : R230 clôture seule une page pleine), v092 (vol coché encore affiché R235). Reste connu, laissé
+exprès : v044 à 340 px avec un vol inventé de 9 999 999 h (impossible) : la carte déborde de 4 px (déjà vrai en v0.99).
+
+**Tests** : les 14 tests ci-dessus (tous passent sauf ce cas de v044) ; v062, v063, v027, v090, v091, v094, v095, v097, v100, v101, v102, v088,
+parcours ; tests unitaires ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v1.02 — 07/12/2026
 
 Remarque R254. carnet.php inchangé (v6 préparée, ou v5 installée : les deux suffisent) ; format carnet-vol-npf, NPF-Q400 et Fiche de

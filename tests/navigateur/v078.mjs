@@ -51,7 +51,9 @@ const fiche = () => p.evaluate(() => {
     cVol: [...s.querySelectorAll('.c-vol > *')].filter(e => e.offsetParent).map(e => [e.id || e.className, Number(getComputedStyle(e).opacity) < 0.5 || Number(getComputedStyle(e.closest('.sec')).opacity) < 0.5]),
     titre: document.getElementById('f-title').textContent, ok: !document.getElementById('f-ok').hidden, crayon: !document.getElementById('f-edit').hidden };
 });
-const essaie = async sel => { await p.click(sel, { force: true }).catch(() => {}); await p.waitForTimeout(60); };
+// (l'appui forcé ne fait pas défiler : la fiche a grandi depuis la v0.78 et un bouton peut se trouver derrière la barre d'onglets du bas ;
+// l'appui touchait alors « Totaux » : on amène d'abord le bouton au milieu de l'écran, comme le ferait le pilote)
+const essaie = async sel => { await p.$eval(sel, e => e.scrollIntoView({ block: 'center' })).catch(() => {}); await p.click(sel, { force: true }).catch(() => {}); await p.waitForTimeout(60); };
 
 try {
   await p.goto(srv.url); await p.waitForSelector('body[data-pret="1"]');

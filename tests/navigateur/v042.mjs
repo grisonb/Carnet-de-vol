@@ -57,7 +57,7 @@ const mesurer = p => p.evaluate(ids => Object.fromEntries(ids.map(id => {
   const rd = R(d), rr = R(r), rb = R(b), rc = R(c);
   return [id, { premier: top.firstElementChild === d, date: d.textContent, tailleDate: parseFloat(sd.fontSize), grasDate: Number(sd.fontWeight), couleurDate: sd.color,
     tailleTrajet: parseFloat(sr.fontSize), grasTrajet: Number(sr.fontWeight), ecart: rr.top - rd.bottom, dateUneLigne: rd.height < parseFloat(sd.fontSize) * 1.6,
-    dateEtPastille: rd.top < rb.bottom && rd.bottom > rb.top, trajetLibre: rr.right <= rb.left + 0.5 && rd.right <= rb.left + 0.5, dansCarte: rb.right <= rc.right + 0.5 && rr.right <= rc.right,
+    dateEtPastille: rd.top < rb.bottom && rd.bottom > rb.top, trajetLibre: rd.right <= rb.left + 0.5 && rr.top >= rb.bottom - 0.5 /* v1.00 (R252) : route sous le cadre du temps de vol */, dansCarte: rb.right <= rc.right + 0.5 && rr.right <= rc.right,
     ligneAvion: lid.innerText, dateDansLigne: !!lid.querySelector('.fl-date'), fond: getComputedStyle(c).backgroundColor, lignesTrajet: Math.round(rr.height / (parseFloat(sr.fontSize) * 1.25)) }];
 })), VOLS.map(v => v.id));
 function controler(nom, theme, m) {
@@ -68,8 +68,9 @@ function controler(nom, theme, m) {
     // v0.43 (R106) : la date est remontée de 4 px (décalage visuel) : 2 + 4 = environ 6 px entre la date et le trajet
     // v0.44 (R109) : date dans son contour, trajet collé dessous (0 à 4 px) au lieu de 6 px
     // v0.45 (R114) : trajet descendu de 4 px : 4 à 8 px
-    verifier(x.ecart >= 4 && x.ecart <= 8 && x.grasTrajet >= 700 && (v.escales.length ? x.tailleTrajet <= 18 : x.tailleTrajet === 18) && x.trajetLibre && x.dansCarte,
-      `${nom} ${theme} : ${v.id} : trajet ${x.tailleTrajet} px gras, ${Math.round(x.ecart * 10) / 10} px sous la date, jamais sous la pastille${x.lignesTrajet > 1 ? ` (${x.lignesTrajet} lignes)` : ''}`);
+    // v1.00 (R252) : la ligne de la date a la hauteur du cadre du temps de vol, la route passe dessous (toute la largeur) : 7 px de plus, 11 à 15 px
+    verifier(x.ecart >= 11 && x.ecart <= 15 && x.grasTrajet >= 700 && (v.escales.length ? x.tailleTrajet <= 18 : x.tailleTrajet === 18) && x.trajetLibre && x.dansCarte,
+      `${nom} ${theme} : ${v.id} : trajet ${x.tailleTrajet} px gras, ${Math.round(x.ecart * 10) / 10} px sous la date, sous le cadre du temps de vol${x.lignesTrajet > 1 ? ` (${x.lignesTrajet} lignes)` : ''}`);
     verifier(!x.dateDansLigne && x.ligneAvion.startsWith('M91') && x.ligneAvion.includes('F-XZZA') && !x.ligneAvion.includes(x.date), `${nom} ${theme} : ${v.id} : ligne avion sans la date (« ${x.ligneAvion} »)`);
     verifier(contraste(x.couleurDate, x.fond) >= 7, `${nom} ${theme} : ${v.id} : date lisible (contraste ${contraste(x.couleurDate, x.fond).toFixed(1)})`);
   }

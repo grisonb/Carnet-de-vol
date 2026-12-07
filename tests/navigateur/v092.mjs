@@ -61,11 +61,17 @@ try {
   verifier(JSON.stringify(await liste()) === '["r4","r2"]', `avec la recherche « LFMT » : ${(await liste()).join(', ')}`);
   await p.click('.flight[data-id="r2"] [data-rep]'); await p.waitForTimeout(300);
   b = await bouton();
-  verifier(b.n === '2' && JSON.stringify(await liste()) === '["r4"]', `rond du 11/11 coché : ${b.n}, il quitte la liste`);
+  // v0.93 (R235) : la liste filtrée est figée tant qu'on ne retouche pas le filtre (bouton, texte, Du / Au, loupe) : le vol coché reste affiché
+  // (rond vert, il peut être décoché) ; N suit tout de suite ; filtre actif : bouton visible même à 0 (pour pouvoir l'éteindre)
+  verifier(b.n === '2' && JSON.stringify(await liste()) === '["r4","r2"]', `rond du 11/11 coché : ${b.n}, il reste affiché jusqu'au changement du filtre`);
   await p.fill('#q', ''); await p.dispatchEvent('#q', 'input'); await p.waitForTimeout(300);
+  verifier(JSON.stringify(await liste()) === '["r4","r3"]', `texte effacé : la liste se refait, le 11/11 coché n'y est plus (${(await liste()).join(', ')})`);
   for (const id of ['r3', 'r4']) { await p.click(`.flight[data-id="${id}"] [data-rep]`); await p.waitForTimeout(300); }
   b = await bouton();
-  verifier(!b.vu && (await liste()).length === VOLS.length, 'tous reportés : bouton caché, tous les vols de nouveau');
+  verifier(b.vu && b.n === '0' && b.on === 'true' && JSON.stringify(await liste()) === '["r4","r3"]', `tous reportés : N = ${b.n}, bouton encore visible (filtre actif), vols cochés encore affichés`);
+  await p.click('#nr-btn'); await p.waitForTimeout(150);
+  b = await bouton();
+  verifier(!b.vu && (await liste()).length === VOLS.length, 'filtre éteint : bouton caché (0), tous les vols de nouveau');
   await p.click('#q-open'); await p.waitForTimeout(150);
 
   console.log('R234 : vol neuf, l\'atterrissage d\'arrivée suit l\'heure');

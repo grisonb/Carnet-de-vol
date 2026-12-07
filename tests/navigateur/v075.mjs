@@ -138,7 +138,7 @@ try {
   await ouvrir('esc');
   let z = await zone();
   verifier(z.ordre, 'ordre : blocs, terrains intermédiaires, arrivée, TOTAUX DU VOL, puis Règles / Temps IFR / Temps Nuit');
-  verifier(z.lignes.length === 2 && z.lignes[0].titre === 'LFXB Intermédiaire' && z.lignes[1].titre === 'LFXA Arrivée' && z.lignes.every(x => x.drapeau) && z.lignes.every(x => x.gris === 'uppercase'),
+  verifier(z.lignes.length === 2 && z.lignes[0].titre === 'LFXB(+2) Intermédiaire' && z.lignes[1].titre === 'LFXA(+2) Arrivée' /* v0.95 (R244) : écart heure locale - UTC à la date du vol après le code */ && z.lignes.every(x => x.drapeau) && z.lignes.every(x => x.gris === 'uppercase'),
     `lignes : ${z.lignes.map(x => x.titre).join(' / ')} (drapeau, « Intermédiaire » / « Arrivée » en majuscules)`);
   verifier(z.lignes[0].cpt.join(' ') === 'Att. Jour=1 Att. Nuit=0 Appr.=1' && z.lignes[1].cpt.join(' ') === 'Att. Jour=1 Att. Nuit=0 Appr.=0', `compteurs : ${z.lignes.map(x => x.cpt.join(' ')).join(' | ')}`);
   verifier(z.titreTot === 'TOTAUX DU VOL' && z.tot.map(x => x.t).join(' ') === 'Att. Jour=2 Att. Nuit=0 Appr.=1' && z.tot.every(x => x.pointille && !x.boutons),
@@ -185,7 +185,7 @@ try {
 
   console.log('Vols existants avec escale : totaux identiques avant / après');
   await ouvrir('deux'); z = await zone();
-  verifier(z.lignes.map(x => x.titre).join(' / ') === 'LFTH Intermédiaire / LFMT Intermédiaire / LFML Arrivée' && z.lignes.map(x => x.cpt.join(',')).join(' | ') === 'Att. Jour=1,Att. Nuit=0,Appr.=0 | Att. Jour=2,Att. Nuit=0,Appr.=1 | Att. Jour=1,Att. Nuit=0,Appr.=0'
+  verifier(z.lignes.map(x => x.titre).join(' / ') === 'LFTH(+2) Intermédiaire / LFMT(+2) Intermédiaire / LFML(+2) Arrivée' /* v0.95 (R244) : écart heure locale - UTC à la date du vol après le code */ && z.lignes.map(x => x.cpt.join(',')).join(' | ') === 'Att. Jour=1,Att. Nuit=0,Appr.=0 | Att. Jour=2,Att. Nuit=0,Appr.=1 | Att. Jour=1,Att. Nuit=0,Appr.=0'
     && await totaux() === 'Att. Jour=4 Att. Nuit=0 Appr.=1', `deux terrains, dans l'ordre du vol : ${z.lignes.map(x => x.titre + ' ' + x.cpt.join(',')).join(' | ')}`);
   await p.click('#f-edit'); await valider();
   await ouvrir('att'); z = await zone();
