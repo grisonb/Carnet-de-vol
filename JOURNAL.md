@@ -1,5 +1,33 @@
 # Journal des versions
 
+## v1.02 — 07/12/2026
+
+Remarque R254. carnet.php inchangé (v6 préparée, ou v5 installée : les deux suffisent) ; format carnet-vol-npf, NPF-Q400 et Fiche de
+suivi de vol inchangés ; NAS et VPS non touchés ; carnet EASA inchangé (contrôle local avec le vrai fichier).
+
+**R254 : vols déposés importables sur tous les appareils synchronisés.** Avant (v0.24) : bandeau « vols à importer » sur le téléphone
+seulement, pour qu'un vol déposé ne puisse pas être enregistré une fois sur chaque appareil. Maintenant : bandeau sur tout appareil qui
+modifie le carnet (téléphone, PC, iPad) avec l'adresse et le mot de passe du NAS ; pas sur un appareil en consultation (il n'écrit rien).
+Jamais deux fois :
+- NOUVEAU vol déposé, appareil synchronisé : à « Valider », l'app synchronise (reçoit ce que les autres ont importé), puis le RÉSERVE sur
+  le NAS (`vol-retirer` : le NAS efface le fichier une seule fois ; seul l'appareil qui reçoit « retiré » l'enregistre). Déjà importé ou
+  ignoré ailleurs : « pas enregistré une 2e fois », la fiche reste ouverte. NAS injoignable : rien d'enregistré, le vol reste sur le NAS
+  (« Valider » de nouveau plus tard). Écriture refusée après la réservation : le vol est redéposé tel quel (rien de perdu).
+- Vol importé ailleurs et reçu par la synchro : il quitte la liste tout de suite (id stable `npfId`) ; liste ouverte : redessinée ;
+  toucher le bandeau relance une vérification au NAS.
+- Ignoré sur un appareil : retiré du NAS, disparaît des autres à leur prochaine vérification (2 min, retour dans l'app, bandeau, ↻).
+- Dépôt qui remplace un vol déjà importé (même id) : « Mettre à jour ce vol » comme avant, sur n'importe quel appareil (même vol).
+- Appareil sans synchro (téléphone seul) : comme avant (enregistré même hors ligne, retiré du NAS ensuite).
+Fichiers : js/ui/npf.js (`reserverVolNpf`, `rendreVolNpf`, `oterImportes`, `listeAJour`), js/ui/saisie.js (`enregistrer`), js/app.js.
+
+**NAS (dossier privé, rien d'installé)** : l'installeur de carnet.php v6 refusait le dossier web s'il contenait autre chose que
+carnet.php ; or la Fiche de suivi de vol y a installé `fiche-sync.php` le 07/12. Il l'accepte maintenant, ne le touche jamais et vérifie
+son empreinte avant, après et en cas d'arrêt (tout autre fichier : arrêt, rien n'est touché). Même correction pour le paquet de retour à la
+v5 (`archives/v5/`). carnet.php et SHA256SUMS inchangés. Simulation de l'installeur sur un faux NAS : `tests/simu_installateur.sh`.
+
+**Tests** : `tests/navigateur/v102.mjs` (faux NAS v5 synchro + dépôts ; téléphone et PC Chromium, iPad WebKit) ; test rapide (passé
+en test complet : fichiers sensibles npf.js) ; contrôle local avec le vrai fichier ; simulation de l'installeur (v6 et retour v5).
+
 ## v1.01 — 07/12/2026
 
 Remarque R253. Format carnet-vol-npf v2 et NPF-Q400 inchangés (champs nouveaux FACULTATIFS) ; NAS et VPS non touchés ; nouvelle version NAS

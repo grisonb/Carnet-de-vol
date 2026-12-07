@@ -207,10 +207,11 @@ try {
   verifier(!!(await volDe(T, 'ipad-hors-ligne')) && !!(await volDe(P, 'ipad-hors-ligne')), 'retour du réseau : le vol de l\'iPad est arrivé partout');
   await memes('mêmes vols et mêmes totaux');
 
-  console.log('Vols NPF et copies NAS : jamais depuis l\'iPad');
-  verifier(!I.requetes.includes('vols-liste') || I.requetes.lastIndexOf('vols-liste') < I.requetes.indexOf('synchro-recevoir'), 'l\'iPad ne regarde pas les vols NPF une fois dans la synchro');
+  // v1.02 (R254) : l'iPad regarde aussi les vols déposés (réservation sur le NAS : tests/navigateur/v102.mjs) ; copies : jamais
+  console.log('Copies NAS : jamais depuis l\'iPad ; vols NPF : regardés aussi (v1.02)');
+  const avantNpf = I.requetes.filter(a => a === 'vols-liste').length;
   await I.reload(); await I.waitForSelector('body[data-pret="1"]'); await attendre(I, 3000);
-  verifier(!(await I.isVisible('#npf-bandeau')) && !I.requetes.includes('envoyer'), 'pas de bandeau NPF, aucune copie du carnet envoyée');
+  verifier(I.requetes.filter(a => a === 'vols-liste').length > avantNpf && !I.requetes.includes('envoyer'), 'l\'iPad regarde les vols NPF (v1.02), aucune copie du carnet envoyée');
 
   console.log('Carnet de l\'iPad effacé EN PARTIE (vols perdus, réglages gardés)');
   const avant = envoisIpad().length;

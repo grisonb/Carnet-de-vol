@@ -14,7 +14,7 @@ import { initCarte, lancerArrierePlan } from './ui/carte.js';
 import { initNas, carnetModifie } from './ui/nas.js';
 import { initNpf, verifierVolsNpf } from './ui/npf.js';
 import { initSocle } from './ui/socle.js';
-import { initSynchro, synchroModifiee, majBandeaux } from './ui/synchro.js';
+import { initSynchro, synchroModifiee, majBandeaux, synchroniser } from './ui/synchro.js';
 import { initAnomaliesTraitees, ecranAnomaliesTraitees } from './ui/anomalies-traitees.js';
 import { anomaliesPerimees } from './ui/anomalies.js'; // v0.85 (R219)
 import { initFrais } from './ui/frais.js';
@@ -87,7 +87,7 @@ async function demarrer() {
   } });
   $('#ab-no').addEventListener('click', () => { apresAbandon = null; });
   // Vols envoyés par NPF-Q400 : brouillon dans la saisie (vol = vol déjà enregistré avec le même id, ou null)
-  initNpf({ ouvrir: (n, vol) => { memoriserPlace(); ouvrirSaisie(vol, { npf: n }); montrer('saisie'); } });
+  initNpf({ ouvrir: (n, vol) => { memoriserPlace(); ouvrirSaisie(vol, { npf: n }); montrer('saisie'); }, synchroniser }); // v1.02 (R254)
   // Appui long : pas de menu « copier / partager » hors des champs de saisie (R28)
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, select, [contenteditable]')) e.preventDefault(); });
   // Onglet Carnet touché alors qu'on y est déjà : retour au dernier vol (en haut)

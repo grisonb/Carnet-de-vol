@@ -62,6 +62,13 @@ Jamais d'enregistrement automatique ; jamais de message d'erreur intrusif.
 v1.01 (R253) : la « Fiche de suivi de vol » (iPad, dépôt grisonb/Fiche-suivi-vol) dépose aussi ses vols (même clé, même format v2) avec
 des champs FACULTATIFS `source: "fiche-suivi-vol"`, `regles`, `fonction`, `approches`, `mission` (npf.js `estFicheSuivi`, `reglesNpf`,
 `fonctionNpf`, `missionNpf`). carnet.php v6 (préparé, installé par le pilote) : action `missions-liste` (libellés tirés du registre de synchro).
+v1.02 (R254) : vols déposés importables sur TOUS les appareils qui modifient le carnet (téléphone, PC, iPad ; pas en consultation).
+Jamais deux fois : NOUVEAU vol déposé sur un appareil synchronisé -> `reserverVolNpf` (ui/npf.js) juste avant l'écriture : synchro, puis
+`vol-retirer` (le NAS efface le fichier une seule fois : seul l'appareil qui reçoit `retire: true` enregistre ; sinon « pas enregistré
+une 2e fois », NAS injoignable : rien d'enregistré, le vol reste sur le NAS) ; écriture refusée après réservation -> `rendreVolNpf`
+(vol-depot). Appareil sans synchro : comme avant. `oterImportes` (surChangement) : vol reçu par la synchro -> hors de la liste.
+Mise à jour d'un vol déjà importé (même npfId) : comme avant. carnet.php inchangé. Installeur NAS : accepte le voisin `fiche-sync.php`
+(Fiche de suivi de vol) dans /volume1/web/carnet-api, jamais touché, empreinte avant / après.
 
 ## Hébergement
 
@@ -138,7 +145,8 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   CONFLIT gardé dans synchroEtat.conflits, rien n'est envoyé pour lui avant le choix). Le rev n'avance QUE par la
   réception (jamais par l'envoi). Vol ouvert dans la saisie (`cleVolOuvert`) : jamais changé, conflit. Plus de 20
   suppressions : `aConfirmer` (bandeau), envoi après confirmation. `synchroHistorique` (privé) : « Annuler la dernière
-  synchro » (30 j). Opérations sur l'état de la synchro en file (`exclusif`). Vols NPF et copies NAS : téléphone seulement.
+  synchro » (30 j). Opérations sur l'état de la synchro en file (`exclusif`). Copies NAS : téléphone seulement ; vols NPF : tous les appareils
+  qui modifient depuis la v1.02 (R254, réservation sur le NAS).
   Doublons : `doublons()` parmi les vols créés depuis `deuxSensDepuis` ; `doublonsVus` partagé.
 - iPad (v0.25) : 3e appareil, rôle 'modification' comme le PC ; reconnu par `estIPad` (UA iPad, ou Mac tactile :
   iPadOS se présente comme un Mac) -> identifiant 'ipad-…', textes « Cet iPad », « Garder la version de l'iPad »
@@ -559,6 +567,8 @@ BOMBING et TRANSPORT s'excluent sur un vol. Suggestions de missions masquées : 
   avion, flamme, LF / LOC / UTC, crayon -> Annuler / Enregistrer, nouveau vol, recherche). `V044_PARTIE=R112` : une partie.
 - `node tests/navigateur/v043.mjs` : date remontée de 4 px, tout le reste à la même place (mesure avec / sans la règle), 390 / 360 px clair / sombre, PC, iPad.
 - `node tests/navigateur/v024.mjs` : synchro dans les deux sens (passage en modification, conflits et 3 choix, doublon, NPF, hors ligne, >20 suppressions, annuler, mot de passe refusé).
+- `node tests/navigateur/v102.mjs` : vols déposés sur téléphone, PC et iPad (WebKit) synchronisés : visibles partout, import sur un
+  appareil -> disparu des autres, ignoré, import l'un après l'autre et en même temps (un seul vol), dépôt « remplace », NAS éteint.
 - `node tests/navigateur/fluidite.mjs` : 4070 vols inventés, processeur ralenti ×6.
 - `node outils/controle-import.mjs ../donnees-privees/flylog-decode-v1.csv ../donnees-privees/totaux-flylog-reference.json` :
   contrôle avec le VRAI fichier, en local uniquement (rien n'est écrit dans le dépôt).

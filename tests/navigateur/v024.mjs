@@ -202,10 +202,13 @@ try {
   await sync(T); await sync(P);
   verifier(!(await volDe(P, 'pc-doublon')) && !!(await volDe(P, 'tel-doublon')) && !(await T.isVisible('#doublon-bandeau')), '« Supprimer ce vol » : un seul reste, sur les deux appareils');
 
-  console.log('Vols NPF-Q400 : sur le téléphone seulement');
+  // v1.02 (R254) : les vols déposés sont proposés sur tous les appareils qui modifient (avant : téléphone seulement) ;
+  // le double import est empêché par la réservation sur le NAS (tests/navigateur/v102.mjs)
+  console.log('Vols NPF-Q400 : aussi sur le PC en modification (v1.02)');
   const npfPc = P.requetes.filter(a => a === 'vols-liste').length;
-  await P.reload(); await P.waitForSelector('body[data-pret="1"]'); await attendre(P, 3000);
-  verifier(P.requetes.filter(a => a === 'vols-liste').length === npfPc && !(await P.isVisible('#npf-bandeau')), 'PC en modification : ne regarde pas les vols NPF (pas de bandeau)');
+  await P.reload(); await P.waitForSelector('body[data-pret="1"]');
+  await P.waitForSelector('#npf-bandeau:not([hidden])', { timeout: 10000 });
+  verifier(P.requetes.filter(a => a === 'vols-liste').length > npfPc, 'PC en modification : regarde aussi les vols NPF (bandeau, v1.02)');
   await T.reload(); await T.waitForSelector('body[data-pret="1"]');
   await T.waitForSelector('#npf-bandeau:not([hidden])', { timeout: 10000 });
   verifier(true, 'téléphone : bandeau « 1 vol à importer depuis NPF-Q400 »');

@@ -26,7 +26,7 @@ import { activerGlisser } from './glisser.js';
 import { initAvions, typesConnus } from './avions.js';
 import { ouvrirRegles } from './regles.js';
 import { brouillonNpf } from '../npf.js';
-import { ignorerVolNpf, volNpfEnregistre } from './npf.js';
+import { ignorerVolNpf, volNpfEnregistre, reserverVolNpf, rendreVolNpf } from './npf.js';
 import { ROLES_IE, nomReel } from '../inst-exam.js';
 import { volsGroupesAvion, alerteTemps, dixiemesAvion } from '../vols-groupes.js';
 import { anomaliesDe } from './anomalies.js';
@@ -1319,8 +1319,27 @@ async function enregistrer() {
     if (r === null) return; // Annuler / flèche retour : retour à la fiche, rien d'enregistré
     if (r) v.papierApres = { id: r, le: new Date().toISOString() };
   }
+  // v1.02 (R254) : NOUVEAU vol déposé, appareil synchronisé : réservé sur le NAS juste avant d'enregistrer (un seul appareil
+  // l'obtient) ; sinon rien n'est enregistré et la fiche reste ouverte avec le message. Mise à jour d'un vol déjà dans le
+  // carnet (même id) : comme avant (même vol, aucun doublon possible).
+  let reserve = false;
+  if (npf && !F.vol) {
+    const ok = $('#f-ok'); ok.disabled = true;
+    let r;
+    try { r = await reserverVolNpf(npf.id); } finally { ok.disabled = false; }
+    if (!F) return;
+    if (r.statut === 'deja') {
+      return err(r.vol ? `Ce vol est déjà dans le carnet (importé sur un autre appareil, vol du ${dateFr(r.vol.date)}) : il n'est pas enregistré une 2e fois. Ferme cette fiche.`
+        : 'Ce vol a déjà été importé ou ignoré sur un autre appareil : il n\'est pas enregistré une 2e fois. Ferme cette fiche.');
+    }
+    if (r.statut === 'refuse') return err('Mot de passe du NAS refusé : ce vol n\'est pas enregistré (il reste sur le NAS).');
+    if (r.statut === 'reseau') return err('NAS injoignable : ce vol n\'est pas encore enregistré (il reste sur le NAS, rien n\'est perdu). Réessaie « Valider » quand le NAS répond.');
+    reserve = r.statut === 'reserve';
+  }
   const avantAn = anomaliesAvant(actuel && actuel.id); // v0.62 (R156) : « ! » affiché avant d'enregistrer
-  await enregistrerVol(v);
+  let ecrit;
+  try { ecrit = await enregistrerVol(v); } catch (e) { if (reserve) rendreVolNpf(npf.vol); throw e; }
+  if (ecrit === false) { if (reserve) rendreVolNpf(npf.vol); return; } // écriture refusée : le vol réservé est remis sur le NAS
   await validerFrais({ sauf: v.id }); // v0.71 (R180 / R181 / R183) : cases des autres vols changées dans la fiche
   if (actuel) await noterCorrection(avantAn, actuel, v); // anomalie disparue : ligne « Corrigées » (le vol ne change pas)
   if (npf) volNpfEnregistre(npf.id);

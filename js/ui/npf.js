@@ -3,15 +3,22 @@
 // Bandeau « N vols à importer depuis NPF-Q400 › » en haut du Carnet, liste, brouillon dans la saisie,
 // « Ignorer ce vol » (confirmation), mise à jour d'un vol déjà enregistré. Jamais d'enregistrement automatique,
 // jamais de message d'erreur intrusif (NAS éteint, pas de réseau, ancien carnet.php : rien ne s'affiche).
+// v1.02 (R254) : sur TOUS les appareils synchronisés qui modifient (téléphone, PC, iPad ; pas en consultation). Un vol déposé
+// n'entre qu'une fois dans le carnet : avant d'enregistrer un NOUVEAU vol déposé, l'appareil synchronise puis le RÉSERVE sur le
+// NAS (vol-retirer : le fichier n'est effacé qu'une fois, un seul appareil reçoit « retire: true ») ; vols reçus par la synchro :
+// retirés de la liste aussitôt (id stable npfId).
 
 import { $, esc, toast, ouvrirOutil, fermerOutil } from './commun.js';
-import { etat, avionDe, enConsultation, reglage } from '../etat.js';
+import { etat, avionDe, enConsultation, reglage, surChangement } from '../etat.js';
 import { terrain } from '../terrains.js';
 import { requete, configNas, nasRefuse, noterRefus } from './nas.js';
 import { volNpfValide, resumeNpf, volDejaEnregistre, dejaAJour, brouillonNpf, differencesNpf, estFicheSuivi } from '../npf.js';
 
 let attente = [];            // vols NPF en attente (valides, pas encore enregistrés à jour dans le carnet)
 let ouvrirBrouillon = () => {};
+let synchroniserCarnet = async () => ({ statut: 'inactif' }); // donné par app.js (ui/synchro.js)
+// v1.02 (R254) : synchro dans les deux sens active sur cet appareil (téléphone de référence, PC / iPad en modification)
+const synchroActive = () => ['reference', 'modification'].includes(reglage('synchroRole'));
 const avions = () => [...etat.avions.values()];
 
 export const volsNpfEnAttente = () => attente;
@@ -45,9 +52,9 @@ let recherche = null, reessai = null;
 const SANS_REESSAI = ['ok', 'inactif', 'refuse', 'demenage'];
 export function verifierVolsNpf({ essai = false } = {}) {
   // v0.22 : mot de passe refusé -> on n'insiste pas (chaque essai raté compte sur le NAS)
-  // v0.23 / v0.24 : les vols NPF s'enregistrent sur le TÉLÉPHONE seulement (ni PC qui consulte, ni PC qui modifie) :
-  // un vol NPF ne peut donc pas être enregistré deux fois (une fois sur chaque appareil)
-  if (!configNas().configuree || nasRefuse() || enConsultation() || reglage('synchroRole') === 'modification') return Promise.resolve({ statut: 'inactif' });
+  // v0.24 : réservé au téléphone ; v1.02 (R254) : tout appareil qui peut écrire le carnet (pas en consultation), le double
+  // import étant empêché par la réservation (reserverVolNpf)
+  if (!configNas().configuree || nasRefuse() || enConsultation()) return Promise.resolve({ statut: 'inactif' });
   if (recherche) return recherche;
   recherche = chercher().catch(() => ({ statut: 'injoignable' })).finally(() => { recherche = null; });
   return recherche.then(res => {
@@ -73,7 +80,52 @@ async function chercher() {
   }
   attente = restants;
   majBandeau();
+  listeAJour();
   return { statut: 'ok', n: restants.length };
+}
+// Liste des vols affichée : redessinée si elle a changé (vol importé / ignoré ailleurs)
+function listeAJour() {
+  const l = document.getElementById('npf-l');
+  if (!l || $('#outil').hidden) return;
+  const ids = [...l.querySelectorAll('[data-npf]')].map(b => b.dataset.npf).join('|');
+  if (ids !== attente.map(n => n.id).join('|')) ecranVolsNpf();
+}
+// v1.02 (R254) : vols arrivés par la synchro (importés sur un autre appareil) : ils quittent la liste tout de suite
+function oterImportes() {
+  const reste = attente.filter(n => !dejaAJour(volDejaEnregistre(etat.vols, n.id), n));
+  if (reste.length === attente.length) return;
+  attente = reste;
+  majBandeau();
+  listeAJour();
+}
+
+// v1.02 (R254) : avant d'enregistrer un NOUVEAU vol déposé. Résultat :
+//   'libre'   : pas de synchro sur cet appareil (seul à importer) : comme avant (retiré du NAS après l'enregistrement) ;
+//   'reserve' : cet appareil vient de le retirer du NAS (lui seul) : il peut l'enregistrer ;
+//   'deja'    : déjà dans le carnet (importé ailleurs) ou déjà retiré du NAS (importé / ignoré ailleurs) : ne pas l'enregistrer ;
+//   'reseau'  : NAS injoignable ou pas de réseau : rien n'est fait, le vol reste sur le NAS ; 'refuse' : mot de passe refusé.
+export async function reserverVolNpf(id) {
+  if (!synchroActive()) return { statut: 'libre' };
+  await synchroniserCarnet().catch(() => null); // reçoit d'abord ce que les autres appareils ont importé
+  let deja = volDejaEnregistre(etat.vols, id);
+  if (deja) { oterImportes(); return { statut: 'deja', vol: deja }; }
+  const r = await requete('vol-retirer', { extra: '&id=' + encodeURIComponent(id), delai: 20000 });
+  if (r.statut === 'refuse') { await noterRefus(); return { statut: 'refuse' }; }
+  if (r.statut !== 'ok') return { statut: 'reseau' };
+  let j = null;
+  try { j = await r.reponse.json(); } catch { return { statut: 'reseau' }; }
+  if (j && j.retire === true) return { statut: 'reserve' };
+  // Plus sur le NAS : un autre appareil l'a importé (ou ignoré) ; sa synchro peut déjà être arrivée
+  attente = attente.filter(n => n.id !== id);
+  majBandeau();
+  await synchroniserCarnet().catch(() => null);
+  deja = volDejaEnregistre(etat.vols, id);
+  return { statut: 'deja', vol: deja };
+}
+// Réservé mais pas enregistré (écriture refusée) : remis sur le NAS tel qu'il était (rien n'est perdu)
+export async function rendreVolNpf(n) {
+  const r = await requete('vol-depot', { corps: JSON.stringify(n), entetes: { 'Content-Type': 'application/json' }, delai: 20000 });
+  return r.statut === 'ok';
 }
 // v0.47 (R121) : morceau du message du bouton d'actualisation (vide si rien à dire)
 export function texteNpf(res) {
@@ -165,8 +217,12 @@ function choisir(n) {
   o.querySelector('#nu-ign').addEventListener('click', () => ignorerVolNpf(n, fait => { if (!fait) choisir(n); else ecranVolsNpf(); }));
 }
 
-export function initNpf({ ouvrir }) {
+export function initNpf({ ouvrir, synchroniser }) {
   ouvrirBrouillon = ouvrir;
+  if (synchroniser) synchroniserCarnet = synchroniser;
+  surChangement(oterImportes); // v1.02 (R254) : vol reçu par la synchro -> hors de la liste
+  // v1.02 (R254) : liste ouverte : on regarde aussitôt au NAS (vol importé / ignoré sur un autre appareil entre-temps)
+  $('#npf-bandeau').addEventListener('click', () => verifierVolsNpf());
   $('#npf-bandeau').addEventListener('click', ecranVolsNpf);
   addEventListener('online', () => setTimeout(verifierVolsNpf, 1500));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(verifierVolsNpf, 2000); });
