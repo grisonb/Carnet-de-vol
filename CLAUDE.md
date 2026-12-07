@@ -59,6 +59,9 @@ Une escale peut n'avoir qu'un `nom` (pélicandrome sans code OACI) et sa positio
 terrain connu n'est tapé (`F.arrPos`), gardée avec le vol pour la Carte du vol ; jamais de personne
 créée sans accord pour un copilote NPF inconnu.
 Jamais d'enregistrement automatique ; jamais de message d'erreur intrusif.
+v1.01 (R253) : la « Fiche de suivi de vol » (iPad, dépôt grisonb/Fiche-suivi-vol) dépose aussi ses vols (même clé, même format v2) avec
+des champs FACULTATIFS `source: "fiche-suivi-vol"`, `regles`, `fonction`, `approches`, `mission` (npf.js `estFicheSuivi`, `reglesNpf`,
+`fonctionNpf`, `missionNpf`). carnet.php v6 (préparé, installé par le pilote) : action `missions-liste` (libellés tirés du registre de synchro).
 
 ## Hébergement
 

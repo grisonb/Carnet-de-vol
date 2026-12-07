@@ -20,7 +20,7 @@ import { versLocal, versUTC } from '../fuseaux.js';
 import { terrain, fuseau } from '../terrains.js';
 import { drapeau } from '../drapeaux.js';
 import { minutesDeNuit, estNuit, repartitionAtterrissages } from '../nuit.js';
-import { plusGrandFeu, ajouterFeu, enleverFeu, lignesPourSaisie, estLigneFeu, normaliser, estMasquee, numeroFeu,
+import { plusGrandFeu, ajouterFeu, enleverFeu, lignesPourSaisie, estLigneFeu, normaliser, estMasquee, numeroFeu, cleSuggestion,
   masquerSuggestion, remettreSuggestion } from '../missions.js';
 import { activerGlisser } from './glisser.js';
 import { initAvions, typesConnus } from './avions.js';
@@ -798,17 +798,30 @@ function appliquerNpf(n, vol) {
   F.s.attJour = e.j + 1; F.s.attNuit = e.n; F.attEsc = e; F.attSig = undefined; F.attAuto = true; // v0.76 : vol reçu, réparti une fois
   // Copilote : la personne retrouvée par son trigramme ; trigramme inconnu : proposé à l'ajout (rien n'est créé seul)
   if (b.copilote) { F.fonction = 'cdb'; $('#f-copi').value = b.copilotePersonne ? afficherPersonne(b.copilotePersonne) : b.copilote; }
+  // v1.01 (R253) : champs de la fiche de suivi de vol (absents pour NPF-Q400 : rien ne change)
+  if (b.fonction) F.fonction = b.fonction;                       // CDB -> CdB, INST -> Inst. (le copilote reste à sa place)
+  if (b.regleIFR !== null) F.ifr = b.regleIFR;                    // IFR : Temps IFR = temps bloc (recalculer) ; VFR : 0
+  if (b.approches !== null) { F.s.approches = Math.max(0, b.approches - approchesEscales(F.escales)); F.apprEcart = 0; }
+  let missionNouvelle = '';
+  if (b.mission) {
+    const k = cleSuggestion(b.mission), connue = listeMissions().find(m => cleSuggestion(m) === k);
+    // libellé connu : écrit comme dans mes missions (pas de variante de casse) ; jamais utilisé : proposé comme nouvelle
+    // mission (il n'existera dans mes missions qu'une fois le vol enregistré)
+    if (!F.lignes.some(l => cleSuggestion(l.t) === k)) F.lignes = [...F.lignes, { t: connue || b.mission, nouveauFeu: null }];
+    if (!connue) missionNouvelle = b.mission;
+  }
+  const qui = b.source ? 'la fiche de suivi de vol' : 'NPF-Q400';
   $('#npf-copi-add').hidden = !F.npf.copiInconnu;
   $('#npf-copi-add').textContent = `+ Ajouter ${F.npf.copiInconnu} à mes personnes`;
   // v0.31 (R72) : flammes déplacées ou supprimées à la main sur ce vol : gardées, sauf si on demande de reprendre celles de NPF
   F.npf.feuxRetouches = !!(vol && vol.feuxRetouches);
   F.npf.reprendreFeux = false;
   majBoutonFeuxNpf();
-  $('#f-title').textContent = vol ? 'Mettre à jour le vol' : 'Vol NPF-Q400 à vérifier';
+  $('#f-title').textContent = vol ? 'Mettre à jour le vol' : b.source ? 'Vol de la fiche de suivi à vérifier' : 'Vol NPF-Q400 à vérifier';
   $('#f-sub').textContent = 'Brouillon : rien n\'est enregistré tant que tu n\'appuies pas sur Valider.';
   $('#npf-zone').hidden = false;
   const sansCode = b.escales.filter(e => !e.code).length, aVerifier = b.escales.some(e => e.aVerifier);
-  $('#npf-txt').textContent = `Vol envoyé par NPF-Q400${b.npf.nbFeux ? ` · ${b.npf.nbFeux} feu${b.npf.nbFeux > 1 ? 'x' : ''}` : ''}`
+  $('#npf-txt').textContent = `Vol envoyé par ${qui}${b.npf.nbFeux ? ` · ${b.npf.nbFeux} feu${b.npf.nbFeux > 1 ? 'x' : ''}` : ''}`
     + (b.escales.length ? ` · ${b.escales.length} escale${b.escales.length > 1 ? 's' : ''}` : '')
     + (b.avion ? '' : b.avionsMemeNom ? ` · ${b.avionsMemeNom} avions s'appellent ${b.rechercheAvion} : choisis le bon ci-dessous`
       : ` · avion ${b.rechercheAvion} introuvable : choisis-le ou ajoute-le ci-dessous`)
@@ -817,6 +830,7 @@ function appliquerNpf(n, vol) {
     + (F.npf.copiInconnu ? ` · copilote ${F.npf.copiInconnu} inconnu` : '')
     + (F.npf.feuxRetouches ? ' · tu as déplacé ou supprimé des flammes sur ce vol : tes positions sont gardées' : '')
     + (!b.arr ? (F.arrPos ? ' · arrivée sans code OACI : complète-la (sa position GPS sert au jour / nuit en attendant)' : ' · arrivée à compléter') : '')
+    + (missionNouvelle ? ` · nouvelle mission « ${missionNouvelle} » (ajoutée à tes missions quand tu enregistres)` : '')
     + '. Complète ce qui manque (fonction, atterrissages…).';
   return b;
 }
@@ -1317,7 +1331,7 @@ async function enregistrer() {
     if (/^[A-Z]{3}$/i.test(qui)) p.tri = qui.toUpperCase(); else p.nom = qui;
     await enregistrerPersonne(p);
   }
-  toast(npf ? (F.vol ? 'Vol mis à jour' : F.simulation ? 'Vol de simulation enregistré (hors totaux)' : 'Vol NPF-Q400 enregistré') : F.vol ? 'Vol modifié' : 'Vol enregistré');
+  toast(npf ? (F.vol ? 'Vol mis à jour' : F.simulation ? 'Vol de simulation enregistré (hors totaux)' : (npf.vol && npf.vol.source === 'fiche-suivi-vol' ? 'Vol de la fiche de suivi enregistré' : 'Vol NPF-Q400 enregistré')) : F.vol ? 'Vol modifié' : 'Vol enregistré');
   await ecrireReglageDiscret('derniereDateValidee', $('#f-date').value); // v0.86 (R223) : réglage de cet appareil (aucune synchro)
   F = null;
   quitter();

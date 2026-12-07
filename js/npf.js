@@ -4,6 +4,9 @@
 // brouillon de vol, escales avec atterrissages de jour / de nuit, copilote, lignes « FEU n°NN COMMUNE », positions des
 // feux, différences avec un vol déjà enregistré.
 // Rien n'entre dans le carnet ici : le brouillon est ouvert dans la saisie, le pilote relit et appuie sur Enregistrer.
+// v1.01 (R253) : la PWA « Fiche de suivi de vol » envoie aussi des vols au format 2, avec des champs FACULTATIFS en plus :
+// source: "fiche-suivi-vol", regles: "IFR" | "VFR", fonction: "CDB" | "INST", approches: entier >= 0, mission: texte.
+// Un vol sans ces champs (NPF-Q400, NPF-Q400-RUN) se lit exactement comme avant ; une valeur invalide est ignorée.
 
 import { ajouterFeu, plusGrandFeu } from './missions.js';
 import { minutesDuJour, hm, dateFr } from './temps.js';
@@ -115,6 +118,12 @@ export function positionArrivee(n) {
 
 // Nombre entier >= 0 si NPF le donne de façon sûre, sinon null
 const entier = x => (Number.isInteger(x) && x >= 0 && x < 100 ? x : null);
+// v1.01 (R253) : champs facultatifs de la fiche de suivi de vol (null : absent ou invalide -> comme avant)
+export const SOURCE_FICHE = 'fiche-suivi-vol';
+export const estFicheSuivi = n => !!n && n.source === SOURCE_FICHE;
+export const reglesNpf = n => { const r = texte(n && n.regles).toUpperCase(); return r === 'IFR' ? true : r === 'VFR' ? false : null; };
+export const fonctionNpf = n => ({ CDB: 'cdb', INST: 'inst' })[texte(n && n.fonction).toUpperCase()] || null;
+export const missionNpf = n => texte(n && n.mission).replace(/\s+/g, ' ').slice(0, 120);
 
 // Brouillon de vol à partir d'un vol NPF.
 // avions, personnes : listes ; vols : le carnet (numéro de feu suivant) ; terrain : table des terrains (escales).
@@ -137,6 +146,8 @@ export function brouillonNpf(n, { avions = [], vols = [], personnes = [], terrai
     lignes, remarques: texte(n.remarques),
     attJour: attJour ?? att, attNuit,
     copilote: copi.tri, copilotePersonne: copi.personne,
+    // v1.01 (R253) : fiche de suivi de vol (null / '' : non fourni)
+    source: estFicheSuivi(n) ? SOURCE_FICHE : '', regleIFR: reglesNpf(n), fonction: fonctionNpf(n), approches: entier(n.approches), mission: missionNpf(n),
   };
 }
 
@@ -166,6 +177,11 @@ export function differencesNpf(vol, b, avionDuVol) {
     apres: `gardées (NPF-Q400 en envoie ${b.npf.feux.length} : tu peux les reprendre dans le brouillon)` });
   else ajout('Positions des feux', String((vol.feuxPositions || []).length), String(b.npf.feux.length));
   if (b.remarques) ajout('Remarques', vol.remarques, b.remarques);
+  // v1.01 (R253) : champs de la fiche de suivi de vol, seulement s'ils sont fournis
+  if (b.regleIFR !== null && b.regleIFR !== undefined) ajout('Règles', vol.regleIFR ? 'IFR' : 'VFR', b.regleIFR ? 'IFR' : 'VFR');
+  if (b.fonction) ajout('Fonction', vol.fonction === 'inst' ? 'Inst.' : vol.fonction === 'cdb' ? 'CdB' : vol.fonction, b.fonction === 'inst' ? 'Inst.' : 'CdB');
+  if (b.approches !== null && b.approches !== undefined) ajout('Approches', String(vol.approches || 0), String(b.approches));
+  if (b.mission) ajout('Mission', (vol.missions || []).join(' / '), b.mission);
   return d;
 }
 
@@ -182,5 +198,6 @@ export function resumeNpf(n, avions) {
     trajet: trajet.length ? trajet.join(' → ') : 'Terrains à compléter',
     bloc: `${n.blocDepart} → ${n.blocArrivee} UTC${dureeBloc(n) + minutesDuJour(n.blocDepart) >= 1440 ? ' (J+1)' : ''} · ${hm(dureeBloc(n))}`,
     feux: feuxNpf(n).length, avionConnu: !!a, avionsMemeNom: av.plusieurs, ...(n.simulation === true ? { simulation: true } : {}), // v0.35 (R85)
+    provenance: estFicheSuivi(n) ? 'Fiche de suivi de vol' : '', mission: missionNpf(n), // v1.01 (R253)
   };
 }

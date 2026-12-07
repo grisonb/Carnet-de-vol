@@ -1,5 +1,31 @@
 # Journal des versions
 
+## v1.01 — 07/12/2026
+
+Remarque R253. Format carnet-vol-npf v2 et NPF-Q400 inchangés (champs nouveaux FACULTATIFS) ; NAS et VPS non touchés ; nouvelle version NAS
+carnet.php v6 PRÉPARÉE dans le dossier privé (installée par le pilote) ; carnet EASA inchangé (contrôle local avec le vrai fichier).
+
+**R253 : vols envoyés par la « Fiche de suivi de vol » (iPad).** Même NAS, même dépôt (`vol-depot`), même clé que NPF-Q400, même format v2,
+avec des champs facultatifs : `source: "fiche-suivi-vol"`, `regles` IFR / VFR, `fonction` CDB / INST, `approches` (entier ≥ 0), `mission`
+(texte). npf.js : `SOURCE_FICHE`, `estFicheSuivi`, `reglesNpf`, `fonctionNpf`, `missionNpf` ; `brouillonNpf` rend `source`, `regleIFR`,
+`fonction`, `approches`, `mission` (null / vide s'ils manquent) ; `differencesNpf` montre Règles, Fonction, Approches, Mission seulement s'ils
+sont envoyés ; `resumeNpf` : `provenance`, `mission`. Brouillon (saisie.js `appliquerNpf`) : IFR -> Temps IFR = temps bloc, VFR -> vide ;
+CDB -> CdB, INST -> Inst. ; approches = total du vol (arrivée = total − terrains intermédiaires) ; mission -> ligne de mission (libellé connu :
+écrit comme dans mes missions ; inconnu : annoncé « nouvelle mission … », il n'existe qu'après Valider) ; titre « Vol de la fiche de suivi à
+vérifier ». Liste et bandeau (ui/npf.js) : provenance « Fiche de suivi de vol » (`.npf-prov`) et mission (`.npf-mi`). Mise à jour du même id :
+la mission déjà sur le vol est gardée, la nouvelle ajoutée (rien n'est effacé). Vol NPF-Q400 sans ces champs : comme avant.
+
+**carnet.php v6 (préparé, dossier privé)** : action `missions-liste` (GET ou POST, clé de dépôt OU mot de passe principal, mêmes contrôles
+d'origine et d'erreurs, protocole 2) -> `{"ok":true,"missions":[…],"majLe":"…Z"}` : libellés seuls, tirés du carnet SYNCHRONISÉ
+(`synchro/registre.json` : missions des vols ni supprimés ni de simulation, + missions ajoutées, − missions masquées ; lignes « FEU n°… »
+ignorées), du plus utilisé au moins utilisé, 300 au plus ; cache `synchro/missions-cache.json`. Le reste de la v5 identique. GUIDE « Mise à
+jour v6 », installeur (même tâche, version 6), fichiers v5 gardés dans `archives/v5/`.
+
+**Tests** : `tests/navigateur/v101.mjs` (faux NAS ; vols INVENTÉS : IFR / VFR, CdB / Inst., 0 / 1 / 2 approches, mission connue / nouvelle,
+copilote connu / inconnu, avion par son nom, vol NPF-Q400 inchangé, mise à jour du même id) ; v015, v016, v054 relancés (v054 : attentes
+mises à la règle R234 de la v0.92, que ce test du test complet n'avait pas suivie) ; tests unitaires (v015 : résumé avec provenance /
+mission vides) ; test PHP du NAS (217 vérifications, faux serveur PHP local) ; contrôle local avec le vrai fichier. Ni test rapide ni test complet.
+
 ## v1.00 — 06/12/2026
 
 Remarque R252. Numéro choisi par le pilote : v1.00 après v0.99 (puis 1.01, 1.02…). carnet.php v5, NPF-Q400 et format NPF-Q400 inchangés ;

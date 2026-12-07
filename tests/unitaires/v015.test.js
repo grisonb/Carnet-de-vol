@@ -76,6 +76,6 @@ test('même id déjà enregistré : à jour (retrait discret) ou mise à jour av
 
 test('ligne de la liste : date, avion, trajet, bloc', () => {
   const r = resumeNpf(volNpf({ blocDepart: '23:30', blocArrivee: '01:10', escales: ['LFKB'], feux: [{ heure: '23:50', lat: 1, lon: 1 }] }), AVIONS);
-  assert.deepEqual(r, { date: '14/08/2025', avion: 'ZX2 F-XZZB', trajet: 'LFMN → LFKB → LFKJ', bloc: '23:30 → 01:10 UTC (J+1) · 1h40', feux: 1, avionConnu: true, avionsMemeNom: 0 });
+  assert.deepEqual(r, { date: '14/08/2025', avion: 'ZX2 F-XZZB', trajet: 'LFMN → LFKB → LFKJ', bloc: '23:30 → 01:10 UTC (J+1) · 1h40', feux: 1, avionConnu: true, avionsMemeNom: 0, provenance: '', mission: '' }); // v1.01 : provenance et mission vides pour NPF-Q400
   assert.equal(resumeNpf(volNpf({ depart: undefined, arrivee: undefined, nomAvion: undefined, immat: 'F-XZZZ' }), AVIONS).trajet, 'Terrains à compléter');
 });

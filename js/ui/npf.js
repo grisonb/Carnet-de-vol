@@ -8,7 +8,7 @@ import { $, esc, toast, ouvrirOutil, fermerOutil } from './commun.js';
 import { etat, avionDe, enConsultation, reglage } from '../etat.js';
 import { terrain } from '../terrains.js';
 import { requete, configNas, nasRefuse, noterRefus } from './nas.js';
-import { volNpfValide, resumeNpf, volDejaEnregistre, dejaAJour, brouillonNpf, differencesNpf } from '../npf.js';
+import { volNpfValide, resumeNpf, volDejaEnregistre, dejaAJour, brouillonNpf, differencesNpf, estFicheSuivi } from '../npf.js';
 
 let attente = [];            // vols NPF en attente (valides, pas encore enregistrés à jour dans le carnet)
 let ouvrirBrouillon = () => {};
@@ -21,7 +21,9 @@ function majBandeau() {
   if (!b) return;
   const n = attente.length;
   b.hidden = !n;
-  b.textContent = n ? `${n} vol${n > 1 ? 's' : ''} à importer depuis NPF-Q400 ›` : '';
+  // v1.01 (R253) : vols venus de la fiche de suivi de vol (même NAS, même dépôt) : provenance dans le bandeau
+  const fiches = attente.filter(estFicheSuivi).length, depuis = !fiches ? 'NPF-Q400' : fiches === n ? 'la fiche de suivi de vol' : 'NPF-Q400 et la fiche de suivi';
+  b.textContent = n ? `${n} vol${n > 1 ? 's' : ''} à importer depuis ${depuis} ›` : '';
   // v0.35 (R85) : vols de simulation (NPF-Q400-RUN) parmi eux : bandeau rouge
   const k = attente.filter(x => x.simulation === true).length;
   b.classList.toggle('avec-sim', k > 0);
@@ -99,7 +101,7 @@ export function volNpfEnregistre(id) {
 export function ignorerVolNpf(n, apres = () => {}) {
   const r = resumeNpf(n, avions());
   const o = ouvrirOutil('Ignorer ce vol ?', `
-    <div class="sec resume"><h3>Ignorer ce vol envoyé par NPF-Q400 ?</h3>
+    <div class="sec resume"><h3>Ignorer ce vol envoyé par ${r.provenance ? 'la fiche de suivi de vol' : 'NPF-Q400'} ?</h3>
       <p><b>${esc(r.date)}</b> · ${esc(r.avion)}</p><p>${esc(r.trajet)} · ${esc(r.bloc)}</p></div>
     <p class="hint">Il est retiré du NAS et n'entre pas dans le carnet. Ton carnet ne change pas.</p>
     <button type="button" class="bigbtn" id="ni-ok" style="background:var(--feu)">Oui, ignorer ce vol</button>
@@ -127,7 +129,8 @@ export function ecranVolsNpf() {
   const lignes = attente.map(n => {
     const r = resumeNpf(n, avions()), deja = volDejaEnregistre(etat.vols, n.id);
     return `<div class="npf-ligne"><button type="button" class="pitem npfv" data-npf="${esc(n.id)}">
-        ${r.simulation ? '<span class="sim-bandeau sim-ligne">SIMULATION VOL</span>' : ''}<b>${esc(r.date)} · ${esc(r.avion)}</b><span>${esc(r.trajet)}</span><span class="num">${esc(r.bloc)}</span>
+        ${r.simulation ? '<span class="sim-bandeau sim-ligne">SIMULATION VOL</span>' : ''}${r.provenance ? `<span class="npf-prov">${esc(r.provenance)}</span>` : ''}<b>${esc(r.date)} · ${esc(r.avion)}</b><span>${esc(r.trajet)}</span><span class="num">${esc(r.bloc)}</span>
+        ${r.mission ? `<span class="npf-mi">${esc(r.mission)}</span>` : ''}
         ${r.feux ? `<span class="npf-feux">${r.feux} feu${r.feux > 1 ? 'x' : ''}</span>` : ''}
         ${deja ? '<span class="npf-maj">Déjà dans le carnet : mise à jour</span>' : ''}
         ${r.avionConnu ? '' : `<span class="npf-inc">${r.avionsMemeNom ? 'Plusieurs avions de ce nom : à choisir' : 'Avion à choisir ou à ajouter'}</span>`}</button>

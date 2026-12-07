@@ -1442,3 +1442,6 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 .fl-tete>.fl-bloc,.fl-tete>.fl-tps{grid-row:1;align-self:start}
 .flight .fl-top.fl-tete>.fl-route{margin-top:-3px} /* au plus près du cadre du temps de vol (sans le toucher) : la carte ne grandit presque pas */
 .flight .fl-top.fl-tete>.fl-cs{align-self:start;margin-top:5.5px} /* la ligne de la date a la hauteur du cadre du temps de vol : le CS reste au milieu de la date */
+/* v1.01 (R253) : vol venu de la fiche de suivi de vol, dans la liste des vols à importer */
+.npf-prov{display:inline-block;align-self:flex-start;font-size:12.5px;font-weight:800;color:#1f4e79;background:#e6eef8;border:1px solid #1f4e79;border-radius:8px;padding:1px 7px;margin-bottom:2px}
+.npf-mi{font-size:13px;font-weight:700;color:var(--muted)}
