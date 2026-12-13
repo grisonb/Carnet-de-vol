@@ -6,7 +6,7 @@
 
 import { $, esc, codeAvecDrapeau, codeEcart, enchainerDates, toast, FLECHE, CHEVRON, fleches } from './commun.js';
 import { ordrePapierRecent, refValide, racinePapier, orphelinsPapier, texteDoublePage } from '../papier.js';
-import { paginationActuelle, texteLigne } from './papier.js';
+import { paginationActuelle, texteLigne, ouvrirTotauxPage } from './papier.js';
 import { etat, avionDe, reglage, enregistrerReglage, ecrireReglageDiscret, nomAfficheVol, enregistrerVol } from '../etat.js';
 import { estAReporter, basculerReport, nbAReporter } from '../report.js';
 import { anomaliesActuelles, TRIANGLE } from './anomalies.js';
@@ -268,7 +268,7 @@ function annoncerOrphelinsPapier() {
 function finDePage(v) {
   const f = paginationActuelle().fin.get(v.id);
   // v0.91 (R231) : à chaque changement de page (repère importé, clôture à la main ou toute seule) ; changement de carnet : « Fin carnet C »
-  return f ? `<div class="fin-page${f.type === 'carnet' ? ' fin-carnet' : ''}" data-fin="${esc(v.id)}"><span>${f.type === 'carnet' ? `Fin carnet ${f.carnet}` : `Fin page ${texteDoublePage(f.page)} · carnet ${f.carnet}`}</span></div>` : '';
+  return f ? `<div class="fin-page${f.type === 'carnet' ? ' fin-carnet' : ''}" data-fin="${esc(v.id)}"><span role="button">${f.type === 'carnet' ? `Fin carnet ${f.carnet}` : `Fin page ${texteDoublePage(f.page)} · carnet ${f.carnet}`}</span></div>` : '';
 }
 let filtreAnomalies = false;
 function majBoutonAnomalies() {
@@ -645,6 +645,9 @@ export function initCarnet(ouvrir) {
       if (v) demanderSuppression(v, dateFr(dateAffichee(v)));
       return;
     }
+    // v1.06 (R260) : appui sur la bulle « Fin page » / « Fin carnet » : totaux de bas de page du carnet papier
+    const fp = e.target.closest('.fin-page[data-fin] span');
+    if (fp) return ouvrirTotauxPage(fp.parentElement.dataset.fin);
     const voir = e.target.closest('[data-voir]');
     if (voir) return voirDansCarnet(voir.dataset.voir);
     const b = e.target.closest('.flight');

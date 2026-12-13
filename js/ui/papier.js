@@ -106,3 +106,50 @@ function ecranImport(a) {
   });
 }
 export function initPapier() { $('#pl-papier').addEventListener('click', ecranPapier); }
+
+// ---------- v1.06 (R260) : totaux de bas de page du carnet papier (bulle « Fin page » / « Fin carnet » de l'accueil) ----------
+// Lecture seule : rien n'est enregistré. Même tableau pour toutes les bulles ; « Fin carnet » = dernière page de ce carnet.
+import { totauxDePage, casesTemps } from '../totaux-papier.js';
+import { dixiemesAvion } from '../vols-groupes.js';
+const LIGNES_TP = [['TOTAL DE LA PAGE', 'Total this page'], ['TOTAL DES PAGES PRÉCÉDENTES', 'Total from previous pages'], ['TOTAL TEMPS', 'Total time']];
+const nb = n => (n ? String(n) : '');
+// Une case de temps coupée en deux : heures | dixièmes (ou minutes)
+const tps = (c, k, rs = '') => `<td class="tp-h" data-k="${k}"${rs}>${c[0]}</td><td class="tp-m" data-k="${k}"${rs}>${c[1]}</td>`;
+export function htmlTotauxPage(r) {
+  const { page, precedentes } = r.totaux, dx = r.dixiemes;
+  const col = k => casesTemps(page[k], precedentes[k], dx);
+  const seMe = casesTemps(page.se + page.me, precedentes.se + precedentes.me, dx);
+  const c = Object.fromEntries(['se', 'me', 'mp', 'total', 'nuit', 'ifr', 'cdb', 'copi', 'dc', 'inst', 'sim'].map(k => [k, col(k)]));
+  const n = k => [page[k], precedentes[k], page[k] + precedentes[k]];
+  const att = { j: n('attJour'), n: n('attNuit'), a: n('approches') };
+  const rs = ' rowspan="2"';
+  let g = `<table class="tp-t tp-g" data-cote="gauche"><thead><tr><th rowspan="2"></th><th colspan="4">5 · MONO-PILOTE</th><th colspan="2" rowspan="2">5 · MULTI-PILOTE</th>`
+    + `<th colspan="2" rowspan="2">6 · TEMPS TOTAL</th><th colspan="2">8 · ATT.</th><th rowspan="2">9 · APP. IFR</th></tr>`
+    + `<tr><th colspan="2">SE</th><th colspan="2">ME</th><th>JOUR</th><th>NUIT</th></tr></thead><tbody>`;
+  LIGNES_TP.forEach(([fr, en], i) => {
+    g += `<tr data-l="${i}"><td class="tp-lab"${rs}>${fr}<br><i>${en}</i></td>${tps(c.se[i], 'se')}${tps(c.me[i], 'me')}${tps(c.mp[i], 'mp', rs)}${tps(c.total[i], 'total', rs)}`
+      + `<td class="tp-n" data-k="attJour"${rs}>${nb(att.j[i])}</td><td class="tp-n" data-k="attNuit"${rs}>${nb(att.n[i])}</td><td class="tp-n" data-k="approches"${rs}>${nb(att.a[i])}</td></tr>`
+      + `<tr class="tp-seme" data-l="${i}"><td colspan="2" class="tp-se">SE + ME</td>${tps(seMe[i], 'seme')}</tr>`;
+  });
+  g += '</tbody></table>';
+  let d = `<table class="tp-t tp-d" data-cote="droite"><thead><tr><th colspan="4">10 · CONDITIONS</th><th colspan="8">11 · FONCTION</th><th colspan="2">12 · SIMU</th></tr>`
+    + `<tr><th colspan="2">NUIT</th><th colspan="2">IFR</th><th colspan="2">CDB</th><th colspan="2">COPI</th><th colspan="2">DC</th><th colspan="2">INSTR</th><th colspan="2">DURÉE</th></tr></thead><tbody>`;
+  for (let i = 0; i < 3; i++) d += `<tr data-l="${i}">${['nuit', 'ifr', 'cdb', 'copi', 'dc', 'inst', 'sim'].map(k => tps(c[k][i], k)).join('')}</tr>`;
+  d += `<tr><td colspan="14" class="tp-cert">Je certifie que les informations de ce carnet sont exactes.<br>I certify that the entries in this log are true.<span>Signature du pilote · Pilot's Signature</span></td></tr></tbody></table>`;
+  return `<div class="tp-pages"><section class="tp-p"><h4>Page de gauche</h4><div class="tp-scroll">${g}</div></section>`
+    + `<section class="tp-p"><h4>Page de droite</h4><div class="tp-scroll">${d}</div></section></div>`;
+}
+export function ouvrirTotauxPage(finId) {
+  const pg = paginationActuelle(), f = pg.fin.get(finId);
+  if (!f) return;
+  const parType = reglage('dixiemesTypes');
+  const r = totauxDePage(pg.ordre, pg.pos, finId, etat.avions, { estDixiemes: v => dixiemesAvion(etat.avions.get(v.avionId), parType) });
+  if (!r) return;
+  $('#tp-t').textContent = `Totaux · page ${texteDoublePage(r.page)} · carnet ${r.carnet}`;
+  $('#tp-sub').textContent = `Bas de page du carnet papier. Heures | ${r.dixiemes ? 'dixièmes' : 'minutes'}, comme tu les écris.`;
+  $('#tp-c').innerHTML = htmlTotauxPage(r);
+  $('#tp-modal').dataset.dixiemes = String(r.dixiemes);
+  $('#tp-modal').hidden = false;
+  $('#tp-x').focus();
+}
+$('#tp-x') && $('#tp-x').addEventListener('click', () => { $('#tp-modal').hidden = true; });

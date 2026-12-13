@@ -1,5 +1,22 @@
 # Journal des versions
 
+## v1.06 — 13/12/2026
+
+Totaux de bas de page du carnet papier. carnet.php v6, format carnet-vol-npf et NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA
+inchangé (contrôle local avec le vrai fichier : totaux (41 rubriques + par avion), PDF de 227 pages, CSV, 63 vols avec « ! » ; identiques
+à la v1.05).
+
+**R260 Totaux de bas de page, depuis la bulle « Fin page ».** Un appui sur une bulle « Fin page 44-45 · carnet 5 » (ou « Fin carnet 5 » :
+dernière page de ce carnet) ouvre une fenêtre centrée « Totaux · page 44-45 · carnet 5 » au format des carnets papier 4 et 5 : TOTAL DE LA
+PAGE, TOTAL DES PAGES PRÉCÉDENTES, TOTAL TEMPS. Page de gauche : mono-pilote SE | ME (+ demi-ligne « SE + ME »), multi-pilote, temps total,
+atterrissages jour | nuit, approches IFR. Page de droite : nuit | IFR, CDB | copi | DC | instr, simu (durée), certification et signature.
+Téléphone : gauche puis droite (défilement horizontal du tableau si besoin) ; iPad paysage : côte à côte. [Fermer] gris. Lecture seule.
+Calcul : mêmes valeurs par vol que le PDF EASA ; page = vols de la page papier (repères), pages précédentes = tous les vols écrits avant,
+depuis le tout premier vol (tous carnets) ; simulations NPF et vols dans le futur exclus. Temps en heures | dixièmes si la page contient un
+vol d'un type « Temps en dixièmes » (Dash 8, CL-415), sinon heures | minutes ; en dixièmes les cumuls sont arrondis au dixième comme le
+papier et la page = total − précédentes (page + précédentes = total, toujours). (totaux-papier.js `totauxDePage`, `casesTemps`, `estFutur` ;
+ui/papier.js `ouvrirTotauxPage` ; fenêtre `#tp-modal`.)
+
 ## v1.05 — 13/12/2026
 
 Trace du vol, confirmations, boutons neutres. carnet.php v6, format carnet-vol-npf et NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet

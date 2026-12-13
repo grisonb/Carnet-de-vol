@@ -335,6 +335,10 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
 - v1.05 : R257 `sansArretsAuxBouts` : début / fin = vrai roulage (`ROULAGE_KT` 5 kt pendant `ROULAGE_S` 20 s, distance réelle ≥ moitié de
   5 kt × durée ; points non valides sautés), plus de point d'arrêt gardé. R258 `.modal.confirm` (centrée) sur trx, fd, ab, tv, feu, rq, ar,
   cpc. R259 classe `neutre` (`--neutre-fond` / `-bord` / `-ink`) pour les boutons neutres (Annuler des confirmations, Non, Retour, Fermer).
+- v1.06 : R260 `js/totaux-papier.js` (pur : `estFutur` (règle du « ! » j), `totauxDePage(ordre, pos, finId, avions, { maintenant, estDixiemes })` ->
+  { carnet, page, totaux: { page, precedentes, total }, dixiemes } avec `valeursVol` de pdf.js, `casesTemps` : heures | minutes ou heures | dixièmes,
+  cumuls arrondis au dixième, page = total − précédentes) ; ui/papier.js `ouvrirTotauxPage(finId)`, `htmlTotauxPage` (cases `[data-k]`, lignes
+  `tr[data-l]`) ; carnet.js : appui sur `.fin-page[data-fin] span` ; fenêtre `#tp-modal` (`.modal.confirm`, `#tp-t`, `#tp-sub`, `#tp-c`, `#tp-x` neutre, COUCHES).
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.
@@ -586,6 +590,8 @@ BOMBING et TRANSPORT s'excluent sur un vol. Suggestions de missions masquées : 
   pays de la nuit du J.1 (ordre, étape suivante, vol pré-saisi, choix gardé, liste « Fr »), Chromium Android 412 px et WebKit iPad.
 - `node tests/navigateur/v105.mjs` : trace sans vitesses parasites ni points isolés à l'arrêt, confirmations centrées, boutons neutres gris
   (Chromium Android 412 px et WebKit iPad, portrait / paysage, clair / sombre).
+- `node tests/navigateur/v106.mjs` : totaux de bas de page (3 pages papier inventées, report, simulation NPF / futur exclus, dernière page = onglet Totaux,
+  dixièmes / minutes, Chromium Android 412 px et WebKit iPad, portrait / paysage).
 - `node tests/navigateur/fluidite.mjs` : 4070 vols inventés, processeur ralenti ×6.
 - `node outils/controle-import.mjs ../donnees-privees/flylog-decode-v1.csv ../donnees-privees/totaux-flylog-reference.json` :
   contrôle avec le VRAI fichier, en local uniquement (rien n'est écrit dans le dépôt).

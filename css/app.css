@@ -1456,3 +1456,26 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 /* v1.01 (R253) : vol venu de la fiche de suivi de vol, dans la liste des vols à importer */
 .npf-prov{display:inline-block;align-self:flex-start;font-size:12.5px;font-weight:800;color:#1f4e79;background:#e6eef8;border:1px solid #1f4e79;border-radius:8px;padding:1px 7px;margin-bottom:2px}
 .npf-mi{font-size:13px;font-weight:700;color:var(--muted)}
+/* v1.06 (R260) : totaux de bas de page du carnet papier (bulle « Fin page ») : téléphone = gauche puis droite (défilement horizontal
+   si besoin) ; écran large (iPad paysage) = côte à côte si ça tient. Cases de temps coupées heures | dixièmes (ou minutes). */
+.fin-page span[role="button"]{cursor:pointer;box-shadow:0 0 0 3px rgba(245,197,66,.35)}
+#tp-modal .tp-box{max-width:min(1000px,100%);gap:8px}
+#tp-modal h3{margin:0;font-size:18px}
+#tp-sub{margin:0;font-size:13px}
+.tp-pages{display:flex;flex-wrap:wrap;gap:10px 14px}
+.tp-p{flex:1 1 360px;min-width:0}
+.tp-p h4{font-size:12px;letter-spacing:.06em;color:var(--muted);margin:4px 0 6px;text-transform:uppercase}
+.tp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tp-t{border-collapse:collapse;font-size:12px;width:100%;min-width:360px;color:var(--ink)}
+.tp-t td,.tp-t th{border:1px solid var(--ink);text-align:center;padding:2px 3px;height:26px;font-variant-numeric:tabular-nums}
+.tp-t th{font-size:10px;font-weight:700;line-height:1.1}
+.tp-lab{font-size:10.5px;line-height:1.15;padding:3px 5px!important;min-width:96px}
+.tp-lab i{color:var(--muted)}
+.tp-t .tp-h{border-right:1px solid var(--muted);text-align:right;font-weight:700;font-size:13px;padding-right:2px}
+.tp-t .tp-m{border-left:none;text-align:left;font-weight:700;font-size:13px;padding-left:2px;width:16px}
+.tp-n{font-weight:700;font-size:13px}
+.tp-se{font-size:10px;font-style:italic;color:var(--muted);white-space:nowrap}
+.tp-cert{text-align:left!important;font-size:10.5px;font-style:italic;vertical-align:top;padding:6px!important}
+.tp-cert span{display:block;text-align:right;margin-top:14px}
+.tp-btns{display:flex;justify-content:flex-end}
+.tp-btns .ghost{min-width:110px}
