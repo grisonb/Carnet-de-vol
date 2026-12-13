@@ -122,7 +122,7 @@ async function fichierChoisi() {
   await pause();
   // Le fichier reste en mémoire le temps de la lecture : seules les lignes « Corrigées » sont gardées
   const r = analyserFlyLog(f.texte, { avions: [...etat.avions.values()] }, typesConnus());
-  if (!r.ok) { c.innerHTML = `<p class="koc">${esc(r.message)}</p><button type="button" class="bigbtn second" id="at-ret">Retour</button>`; c.querySelector('#at-ret').addEventListener('click', ecranAnomaliesTraitees); return; }
+  if (!r.ok) { c.innerHTML = `<p class="koc">${esc(r.message)}</p><button type="button" class="bigbtn second neutre" id="at-ret">Retour</button>`; c.querySelector('#at-ret').addEventListener('click', ecranAnomaliesTraitees); return; }
   const flAvions = new Map([...etat.avions, ...r.avions.map(a => [a.id, a])]);
   const res = rattrapage({ flVols: r.aCreer, flAvions, vols: etat.vols, avions: etat.avions, terrainDe: x => terrain(x), existantes: reglage('anomaliesCorrigees') || [] });
   // v0.63 (R157) : en plus des anomalies corrigées, l'origine FlyLog de tous les champs changés depuis l'import

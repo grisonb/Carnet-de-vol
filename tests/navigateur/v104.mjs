@@ -100,8 +100,10 @@ async function essai(type) {
     await ouvrir(id);
     await p.locator('#carte-zone').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     const m = await mesureTrace();
-    verifier(m.t0 <= tr.debutRoule && m.t0 >= tr.debutRoule - 60000, `${txt} : le profil commence au début du roulage (${(tr.debutRoule - m.t0) / 1000} s avant), pas 10 min plus tôt`);
-    verifier(m.t1 >= tr.finRoule && m.t1 <= tr.finRoule + 60000, `${txt} : le profil finit à la fin du roulage (${(m.t1 - tr.finRoule) / 1000} s après), pas 10 min plus tard`);
+    verifier(Math.abs(m.t0 - tr.debutRoule) <= 60000, // v1.05 (R257) : début = vrai roulage (≥ 5 kt pendant 20 s)
+       `${txt} : le profil commence au début du roulage (${(tr.debutRoule - m.t0) / 1000} s avant), pas 10 min plus tôt`);
+    verifier(Math.abs(m.t1 - tr.finRoule) <= 60000,
+       `${txt} : le profil finit à la fin du roulage (${(m.t1 - tr.finRoule) / 1000} s après), pas 10 min plus tard`);
     verifier(m.carte === m.n && m.n >= 180 && m.n < 200, `${txt} : la carte dessine la même partie (${m.carte} points sur 300 ; roulage gardé)`);
     if (id === 'tr-roule') await p.locator('#carte-zone').screenshot({ path: join(CAPT, `v104-${nom}-trace.png`) });
     // plein écran : même partie

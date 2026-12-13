@@ -2,15 +2,15 @@
 /* Layout : app téléphone, une colonne, barre d'onglets en bas, bouton d'action flottant */
 :root{
   --bg:#edf1f5; --surface:#ffffff; --surface2:#f5f7fa; --ink:#13202e; --muted:#5a6a7b; --line:#d5dde5;
-  --primary:#1f4e79; --primary-ink:#ffffff; --hl:#f2b300; --hl-soft:#fff3cc; --feu:#c62828; --feu-soft:#fde3e1; --ok:#2e7d32;
+  --primary:#1f4e79; --primary-ink:#ffffff; --hl:#f2b300; --hl-soft:#fff3cc; --feu:#c62828; --feu-soft:#fde3e1; --ok:#2e7d32; --neutre-fond:#d5dce4; --neutre-bord:#aeb9c6; --neutre-ink:#13202e;
   --f-num:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif; --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0e1620; --surface:#17222e; --surface2:#1d2a38; --ink:#e7edf3; --muted:#9aabbc; --line:#2b3a4a;
-  --primary:#5b9bd5; --primary-ink:#0b1520; --hl:#f2b300; --hl-soft:#3a3010; --feu:#ef5350; --feu-soft:#3a1c1c; --ok:#66bb6a; color-scheme:dark}}
+  --primary:#5b9bd5; --primary-ink:#0b1520; --hl:#f2b300; --hl-soft:#3a3010; --feu:#ef5350; --feu-soft:#3a1c1c; --ok:#66bb6a; --neutre-fond:#3b4c60; --neutre-bord:#56697f; --neutre-ink:#eef2f6; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0e1620; --surface:#17222e; --surface2:#1d2a38; --ink:#e7edf3; --muted:#9aabbc; --line:#2b3a4a;
-  --primary:#5b9bd5; --primary-ink:#0b1520; --hl:#f2b300; --hl-soft:#3a3010; --feu:#ef5350; --feu-soft:#3a1c1c; --ok:#66bb6a; color-scheme:dark}
+  --primary:#5b9bd5; --primary-ink:#0b1520; --hl:#f2b300; --hl-soft:#3a3010; --feu:#ef5350; --feu-soft:#3a1c1c; --ok:#66bb6a; --neutre-fond:#3b4c60; --neutre-bord:#56697f; --neutre-ink:#eef2f6; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4;
@@ -496,6 +496,11 @@ img{-webkit-user-drag:none}
 :root{--vert-fond:#2e7d32;--rouge-fond:#c62828;--sur-couleur:#ffffff}
 .save.vert,.ghost.vert,.npf-bandeau.vert,.bigbtn.vert{background:var(--vert-fond);color:var(--sur-couleur);border-color:var(--vert-fond)}
 .ghost.annuler,.bigbtn.annuler,.tbtn.annuler{background:var(--rouge-fond);color:var(--sur-couleur);border-color:var(--rouge-fond)}
+/* v1.05 (R259) : boutons neutres (Annuler des confirmations, Fermer, Non, Retour) : fond gris moyen, texte foncé (ni blanc ni rouge) */
+.ghost.neutre,.bigbtn.neutre,.bigbtn.second.neutre{background:var(--neutre-fond);color:var(--neutre-ink);border:1px solid var(--neutre-bord);font-weight:600}
+/* v1.05 (R258) : fenêtres de confirmation au milieu de l'écran (téléphone, iPad, portrait et paysage) */
+.modal.confirm{align-items:center;padding-top:max(12px,env(safe-area-inset-top,0px))}
+.modal.confirm .mbox{max-height:calc(100% - 24px);overflow:auto}
 
 /* v0.21 : photos trouvées sur Internet (crédit sous la photo, fenêtre de choix) */
 .fph-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:6px 0 0}

@@ -439,7 +439,7 @@ export function ecranAnneeFrais(annee) {
     <div id="fa-l">${a.lignes.map(ligne).join('') || '<p class="hint">Aucune ligne cette année.</p>'}</div>
     <div class="tline fr-tot"><span>Total ${anneeOuverte}</span><b id="fa-tot">${euros(a.total)}</b></div>
     <button type="button" class="bigbtn" id="fa-pdf">Exporter ${anneeOuverte} en PDF</button>
-    <button type="button" class="bigbtn second" id="fa-ret">Toutes les années</button>`);
+    <button type="button" class="bigbtn second neutre" id="fa-ret">Toutes les années</button>`);
   // v0.70 (R171) : liste des pays repliée ; un appui la déplie (recherche comprise), un autre la replie
   const plier = ouvert => { $('#fb-plie').hidden = !ouvert; $('#fb-plier').setAttribute('aria-expanded', String(ouvert)); $('#fb-fl').textContent = ouvert ? '▲ Masquer' : '▼ Afficher'; };
   c.querySelector('#fb-plier').addEventListener('click', () => plier($('#fb-plie').hidden));

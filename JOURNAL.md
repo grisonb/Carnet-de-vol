@@ -1,5 +1,33 @@
 # Journal des versions
 
+## v1.05 — 13/12/2026
+
+Trace du vol, confirmations, boutons neutres. carnet.php v6, format carnet-vol-npf et NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet
+EASA inchangé (contrôle local avec le vrai fichier : totaux (41 rubriques + par avion), PDF de 227 pages, CSV, 63 vols avec « ! » ;
+identiques à la v1.04).
+
+**R257 Trace : vitesses parasites à l'arrêt ignorées (suite de R254).** À l'arrêt, le GPS / l'ADS-B donne de petites vitesses (1 à 3 kt) et
+des points isolés que R254 prenait pour un mouvement (trace qui commençait encore 10 min trop tôt). Début de l'affichage = premier moment
+où la vitesse sol reste ≥ 5 kt pendant au moins 20 s (vrai roulage) ; fin = dernier moment de ce type. Un roulage doit aussi avancer
+vraiment (un point isolé qui fait un aller-retour n'en est pas un). Carte, plein écran, profil et axe des heures. Affichage seulement ;
+traces déjà importées comprises ; trace sans ce roulage : entière, comme avant. (profil.js `sansArretsAuxBouts`, `ROULAGE_KT`, `ROULAGE_S`.)
+
+**R258 Confirmations au milieu de l'écran.** Les fenêtres de confirmation s'ouvraient en bas. Elles sont centrées (téléphone, iPad, portrait
+et paysage, par-dessus la carte plein écran) : supprimer la trace, supprimer un vol, abandonner la saisie, temps de vol modifié, déplacer un
+feu, vol antérieur au dernier vol, question « Anomalies traitées », compteurs « ce vol / cet avion / le type » (classe `.modal.confirm`).
+Les fenêtres où l'on tape (personne, terrain, numéro du feu…) restent en bas, au-dessus du clavier.
+
+**R259 Boutons neutres sur fond gris.** Nouveau style `neutre` (fond gris moyen, texte foncé ; en sombre gris bleuté, texte clair) :
+Annuler des confirmations (trace, vol, temps de vol, feu, vol antérieur, compteurs), « Non, garder » (vol : fenêtre et fiche), « Non »,
+« Retour » et « Annuler » de la question « vol antérieur », « Plus tard » (Anomalies traitées), « Fermer » des règles des pastilles,
+« Retour » (compteurs, anomalies traitées, type d'avion) et « Toutes les années » (frais). Supprimer / Abandonner restent rouges.
+Laissés : « Continuer la saisie » (vert : continuer), « Fermer » bleus (pas blancs), boutons blancs d'action (Partager, Tester, Importer,
+Restaurer…, choix « Garder la version… »), choix actifs (Plan / Photo), « Annuler » rouges des fenêtres de saisie et des écrans pleins.
+
+**Tests** : v105 (traces inventées : arrêt avec parasites 1-3 kt et points isolés, vitesse fournie et calculée, roulage, vol ; trace sans
+roulage ; position des confirmations portrait / paysage ; couleurs clair / sombre) en Chromium profil Android 412 px et WebKit iPad, avec
+captures ; contrôle local avec le vrai fichier. v031 et v104 mis à la nouvelle règle (non relancés). Ni test rapide ni test complet (demandé).
+
 ## v1.04 — 13/12/2026
 
 Trace du vol, suppression de la trace, pays de la nuit des frais d'escale. carnet.php v6, format carnet-vol-npf et NPF-Q400 inchangés ; NAS et

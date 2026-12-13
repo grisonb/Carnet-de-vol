@@ -685,7 +685,7 @@ function demanderPortee(cocher, c, a) {
   const choix = [...(cocher ? [['vol', 'Juste pour ce vol']] : []),
     ...(a ? [['avion', `Pour cet avion (${a.immat})`], ['type', `Pour le type (${nomDuType(a)})`]] : []), ['', 'Annuler']];
   $('#cpc-t').textContent = `${cocher ? 'Afficher' : 'Ne plus afficher'} « ${c.nom} »`;
-  $('#cpc-b').innerHTML = choix.map(([k, l]) => `<button type="button" class="ghost${k ? '' : ' annuler'}" data-po="${k}">${esc(l)}</button>`).join('');
+  $('#cpc-b').innerHTML = choix.map(([k, l]) => `<button type="button" class="ghost${k ? '' : ' neutre'}" data-po="${k}">${esc(l)}</button>`).join('');
   $('#cpc-modal').hidden = false;
   return new Promise(ok => {
     $('#cpc-b').onclick = e => { const b = e.target.closest('[data-po]'); if (!b) return; $('#cpc-modal').hidden = true; $('#cpc-b').onclick = null; ok(b.dataset.po || null); };

@@ -294,9 +294,9 @@ try {
   await appuiLongGlisse(T, '#carte-grande .carte-feu[data-feu="0"]', 70, 60, cdp);
   await T.waitForSelector('#feu-modal:not([hidden])', { timeout: 5000 });
   const fen = await T.evaluate(() => ({ t: document.getElementById('feu-t').textContent, oui: document.getElementById('feu-oui').textContent, ouiVert: document.getElementById('feu-oui').classList.contains('vert'),
-    non: document.getElementById('feu-non').textContent, nonRouge: document.getElementById('feu-non').classList.contains('annuler') }));
+    non: document.getElementById('feu-non').textContent, nonRouge: document.getElementById('feu-non').classList.contains('annuler') || document.getElementById('feu-non').classList.contains('neutre') }));
   const deplacee = await centre(T, '#carte-grande .carte-feu[data-feu="0"]');
-  verifier(fen.t === 'Déplacer le feu ici ?' && fen.oui === 'Déplacer' && fen.ouiVert && fen.non === 'Annuler' && fen.nonRouge, 'fenêtre de l\'app « Déplacer le feu ici ? » (Déplacer vert / Annuler rouge)');
+  verifier(fen.t === 'Déplacer le feu ici ?' && fen.oui === 'Déplacer' && fen.ouiVert && fen.non === 'Annuler' && fen.nonRouge, 'fenêtre de l\'app « Déplacer le feu ici ? » (Déplacer vert / Annuler rouge, gris depuis la v1.05 R259)');
   verifier(Math.abs(deplacee.x - avant.x - 70) < 4 && Math.abs(deplacee.y - avant.y - 60) < 4, 'la flamme a suivi le doigt');
   await T.screenshot({ path: join(CAPT, 'v031-07-tel-deplacer-feu.png') });
   await T.click('#feu-non'); await attendre(T, 300);

@@ -50,7 +50,7 @@ function ficheCompteur(cle) {
     ${suppr ? '<button type="button" class="bigbtn second" id="cp-del" style="color:var(--feu)">Supprimer</button>' : ''}
     ${x && !suppr ? `<button type="button" class="bigbtn second" id="cp-masq">${x.masque ? 'Réafficher' : 'Masquer'}</button>
       <p class="hint">${x.masque ? 'Masqué : plus proposé dans la saisie.' : 'Masquer : il n\'est plus proposé.'} Ses valeurs restent dans tes vols, tes totaux et le CSV.</p>` : ''}
-    <button type="button" class="bigbtn second" id="cp-no">Retour</button>`);
+    <button type="button" class="bigbtn second neutre" id="cp-no">Retour</button>`);
   const fiches = () => ({ ...(reglage('compteursFiches') || {}) });
   c.querySelector('#cp-tot').addEventListener('click', e => { totaux = !totaux; e.currentTarget.setAttribute('aria-checked', String(totaux)); });
   c.querySelector('#cp-no').addEventListener('click', ecranCompteurs);

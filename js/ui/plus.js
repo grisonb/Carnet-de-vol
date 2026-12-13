@@ -278,7 +278,7 @@ function editerType(t) {
     <div class="sec" id="te-dxsec"><h3>Temps en dixièmes</h3>
       <div class="tline"><span id="te-dx-l">Temps en dixièmes</span><button type="button" class="sw" role="switch" id="te-dx" aria-checked="false" aria-labelledby="te-dx-l"><span></span></button></div>
       <p class="hint">Les vols de ce type affichent leurs temps en dixièmes d'heure (1h24 → 1.4) sur l'accueil et dans la fiche du vol, et se saisissent en dixièmes (0.2 = 12 min). Totaux, PDF et CSV restent en heures et minutes.</p></div>
-    <button type="button" class="bigbtn" id="te-ok">Enregistrer</button><button type="button" class="bigbtn second" id="te-no">Retour</button>`);
+    <button type="button" class="bigbtn" id="te-ok">Enregistrer</button><button type="button" class="bigbtn second neutre" id="te-no">Retour</button>`);
   // v0.56 (R144) : compteurs par défaut du type (réglage « compteursTypes » ; jamais changé : compteurs de départ)
   let cases = compteursDuType(v.code, v, reglage('compteursTypes'), reglage('compteurs'));
   const casesDepart = JSON.stringify(cases);

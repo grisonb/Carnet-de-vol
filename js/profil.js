@@ -130,11 +130,13 @@ export function graduationsTemps(t0, t1, n = 4) {
   return l;
 }
 
-// v1.04 (R254) : avion à l'arrêt au début et à la fin de la trace : pas affiché (carte, profil, axe des heures).
-// Seuls les points arrêtés (vitesse sol ≤ ARRET_KT) AVANT le premier mouvement et APRÈS le dernier sont coupés ; le roulage reste.
-// On garde le dernier point arrêté avant le départ et le premier après l'arrivée (positions de départ et d'arrivée).
-// Trace sans heure, sans vitesse, entièrement arrêtée ou mal rangée : rendue telle quelle. AFFICHAGE SEULEMENT (rien n'est enregistré).
-export const ARRET_KT = 2;
+// v1.04 (R254) puis v1.05 (R257) : avion à l'arrêt au début et à la fin de la trace : pas affiché (carte, profil, axe des heures).
+// Début = premier moment où la vitesse sol reste ≥ ROULAGE_KT pendant au moins ROULAGE_S (vrai roulage) ; fin = dernier moment de ce type.
+// Petites vitesses parasites (1-3 kt) et points isolés avant / après : coupés. Un « roulage » doit aussi avancer vraiment (distance à vol
+// d'oiseau ≥ la moitié de ROULAGE_KT sur sa durée) : un point aberrant (aller-retour) qui gonfle la vitesse calculée n'en est pas un.
+// Trace sans heure, mal rangée ou sans ce roulage : rendue entière. AFFICHAGE SEULEMENT (rien n'est enregistré).
+export const ROULAGE_KT = 5;
+export const ROULAGE_S = 20;
 export function sansArretsAuxBouts(points) {
   const pts = points || [];
   if (pts.length < 3) return pts;
@@ -142,12 +144,24 @@ export function sansArretsAuxBouts(points) {
     const p = pts[i];
     if (!p || !fini(p[0]) || !fini(p[1]) || !fini(p[2]) || (i && p[0] < pts[i - 1][0])) return pts;
   }
-  const gs = pts.some(p => fini(p[4])) ? vitessesFournies(pts) : vitessesCalculees(pts, positionsValides(pts));
-  const bouge = i => gs[i] !== null && gs[i] > ARRET_KT;
+  const ok = positionsValides(pts);
+  const gs = pts.some(p => fini(p[4])) ? vitessesFournies(pts) : vitessesCalculees(pts, ok);
+  const vite = i => ok[i] && gs[i] !== null && gs[i] >= ROULAGE_KT;
+  const avance = (i, j) => distance(pts[i], pts[j]) >= 0.5 * ROULAGE_KT / NOEUD * (Math.abs(pts[j][0] - pts[i][0]) / 1000);
+  // roulage qui part de i (sens +1) ou qui finit en i (sens -1) : toutes les vitesses ≥ ROULAGE_KT pendant ROULAGE_S
+  const roulage = (i, sens) => {
+    if (!vite(i)) return false;
+    for (let j = i + sens; j >= 0 && j < pts.length; j += sens) {
+      if (!ok[j]) continue;
+      if (!vite(j)) return false;
+      if (Math.abs(pts[j][0] - pts[i][0]) >= ROULAGE_S * 1000) return avance(i, j);
+    }
+    return false;
+  };
   let a = 0, b = pts.length - 1;
-  while (a <= b && !bouge(a)) a++;
-  if (a > b) return pts;
-  while (!bouge(b)) b--;
-  const r = pts.slice(Math.max(0, a - 1), Math.min(pts.length, b + 2));
+  while (a < pts.length && !roulage(a, 1)) a++;
+  if (a >= pts.length) return pts;
+  while (b > a && !roulage(b, -1)) b--;
+  const r = pts.slice(a, b + 1);
   return r.length >= 2 && r[r.length - 1][0] > r[0][0] ? r : pts;
 }

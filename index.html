@@ -247,7 +247,7 @@
       <h3>Supprimer</h3>
       <button type="button" id="del" class="ghost" style="color:var(--feu);border-color:var(--feu)">Supprimer ce vol</button>
       <div id="del-confirm" hidden style="display:grid;gap:8px"><p>Supprimer définitivement ce vol du carnet ?</p>
-        <div class="row2"><button type="button" class="ghost" id="del-no">Non, garder</button><button type="button" class="ghost" id="del-yes" style="background:var(--feu);color:#fff;border-color:var(--feu)">Oui, supprimer</button></div></div>
+        <div class="row2"><button type="button" class="ghost neutre" id="del-no">Non, garder</button><button type="button" class="ghost" id="del-yes" style="background:var(--feu);color:#fff;border-color:var(--feu)">Oui, supprimer</button></div></div>
     </div>
     <p class="apname bad" id="f-err" style="text-align:center;font-size:15px"></p>
     <!-- v0.72 (R186) : plus de grand bouton « Enregistrer » en bas (il cachait le bas de la fiche) : Valider (bandeau) -->
@@ -455,7 +455,7 @@
   <div id="rm-masq-z" style="display:grid;gap:6px"><h3 style="font-size:15px">Suggestions masquées</h3>
     <p class="hint">Missions retirées des suggestions (glissé à gauche dans la saisie). Les vols enregistrés ne changent pas.</p>
     <div id="rm-masq" style="display:grid;gap:6px"></div></div>
-  <button type="button" class="ghost" id="rm-x">Fermer</button>
+  <button type="button" class="ghost neutre" id="rm-x">Fermer</button>
 </div></div>
 
 <!-- Terrain intermédiaire -->
@@ -521,11 +521,11 @@
 </div></div>
 <!-- v0.58 (R150) : temps de vol changé en modifiant un vol enregistré -->
 <!-- v0.62 (R156), v0.63 (R157) : une seule question, au premier lancement : retrouver les modifications faites avant, dans le fichier FlyLog -->
-<div class="modal" id="rq-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rq-t" style="z-index:33"><div class="mbox">
+<div class="modal confirm" id="rq-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rq-t" style="z-index:33"><div class="mbox">
   <h3 id="rq-t">Anomalies traitées</h3>
   <p id="rq-txt">Compléter avec toutes les modifications déjà faites ?</p>
   <p class="hint" id="rq-hint">Le fichier est lu sur cet appareil seulement ; il n'est ni gardé, ni envoyé au NAS.</p>
-  <div class="row2"><button type="button" class="ghost annuler" id="rq-non">Plus tard</button><button type="button" class="ghost vert" id="rq-oui">Choisir le fichier FlyLog d'origine</button></div>
+  <div class="row2"><button type="button" class="ghost neutre" id="rq-non">Plus tard</button><button type="button" class="ghost vert" id="rq-oui">Choisir le fichier FlyLog d'origine</button></div>
 </div></div>
 <input type="file" id="file-rq" accept=".csv,text/csv" hidden>
 <!-- v0.68 (R166) : détachement (frais d'escale) -->
@@ -544,36 +544,36 @@
   <button type="button" class="ghost dt-del" id="dt-del" hidden>Supprimer le détachement</button>
 </div></div>
 <!-- v0.85 (R220) : vol validé plus ancien que le dernier vol : écrit en retard sur le carnet papier ? Puis après quel vol -->
-<div class="modal" id="ar-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ar-t" style="z-index:33"><div class="mbox">
+<div class="modal confirm" id="ar-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ar-t" style="z-index:33"><div class="mbox">
   <button type="button" id="ar-x" hidden>Retour à la fiche</button>
   <div id="ar-q"><h3 id="ar-t">Vol antérieur au dernier vol</h3><p id="ar-txt"></p>
     <!-- v0.92 (R233) : Annuler à gauche (retour à la fiche, rien d'enregistré), Non et Oui à droite -->
-    <div class="ar-bts"><button type="button" class="ghost annuler" id="ar-qann">Annuler</button><span><button type="button" class="ghost" id="ar-non">Non</button><button type="button" class="ghost vert" id="ar-oui">Oui</button></span></div></div>
+    <div class="ar-bts"><button type="button" class="ghost neutre" id="ar-qann">Annuler</button><span><button type="button" class="ghost neutre" id="ar-non">Non</button><button type="button" class="ghost vert" id="ar-oui">Oui</button></span></div></div>
   <div id="ar-c" hidden><h3>Écrit sur le papier après le vol du…</h3><div id="ar-l"></div>
-    <div class="row2"><button type="button" class="ghost annuler" id="ar-ann">Annuler</button><button type="button" class="ghost vert" id="ar-ok">Valider</button></div></div>
+    <div class="row2"><button type="button" class="ghost neutre" id="ar-ann">Annuler</button><button type="button" class="ghost vert" id="ar-ok">Valider</button></div></div>
   <div id="ar-a" hidden><h3>Après le vol du…</h3>
     <div class="pa-cherche"><input id="ar-date" class="pa-jour" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AAAA" aria-label="Date du vol après lequel ce vol est écrit">
       <button type="button" class="pa-cal-b" id="ar-cal-b" aria-label="Choisir la date dans le calendrier"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4.5" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h16M7.5 2.5v4M14.5 2.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <input type="date" id="ar-cal" class="pa-cal" tabindex="-1" aria-hidden="true"></div>
     <div id="ar-vl" class="pa-l"></div>
-    <div class="row2"><button type="button" class="ghost" id="ar-ret">Retour</button><button type="button" class="ghost vert" id="ar-ok2">Valider</button></div></div>
+    <div class="row2"><button type="button" class="ghost neutre" id="ar-ret">Retour</button><button type="button" class="ghost vert" id="ar-ok2">Valider</button></div></div>
 </div></div>
-<div class="modal" id="tv-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tv-t" style="z-index:33"><div class="mbox">
+<div class="modal confirm" id="tv-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tv-t" style="z-index:33"><div class="mbox">
   <h3 id="tv-t">Temps de vol modifié</h3>
   <p id="tv-txt"></p>
-  <div class="row2"><button type="button" class="ghost annuler" id="tv-no">Annuler</button><button type="button" class="ghost vert" id="tv-ok">Enregistrer quand même</button></div>
+  <div class="row2"><button type="button" class="ghost neutre" id="tv-no">Annuler</button><button type="button" class="ghost vert" id="tv-ok">Enregistrer quand même</button></div>
 </div></div>
-<div class="modal" id="cpc-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cpc-t" style="z-index:33"><div class="mbox">
+<div class="modal confirm" id="cpc-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cpc-t" style="z-index:33"><div class="mbox">
   <h3 id="cpc-t"></h3>
   <div id="cpc-b" style="display:grid;gap:8px"></div>
 </div></div>
 
 <!-- Confirmation : supprimer un vol (carnet officiel) -->
-<div class="modal" id="fd-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fd-t" style="z-index:32"><div class="mbox">
+<div class="modal confirm" id="fd-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fd-t" style="z-index:32"><div class="mbox">
   <h3 id="fd-t">Supprimer ce vol ?</h3>
   <p id="fd-txt" style="font-size:15px"></p>
   <p class="hint">Il sera retiré du carnet et des totaux.</p>
-  <div class="row2"><button type="button" class="ghost" id="fd-no">Non, garder</button><button type="button" class="ghost" id="fd-yes" style="background:var(--feu);color:#fff;border-color:var(--feu)">Oui, supprimer</button></div>
+  <div class="row2"><button type="button" class="ghost neutre" id="fd-no">Non, garder</button><button type="button" class="ghost" id="fd-yes" style="background:var(--feu);color:#fff;border-color:var(--feu)">Oui, supprimer</button></div>
 </div></div>
 
 <!-- Flèche retour Android pendant une saisie modifiée -->
@@ -592,12 +592,12 @@
   <button type="button" class="bigbtn second annuler" id="ph-x">Annuler</button>
 </div></div>
 <!-- v1.04 (R255) : confirmation avant de supprimer la trace importée d'un vol (comme « Supprimer ce vol » : Annuler neutre, Supprimer rouge) -->
-<div class="modal" id="trx-modal" hidden role="dialog" aria-modal="true" aria-labelledby="trx-t" style="z-index:34"><div class="mbox">
+<div class="modal confirm" id="trx-modal" hidden role="dialog" aria-modal="true" aria-labelledby="trx-t" style="z-index:34"><div class="mbox">
   <h3 id="trx-t">Supprimer la trace de ce vol ?</h3>
   <p class="hint" style="font-size:15px">Le vol reste dans le carnet.</p>
-  <div class="row2"><button type="button" class="ghost" id="trx-no">Annuler</button><button type="button" class="ghost" id="trx-ok" style="background:var(--feu);color:#fff;border-color:var(--feu)">Supprimer</button></div>
+  <div class="row2"><button type="button" class="ghost neutre" id="trx-no">Annuler</button><button type="button" class="ghost" id="trx-ok" style="background:var(--feu);color:#fff;border-color:var(--feu)">Supprimer</button></div>
 </div></div>
-<div class="modal" id="ab-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ab-t" style="z-index:34"><div class="mbox">
+<div class="modal confirm" id="ab-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ab-t" style="z-index:34"><div class="mbox">
   <h3 id="ab-t">Abandonner la saisie ?</h3>
   <p class="hint" style="font-size:15px">Ce que tu as tapé pour ce vol ne sera pas enregistré.</p>
   <div class="row2"><button type="button" class="ghost vert" id="ab-no">Continuer la saisie</button><button type="button" class="ghost" id="ab-yes" style="background:var(--feu);color:#fff;border-color:var(--feu)">Abandonner</button></div>
@@ -633,10 +633,10 @@
 </div></div>
 
 <!-- v0.31 (R72) : « Déplacer le feu ici ? » / « Supprimer ce feu ? » (Carte du vol) -->
-<div class="modal" id="feu-modal" hidden role="dialog" aria-modal="true" aria-labelledby="feu-t" style="z-index:36"><div class="mbox">
+<div class="modal confirm" id="feu-modal" hidden role="dialog" aria-modal="true" aria-labelledby="feu-t" style="z-index:36"><div class="mbox">
   <h3 id="feu-t">Déplacer le feu ici ?</h3>
   <p class="hint" id="feu-txt" style="font-size:15px"></p>
-  <div class="row2"><button type="button" class="ghost annuler" id="feu-non">Annuler</button><button type="button" class="ghost vert" id="feu-oui">Déplacer</button></div>
+  <div class="row2"><button type="button" class="ghost neutre" id="feu-non">Annuler</button><button type="button" class="ghost vert" id="feu-oui">Déplacer</button></div>
 </div></div>
 
 <!-- Écran générique plein écran (exports, import, contrôle, types, personnes) -->
