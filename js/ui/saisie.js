@@ -32,7 +32,7 @@ import { volsGroupesAvion, alerteTemps, dixiemesAvion } from '../vols-groupes.js
 import { anomaliesDe } from './anomalies.js';
 import { ignorer } from '../anomalies.js';
 import { anomaliesAvant, noterCorrection } from './anomalies-traitees.js';
-import { afficherFrais, fraisPourNouveauVol, fraisEnAttente, fraisAttenduPour, validerFrais, abandonnerFrais, majFraisNouveau, majPaysNuit, poserFraisNouveau, fraisNouveauActuel, j2DOfficePour } from './frais.js';
+import { afficherFrais, fraisPourNouveauVol, fraisEnAttente, fraisAttenduPour, validerFrais, abandonnerFrais, majFraisNouveau, majPaysNuit, poserFraisNouveau, fraisNouveauActuel, j2DOfficePour, poserFraisRecu } from './frais.js';
 
 let F = null;          // brouillon du vol en cours
 let quitter = () => {};
@@ -968,6 +968,7 @@ export function ouvrirSaisie(vol, opts = {}) {
   afficherFrais({ id: vol ? vol.id : null, date: () => (instants() || {}).dateUTC || $('#f-date').value, change: majBoutons,
     courant: volCourantFrais }); // v1.04 (R256) : arrivée tapée dans la fiche -> pays de la nuit du J.1 // v0.68 (R166) ; v0.71 (R183) : Valider
   if (!vol) majFraisNouveau(); // v0.86 (R224) : J.2 d'office le lendemain d'un J.1
+  if (brouillon && brouillon.frais) poserFraisRecu(brouillon.frais); // v1.07 (R261) : case de frais envoyée par la fiche de suivi de vol
   poserTitre(vol, brouillon); // v0.86 (R222)
   recap(); apercu();
   F.empreinte = empreinte();

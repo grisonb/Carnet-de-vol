@@ -124,6 +124,11 @@ export const estFicheSuivi = n => !!n && n.source === SOURCE_FICHE;
 export const reglesNpf = n => { const r = texte(n && n.regles).toUpperCase(); return r === 'IFR' ? true : r === 'VFR' ? false : null; };
 export const fonctionNpf = n => ({ CDB: 'cdb', INST: 'inst' })[texte(n && n.fonction).toUpperCase()] || null;
 export const missionNpf = n => texte(n && n.mission).replace(/\s+/g, ' ').slice(0, 120);
+// v1.07 (R261) : case des frais d'escale envoyée par la fiche de suivi de vol : 'journee' | 'j1' | 'j2' ; null : absente, invalide,
+// « detachement » (découle des dates d'un détachement), vol de simulation ou autre source (NPF-Q400) -> comme avant
+export const FRAIS_RECUS = ['journee', 'j1', 'j2'];
+export const fraisNpf = n => (estFicheSuivi(n) && n.simulation !== true && n.frais && typeof n.frais === 'object'
+  && FRAIS_RECUS.includes(n.frais.type) ? n.frais.type : null);
 
 // Brouillon de vol à partir d'un vol NPF.
 // avions, personnes : listes ; vols : le carnet (numéro de feu suivant) ; terrain : table des terrains (escales).
@@ -148,6 +153,7 @@ export function brouillonNpf(n, { avions = [], vols = [], personnes = [], terrai
     copilote: copi.tri, copilotePersonne: copi.personne,
     // v1.01 (R253) : fiche de suivi de vol (null / '' : non fourni)
     source: estFicheSuivi(n) ? SOURCE_FICHE : '', regleIFR: reglesNpf(n), fonction: fonctionNpf(n), approches: entier(n.approches), mission: missionNpf(n),
+    frais: fraisNpf(n), // v1.07 (R261)
   };
 }
 

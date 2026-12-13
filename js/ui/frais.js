@@ -81,6 +81,23 @@ export function poserFraisNouveau(f, { reprise: suit = false } = {}) {
   majFraisNouveau();
 }
 export const fraisNouveauActuel = () => fraisNouveau;
+// v1.07 (R261) : case reçue avec un vol de la fiche de suivi de vol (brouillon ouvert) : posée EXACTEMENT comme un appui sur la case
+// (changerCase : choix unique, recopie aux vols du même jour sans case sauf décochés à la main, J.2 tout seul le lendemain d'un J.1 ;
+// pays du J.1 déduit de l'arrivée comme d'habitude), en attente jusqu'à « Enregistrer ». Marquée `depot` (vient de la fiche).
+// Rien n'est posé : date dans un détachement (prioritaire) ; vol déjà enregistré dont la case a été choisie à la main (cochée sans
+// `auto` ni `depot`, ou décochée à la main). Déjà la bonne case : gardée (jamais décochée par la reprise). Renvoie true si posée.
+export function poserFraisRecu(t) {
+  if (!ctx || enConsultation() || !['journee', 'j1', 'j2'].includes(t)) return false;
+  const date = dateCourante();
+  if (!date || detachementDe(donneesFrais().detachements, date)) return false;
+  const v = volEnregistre(), f = v && v.frais;
+  if (f && (f.decoche || (f.type && !f.auto && !f.depot))) return false;
+  reprise = null;
+  const cible = v ? v.id : NOUVEAU, cur = fraisCourant();
+  const changes = cur && cur.type === t ? [{ ...(v || { id: NOUVEAU, date }), frais: { ...cur } }] : changerCase(volsAvecNouveau(), cible, t);
+  mettreEnAttente(changes.map(x => { if (x.id !== cible) return x; const { auto: _a, decoche: _d, ...g } = x.frais; return { ...x, frais: { ...g, depot: true } }; }));
+  return true;
+}
 // v0.86 (R224) : vol enregistré dont la date change : J.2 d'office à sa nouvelle date ? (hors détachement)
 export const j2DOfficePour = (date, f, sauf) => !!date && !detachementDe(donneesFrais().detachements, date) && j2DOffice(etat.vols.filter(x => x.id !== sauf), date, f);
 export const fraisEnAttente = () => attente.size > 0 || attenteJours.size > 0;

@@ -69,6 +69,9 @@ une 2e fois », NAS injoignable : rien d'enregistré, le vol reste sur le NAS) ;
 (vol-depot). Appareil sans synchro : comme avant. `oterImportes` (surChangement) : vol reçu par la synchro -> hors de la liste.
 Mise à jour d'un vol déjà importé (même npfId) : comme avant. carnet.php inchangé. Installeur NAS : accepte le voisin `fiche-sync.php`
 (Fiche de suivi de vol) dans /volume1/web/carnet-api, jamais touché, empreinte avant / après.
+v1.07 (R261) : champ facultatif `frais: { type: "journee" | "j1" | "j2" }` des vols de la fiche (npf.js `fraisNpf`) posé à l'ouverture du
+brouillon comme un appui sur la case (ui/frais.js `poserFraisRecu` -> `changerCase`), marqué `depot: true` ; jamais sur une case choisie à la
+main (cochée sans `auto`/`depot`, ou `decoche`), ni dans un détachement, ni pour NPF-Q400 ou une simulation.
 
 ## Hébergement
 

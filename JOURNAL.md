@@ -1,5 +1,19 @@
 # Journal des versions
 
+## v1.07 — 13/12/2026
+
+Frais d'escale envoyés par la fiche de suivi de vol. carnet.php v6 (garde déjà le champ), format carnet-vol-npf (champ facultatif en plus)
+et NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA et totaux d'heures inchangés (les frais ne sont pas une donnée du carnet).
+
+**R261 Reprise des frais d'escale de la fiche de suivi de vol.** Un vol déposé par la fiche (`source: "fiche-suivi-vol"`, vol réel) peut
+porter `frais: { type: "journee" | "j1" | "j2" }`. À l'ouverture de son brouillon, la case est posée exactement comme un appui à la main
+(même règle `changerCase`) : choix unique, recopie aux vols du même jour sans case (sauf décochés à la main), J.2 tout seul le lendemain
+d'un J.1, pays de la nuit du J.1 déduit de l'arrivée ; tout reste en attente jusqu'à « Enregistrer ». Rien n'est posé : date dans un
+détachement (prioritaire), « detachement » ou valeur inconnue (ignorés sans erreur), champ absent (comme avant), vol de simulation, vol
+NPF-Q400. Vol déjà importé (mise à jour) : sa case n'est remplacée que si elle n'a pas été choisie à la main (aucune case, J.2 mis tout
+seul, ou case venue de la fiche) ; une case cochée à la main (sans `auto` ni `depot`) ou décochée à la main (`decoche`) est gardée. La case
+reçue est marquée `depot: true` sur le vol. (npf.js `fraisNpf`, champ `frais` du brouillon ; ui/frais.js `poserFraisRecu`.)
+
 ## v1.06 — 13/12/2026
 
 Totaux de bas de page du carnet papier. carnet.php v6, format carnet-vol-npf et NPF-Q400 inchangés ; NAS et VPS non touchés ; carnet EASA
