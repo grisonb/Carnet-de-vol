@@ -17,6 +17,7 @@ import { lireTraceFichier, traceImportee, decoderPoints } from '../trace-import.
 import { kmlDuVol } from '../kml.js';
 import { etat, reglage, enregistrerReglage, enregistrerAvions, lireTrace, ecrireTrace, avionDe, enregistrerVol, enConsultation, ecrireReglageDiscret } from '../etat.js';
 import { terrain, fuseau } from '../terrains.js';
+import { sansArretsAuxBouts } from '../profil.js';
 import { afficherProfil, cacherProfil, initProfil, afficherProfilPlein, cacherProfilPlein, aUnProfil, _profilAffiche } from './profil.js';
 import { aujourdhui, dateFr } from '../temps.js';
 import { etatCarte, decouper, signatureTrace, codeAvion, volsRecents, joursTrace, SOURCE } from '../traces.js';
@@ -89,6 +90,8 @@ async function etatDuVol(vol) {
   const e = etatCarte({ vol, avion: avionDe(vol || {}), motDePasse: motDePasse(), index, stockee, aujourdhui: aujourdhui() });
   return { ...e, stockee };
 }
+// v1.04 (R254) : points DESSINÉS (carte et profil) : sans l'arrêt du début et de la fin ; la trace rangée ne change pas
+const pointsAffiches = e => (e.code === 'ok' ? sansArretsAuxBouts(e.stockee.points) : []);
 
 // Télécharge les fichiers du jour (ou des deux jours) et garde la partie entre les heures bloc
 async function telechargerTrace(vol) {
@@ -368,9 +371,10 @@ async function redessinerPlein(vol, conteneur) {
   const c = conteneur._carte, centre = c && c.getCenter(), zoom = c && c.getZoom();
   volAffiche = vol; feuxChanges = true;
   const e = await etatDuVol(vol);
-  const carte = await dessiner(conteneur, vol, e.code === 'ok' ? e.stockee.points : [], true);
+  const points = pointsAffiches(e);
+  const carte = await dessiner(conteneur, vol, points, true);
   if (centre) carte.setView(centre, zoom, { animate: false });
-  if (conteneur.id === 'carte-grande') majProfilPlein(vol, e.code === 'ok' ? e.stockee.points : [], carte); // v0.60 (R152)
+  if (conteneur.id === 'carte-grande') majProfilPlein(vol, points, carte); // v0.60 (R152)
 }
 
 async function dessiner(conteneur, vol, points, interactif) {
@@ -447,8 +451,9 @@ export async function afficherCarteVol(vol) {
     if (e.importee) $('#carte-source').textContent = 'Trace importée d\'un fichier · elle ne change jamais tes heures.';
     mini.hidden = false;
     let carte = null;
-    try { carte = await dessiner(mini, vol, e.stockee.points, false); } catch { mini.hidden = true; txt.textContent = 'Trace indisponible.'; }
-    if (carte && volAffiche === vol) montrerProfil(vol, e.stockee.points, carte);
+    const points = pointsAffiches(e);
+    try { carte = await dessiner(mini, vol, points, false); } catch { mini.hidden = true; txt.textContent = 'Trace indisponible.'; }
+    if (carte && volAffiche === vol) montrerProfil(vol, points, carte);
   } else if (feux.length) await dessinerFeux(vol, titreNpf + (e.code === 'aTelecharger' ? TEXTE_RESEAU : e.texte));
   else txt.textContent = e.code === 'aTelecharger' ? TEXTE_RESEAU : e.texte;
 }
@@ -510,9 +515,21 @@ async function importerTrace() {
   toast(`Trace importée : ${t.n.toLocaleString('fr-FR')} points`);
   afficherCarteVol(volParId(vol.id));
 }
+// v1.04 (R255) : la croix demande d'abord « Supprimer la trace de ce vol ? » (Annuler = choix par défaut, rien ne change)
+function confirmerRetrait() {
+  return new Promise(ok => {
+    const m = $('#trx-modal');
+    const fin = r => { m.hidden = true; $('#trx-ok').onclick = $('#trx-no').onclick = null; ok(r); };
+    $('#trx-ok').onclick = () => fin(true);
+    $('#trx-no').onclick = () => fin(false);
+    m.hidden = false;
+    $('#trx-no').focus();
+  });
+}
 async function retirerTrace() {
   const vol = volAffiche && volAffiche.id ? volParId(volAffiche.id) : null;
   if (!vol || !vol.traceImportee || enConsultation()) return;
+  if (!(await confirmerRetrait())) return;
   const { traceImportee: ancienne, ...sansTrace } = vol;
   if (await enregistrerVol(sansTrace) === false) return;
   toast('Trace importée retirée');
@@ -538,7 +555,7 @@ async function pleinEcran() {
   // v0.35 (R85) : vol de simulation : bandeau rouge (place réservée sous le titre, la carte descend d'autant)
   $('#cp-sim').hidden = volAffiche.simulation !== true; $('#carte-plein').classList.toggle('avec-sim', volAffiche.simulation === true);
   $('#cp-t').textContent = `${dateFr(volAffiche.date)} · ${[volAffiche.dep, ...(volAffiche.escales || []).map(x => x.code), volAffiche.arr].filter(Boolean).join(' → ')}`;
-  const points = e.code === 'ok' ? e.stockee.points : [];
+  const points = pointsAffiches(e);
   $('#carte-plein').classList.toggle('avec-profil', aUnProfil(points) && reglage('profilPlein') === true); // place du graphique avant la carte
   const carte = await dessiner($('#carte-grande'), volAffiche, points, true);
   majProfilPlein(volAffiche, points, carte);

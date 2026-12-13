@@ -9,7 +9,7 @@ import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, det
   aCorrigerJourRetour, ajouterJourRetour, montantsDetachements } from '../frais.js';
 import { estSimulation as estSimulationFrais } from '../modele.js';
 import { terrain } from '../terrains.js';
-import { nomPays } from '../pays.js';
+import { nomPays, PAYS_DU_MONDE } from '../pays.js';
 import { ajouterJours, dateFr, heureH, dureeAffichee, aujourdhui } from '../temps.js';
 const norm = t => String(t || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 import { dixiemesAvion } from '../vols-groupes.js';
@@ -127,19 +127,69 @@ function listePays(annee) {
 }
 function poserPays(el, annee, valeur) { el.setAttribute('list', listePays(annee)); el.value = valeur || ''; el.dataset.avant = el.value; el.dataset.annee = annee; }
 // Valeur tapée -> nom du barème (accents et majuscules ignorés) ; inconnu : message, l'ancienne valeur revient ; null si refusé
+// v1.04 (R256) : pays de la nuit du J.1 (data-monde) : barème de l'année OU table mondiale (le montant reste « ? » hors barème)
+const paysDuMonde = nom => { const n = norm(nom); const x = n && PAYS_DU_MONDE.find(m => norm(m) === n); return x ? { nom: x } : null; };
+const paysConnuIci = el => paysDuBareme(baremeDe(donneesFrais().baremes, el.dataset.annee), el.value) || (el.dataset.monde ? paysDuMonde(el.value) : null);
 function lirePays(el) {
-  const p = paysDuBareme(baremeDe(donneesFrais().baremes, el.dataset.annee), el.value);
+  const b = paysDuBareme(baremeDe(donneesFrais().baremes, el.dataset.annee), el.value);
+  const p = el.dataset.monde ? paysDuMonde(el.value) || b : b; // nom du monde d'abord : « Royaume-Uni » reste écrit ainsi
   if (p) { el.value = p.nom; el.dataset.avant = p.nom; return p.nom; }
-  if (el.value.trim()) toast(`« ${el.value.trim()} » n'est pas dans le barème ${el.dataset.annee} : ajoute-le dans Plus › Frais d'escale`, 3500);
+  if (el.value.trim()) toast(el.dataset.monde ? `« ${el.value.trim()} » : pays inconnu, choisis-le dans la liste` : `« ${el.value.trim()} » n'est pas dans le barème ${el.dataset.annee} : ajoute-le dans Plus › Frais d'escale`, 3500);
   el.value = el.dataset.avant || '';
   return null;
 }
 // v0.70 (R178) : pays de la nuit du J.1 : choisi à la main (gardé) ; sinon celui du dernier atterrissage du jour ; inconnu : vide
+// v1.04 (R256) : le vol EN COURS de saisie compte avec l'arrivée tapée dans la fiche (avant : seuls les vols déjà enregistrés du jour
+// comptaient : vol neuf seul dans sa journée -> pays vide) ; sans heures, il est le dernier du jour (on l'ajoute après les autres).
+function volsPourPays(date) {
+  const id = (ctx && ctx.id) || NOUVEAU, c = ctx && ctx.courant ? ctx.courant() : null;
+  const l = volsDuJour(date).filter(v => v.id !== id);
+  if (c && c.date === date && c.arr) l.push({ id, date, arr: c.arr, hDep: c.hDep || '99:99', hArr: c.hArr || '' });
+  else if (!c) return volsDuJour(date);
+  return l;
+}
 function paysJ1(date, f) {
   const a = date.slice(0, 4), b = donneesFrais().baremes;
   if (f && f.paysManuel && f.pays) return { pays: nomBareme(b, a, f.pays), manuel: true };
-  const auto = paysAuto(volsDuJour(date), date, paysDe);
-  return { pays: auto ? nomAuto(b, a, auto.pays) : null, manuel: false, code: auto ? auto.code : '' };
+  const auto = paysAuto(volsPourPays(date), date, paysDe);
+  return { pays: (auto && auto.pays) || null, manuel: false, code: auto ? auto.code : '' }; // v1.04 (R256) : table des terrains, même hors barème
+}
+// v1.04 (R256) : arrivée, date ou heures changées dans la fiche : le pays de la nuit du J.1 suit (choix à la main gardé)
+export function majPaysNuit() {
+  if (!ctx || $('#fe-pays-z').hidden) return;
+  const f = fraisCourant();
+  if (f && f.type === 'j1') rendreFrais();
+}
+// v1.04 (R256) : liste des pays sous le champ dès les premières lettres (accents et majuscules ignorés), choisie au doigt ; le champ
+// remonte sous le bandeau de la fiche pour que la liste reste lisible au-dessus du clavier (téléphone et iPad)
+function paysProposes(annee, texte) {
+  const t = norm(texte);
+  if (!t) return [];
+  const mots = n => norm(n).split(/[\s'’()\-–—]+/);
+  const vus = new Set(), noms = [...PAYS_DU_MONDE, ...baremeDe(donneesFrais().baremes, annee).pays.map(p => p.nom)] // v1.04 : table mondiale + barème
+    .filter(n => !vus.has(norm(n)) && vus.add(norm(n)));
+  return noms
+    .filter(n => mots(n).some(m => m.startsWith(t)) || norm(n).startsWith(t))
+    .sort((x, y) => (Number(norm(y).startsWith(t)) - Number(norm(x).startsWith(t))) || x.localeCompare(y, 'fr'));
+}
+function cacherListePays() { const l = $('#fe-pays-l'); l.hidden = true; l.innerHTML = ''; document.body.classList.remove('pays-ouvert'); }
+function montrerListePays() {
+  const el = $('#fe-pays'), l = $('#fe-pays-l');
+  const noms = document.activeElement === el ? paysProposes(el.dataset.annee, el.value) : [];
+  if (!noms.length || (noms.length === 1 && norm(noms[0]) === norm(el.value))) { cacherListePays(); return; }
+  l.innerHTML = noms.map(n => `<button type="button" role="option" class="pays-opt" data-pays="${esc(n)}">${esc(n)}</button>`).join('');
+  l.hidden = false;
+  document.body.classList.add('pays-ouvert');
+  placerChampPays();
+}
+function placerChampPays() {
+  const el = $('#fe-pays'), z = $('#fe-pays-z'), l = $('#fe-pays-l');
+  if (document.activeElement !== el) return;
+  const tete = document.querySelector('#v-saisie .formhead');
+  z.style.scrollMarginTop = `${(tete ? tete.offsetHeight : 0) + 12}px`;
+  z.scrollIntoView({ block: 'start' });
+  const vv = window.visualViewport, haut = vv ? vv.height + vv.offsetTop : innerHeight;
+  if (!l.hidden) l.style.maxHeight = `${Math.max(132, Math.floor(haut - el.getBoundingClientRect().bottom - 14))}px`;
 }
 // Ligne de frais de ce vol (pour un vol nouveau : celle de sa date et de sa case)
 function ligneDuVol(date, type) {
@@ -157,7 +207,8 @@ export function rendreFrais() {
   $('#fe-pays-z').hidden = type !== 'j1';
   if (type === 'j1') {
     const p = paysJ1(date, f), el = $('#fe-pays');
-    poserPays(el, date.slice(0, 4), p.pays);
+    if (document.activeElement !== el) poserPays(el, date.slice(0, 4), p.pays); // jamais pendant qu'on tape dedans
+    el.removeAttribute('list'); // v1.04 (R256) : liste de l'app (#fe-pays-l) à la place de celle du navigateur
     el.placeholder = 'Pays à choisir';
     el.classList.toggle('manque', !p.pays);
     $('#fe-pays-z').classList.toggle('manuel', p.manuel);
@@ -592,8 +643,23 @@ export function initFrais() {
   // v0.88 (R227) : pays choisi dans la liste ou tapé en entier : pris tout de suite (Valider apparaît sans quitter le champ)
   $('#fe-pays').addEventListener('input', e => {
     const el = $('#fe-pays');
-    if (e.isComposing || !el.value.trim() || !paysDuBareme(baremeDe(donneesFrais().baremes, el.dataset.annee), el.value)) return;
+    if (e.isComposing || !el.value.trim() || !paysConnuIci(el)) return;
     el.dispatchEvent(new Event('change'));
+  });
+  // v1.04 (R256) : liste de l'app sous le champ
+  $('#fe-pays').addEventListener('input', montrerListePays);
+  $('#fe-pays').addEventListener('focus', () => { placerChampPays(); montrerListePays(); setTimeout(placerChampPays, 350); }); // 350 ms : le clavier est ouvert
+  $('#fe-pays').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('#fe-pays')) cacherListePays(); }, 200));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', placerChampPays);
+  $('#fe-pays-l').addEventListener('pointerdown', e => e.preventDefault()); // le champ garde le doigt : la liste ne se ferme pas avant le choix
+  $('#fe-pays-l').addEventListener('mousedown', e => e.preventDefault());
+  $('#fe-pays-l').addEventListener('click', e => {
+    const b = e.target.closest('[data-pays]'); if (!b) return;
+    const el = $('#fe-pays');
+    el.value = b.dataset.pays;
+    cacherListePays();
+    el.dispatchEvent(new Event('change'));
+    el.blur();
   });
   $('#fe-pays').addEventListener('change', async () => {
     const f = fraisCourant(), avant = $('#fe-pays').dataset.avant, p = lirePays($('#fe-pays'));

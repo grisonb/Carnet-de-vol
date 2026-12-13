@@ -1,5 +1,39 @@
 # Journal des versions
 
+## v1.04 — 13/12/2026
+
+Trace du vol, suppression de la trace, pays de la nuit des frais d'escale. carnet.php v6, format carnet-vol-npf et NPF-Q400 inchangés ; NAS et
+VPS non touchés ; carnet EASA inchangé (contrôle local avec le vrai fichier : totaux (41 rubriques + par avion), PDF de 227 pages, CSV, 63 vols
+avec « ! » ; identiques à la v1.03).
+
+**R254 Trace du vol sans l'avion à l'arrêt au début et à la fin.** Carte du vol (petite et plein écran) et profil altitude / vitesse sol : les
+points arrêtés (vitesse sol ≤ 2 kt) avant le premier mouvement et après le dernier ne sont plus dessinés ; le roulage reste ; l'axe des heures
+commence et finit sur la partie gardée. Aussi pour les traces déjà importées et les traces ADS-B. Affichage seulement : la trace rangée ne
+change pas. Trace sans heures, sans vitesse ou entièrement arrêtée : comme avant. (profil.js `sansArretsAuxBouts`, carte.js `pointsAffiches`.)
+
+**R255 Confirmation avant de supprimer une trace.** La croix de « Trace importée » demande « Supprimer la trace de ce vol ? Le vol reste dans
+le carnet. » : [Annuler] (choix par défaut, ne change rien) et [Supprimer] (rouge), présentée comme « Supprimer ce vol » (fenêtre `#trx-modal`,
+flèche retour = Annuler).
+
+**R256 « Pays de la nuit » du J.1.** Cause : le pays automatique (R178, arrivée du dernier vol du jour) ne regardait que les vols DÉJÀ
+enregistrés du jour, jamais le vol en cours de saisie ; un vol neuf seul dans sa journée (arrivée LFPB tapée) restait donc vide, et rien ne
+recalculait le pays quand l'arrivée changeait. Corrigé : le vol de la fiche compte avec l'arrivée tapée (sans heures : dernier du jour) ; le pays
+suit l'arrivée, la date et les heures, quel que soit l'ordre (J.1 coché avant ou après l'arrivée), pour un vol neuf, une « Étape Suivante » et
+un vol pré-saisi. Un pays choisi à la main n'est jamais remplacé. Fond : le jaune pâle signifiait « pays choisi à la main » ; il est retiré :
+pays rempli (tout seul ou à la main) = fond normal ; vide = bord rouge « Pays à choisir ». Le pays ne dépend plus du barème de l'année : il vient de la
+table mondiale des terrains / pays (celle des drapeaux ; les 20 codes qui n'avaient pas de nom en ont un) : EGLL en 2026 -> Royaume-Uni
+(« Grande-Bretagne » des bulletins reconnu comme le même pays : montants 2022-2025 inchangés). Seul le montant reste « ? » tant que le pays
+n'est pas dans le barème (barème 2026 non publié : « ? » inchangé). Saisie : liste de l'app sous le champ dès les premières lettres, tirée de
+la table mondiale + barème (« Fr » -> France, Polynésie française ; « Roy » -> Royaume-Uni même en 2026 ; accents et majuscules ignorés),
+choisie au doigt ; le champ remonte sous le bandeau pour que la liste reste au-dessus du clavier (téléphone, iPad). Détachements : inchangés.
+Vols enregistrés : rien n'est modifié tout seul (le pays automatique est toujours calculé, jamais écrit) ; frais de la sauvegarde réelle :
+83 lignes identiques (montants, pays, détail).
+
+**Tests** : v104 (vols et traces inventés : arrêt au début / à la fin avec roulage, vitesse calculée et fournie, trace arrêtée ; confirmation ;
+J.1 avant / après l'arrivée, étape suivante, vol pré-saisi, choix à la main gardé, liste « Fr », EGLL 2026 -> Royaume-Uni, « Roy », pays
+hors barème choisi, montant « ? » en 2026 et trouvé en 2025) en Chromium profil Android 412 px et WebKit
+iPad, avec captures ; contrôle local avec le vrai fichier. Ni test rapide ni test complet (demandé).
+
 ## v1.03 — 07/12/2026
 
 Deux défauts trouvés en remettant à jour les anciens tests du test complet. carnet.php, format carnet-vol-npf, NPF-Q400 et Fiche de suivi

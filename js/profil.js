@@ -129,3 +129,25 @@ export function graduationsTemps(t0, t1, n = 4) {
   for (let t = debut; t <= t1; t += pas * 60000) l.push(t);
   return l;
 }
+
+// v1.04 (R254) : avion à l'arrêt au début et à la fin de la trace : pas affiché (carte, profil, axe des heures).
+// Seuls les points arrêtés (vitesse sol ≤ ARRET_KT) AVANT le premier mouvement et APRÈS le dernier sont coupés ; le roulage reste.
+// On garde le dernier point arrêté avant le départ et le premier après l'arrivée (positions de départ et d'arrivée).
+// Trace sans heure, sans vitesse, entièrement arrêtée ou mal rangée : rendue telle quelle. AFFICHAGE SEULEMENT (rien n'est enregistré).
+export const ARRET_KT = 2;
+export function sansArretsAuxBouts(points) {
+  const pts = points || [];
+  if (pts.length < 3) return pts;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (!p || !fini(p[0]) || !fini(p[1]) || !fini(p[2]) || (i && p[0] < pts[i - 1][0])) return pts;
+  }
+  const gs = pts.some(p => fini(p[4])) ? vitessesFournies(pts) : vitessesCalculees(pts, positionsValides(pts));
+  const bouge = i => gs[i] !== null && gs[i] > ARRET_KT;
+  let a = 0, b = pts.length - 1;
+  while (a <= b && !bouge(a)) a++;
+  if (a > b) return pts;
+  while (!bouge(b)) b--;
+  const r = pts.slice(Math.max(0, a - 1), Math.min(pts.length, b + 2));
+  return r.length >= 2 && r[r.length - 1][0] > r[0][0] ? r : pts;
+}

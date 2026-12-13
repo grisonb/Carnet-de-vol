@@ -322,6 +322,16 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   `configPapier` ramène une page impaire au pair. R214 `pagination` : débuts de page = `reperes` [{ carnet, page, volId, source }] + `enCours` ;
   `FORMAT_REPERES`, `trouverVol`, `analyserReperes` (rien appliqué), `appliquerReperes` ; ui/papier.js `#cpf-imp` / `#cpf-fichier`,
   `ecranImport` (`#ri-res`, `#ri-nt`, `#ri-conf`, `#ri-ok`, `#ri-no`) ; reports écrits avec `enregistrerVolsFrais` (« Modifié le » gardé).
+- v1.04 : R254 profil.js `sansArretsAuxBouts(points)` (`ARRET_KT` 2 : arrêt avant le 1er mouvement / après le dernier coupé, 1 point d'arrêt
+  gardé de chaque côté ; sinon points rendus tels quels) ; carte.js `pointsAffiches(e)` pour la petite carte, le plein écran et les profils
+  (trace rangée inchangée). R255 `#trx-modal` (`#trx-no` neutre + focus, `#trx-ok` rouge), `confirmerRetrait` (carte.js), COUCHES de retour.js.
+  R256 ui/frais.js `volsPourPays` (vol de la fiche : `ctx.courant()` = saisie.js `volCourantFrais` { date, hDep, hArr UTC, arr }), `majPaysNuit`
+  (appelé par `noms()` et date / heures / arrivée) ; `.fe-pays.manuel` sans fond jaune ; `#fe-pays` sans datalist : liste `#fe-pays-l`
+  (`.pays-opt[data-pays]`, `paysProposes` : début du nom ou d'un mot), `placerChampPays` (scrollMarginTop = bandeau, `body.pays-ouvert`).
+  Pays de la nuit du J.1 SANS dépendre du barème : pays.js `NOMS_PAYS` complet pour la table des terrains (GB = « Royaume-Uni »),
+  `PAYS_DU_MONDE`, `SYNONYMES_PAYS` (frais.js `paysDuBareme` : Royaume-Uni = Grande-Bretagne des bulletins ; `nomBareme` sans synonyme) ;
+  `lignesFrais` J.1 : pays auto = `paysDe` brut (hors barème -> montant « ? ») ; ui `#fe-pays[data-monde]` (`lirePays` : table mondiale d'abord).
+  Détachements : toujours `nomAuto` (barème).
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.
@@ -569,6 +579,8 @@ BOMBING et TRANSPORT s'excluent sur un vol. Suggestions de missions masquées : 
 - `node tests/navigateur/v024.mjs` : synchro dans les deux sens (passage en modification, conflits et 3 choix, doublon, NPF, hors ligne, >20 suppressions, annuler, mot de passe refusé).
 - `node tests/navigateur/v102.mjs` : vols déposés sur téléphone, PC et iPad (WebKit) synchronisés : visibles partout, import sur un
   appareil -> disparu des autres, ignoré, import l'un après l'autre et en même temps (un seul vol), dépôt « remplace », NAS éteint.
+- `node tests/navigateur/v104.mjs` : trace sans l'arrêt du début / de la fin (traces inventées), confirmation de suppression de la trace,
+  pays de la nuit du J.1 (ordre, étape suivante, vol pré-saisi, choix gardé, liste « Fr »), Chromium Android 412 px et WebKit iPad.
 - `node tests/navigateur/fluidite.mjs` : 4070 vols inventés, processeur ralenti ×6.
 - `node outils/controle-import.mjs ../donnees-privees/flylog-decode-v1.csv ../donnees-privees/totaux-flylog-reference.json` :
   contrôle avec le VRAI fichier, en local uniquement (rien n'est écrit dans le dépôt).

@@ -8,6 +8,7 @@
 //   réglage PARTAGÉ « detachement-<id> » = { id, du, au, pays (principal), nuits: { 'AAAA-MM-JJ': pays }, le } ; supprimé : { supprime: true, le }
 //   réglage PARTAGÉ « bareme-<année> » = { annee, journee (centimes | null), pays: [{ nom, montant (centimes | null), zone: 'euro' | 'monde' }], le }
 // Montants en CENTIMES (jamais de virgule flottante dans les sommes).
+import { SYNONYMES_PAYS } from './pays.js';
 import { ajouterJours, dateFr } from './temps.js';
 import { estSimulation } from './modele.js';
 import { baremeOfficiel } from './baremes-officiels.js';
@@ -86,7 +87,11 @@ export function baremeDe(baremes, annee) {
     ido: saisi('ido') ?? IDO_DEFAUT, repas: saisi('repas') ?? REPAS_DEFAUT,
     idoModifie: saisi('ido') !== null && saisi('ido') !== IDO_DEFAUT, repasModifie: saisi('repas') !== null && saisi('repas') !== REPAS_DEFAUT };
 }
-export const paysDuBareme = (b, nom) => (b.pays || []).find(p => norm(p.nom) === norm(nom)) || null;
+// v1.04 (R256) : synonymes (« Royaume-Uni » = « Grande-Bretagne » des bulletins)
+export const paysDuBareme = (b, nom) => {
+  const n = norm(nom), l = b.pays || [];
+  return l.find(p => norm(p.nom) === n) || (SYNONYMES_PAYS[n] ? l.find(p => SYNONYMES_PAYS[n].includes(norm(p.nom))) : null) || null;
+};
 // Montant d'un pays à une date (montants datés : la période qui contient la date, sinon le montant de base)
 export function montantA(p, date) {
   if (!p) return null;
@@ -232,7 +237,7 @@ export function etapesDe(vols) {
 }
 const zoneDe = (baremes, annees, pays) => { for (const a of annees) { const p = paysDuBareme(baremeDe(baremes, a), pays); if (p) return p.zone; } return 'euro'; };
 // nom du pays tel qu'il est écrit dans le barème de l'année (sinon tel quel)
-export const nomBareme = (baremes, annee, nom) => (nom ? (paysDuBareme(baremeDe(baremes, annee), nom) || { nom }).nom : null);
+export const nomBareme = (baremes, annee, nom) => (nom ? ((baremeDe(baremes, annee).pays || []).find(p => norm(p.nom) === norm(nom)) || { nom }).nom : null); // v1.04 : orthographe du nom choisi gardée (pas de synonyme ici)
 // v0.70 (R178) : pays trouvé tout seul : seulement s'il est dans le barème de l'année (sinon : à choisir à la main)
 export const nomAuto = (baremes, annee, nom) => (nom ? (paysDuBareme(baremeDe(baremes, annee), nom) || {}).nom || null : null);
 
@@ -309,7 +314,8 @@ export function lignesFrais({ vols, detachements = [], baremes = new Map(), pays
     if (j2.has(s)) {
       pris.add(s);
       const f = fraisJ.get(d), auto = paysAuto(parDate.get(d) || [], d, paysDe);
-      const pays = f.paysManuel && f.pays ? nomBareme(baremes, a, f.pays) : nomAuto(baremes, a, auto && auto.pays);
+      // v1.04 (R256) : pays automatique = celui de la table des terrains, même hors barème (montant « ? » seulement)
+      const pays = f.paysManuel && f.pays ? nomBareme(baremes, a, f.pays) : (auto && auto.pays) || null;
       const j1 = jour(d, 'j1'), jj2 = jour(s, 'j2'), vl = [...j1.vols, ...jj2.vols];
       const base = { id: `j2|${d}`, type: 'j2', sorte: 'paire', annee: a, du: d, au: s, jours: 2, vols: vl, jourVols: [j1, jj2], etapes: etapesDe(vl), pays, incomplet: false };
       if (!pays) { lignes.push({ ...base, nuits: [{ date: d, pays: null, code: auto ? auto.code : '' }], montant: 0, manquant: true, detail: 'Pays à choisir sur le J.1' }); continue; }

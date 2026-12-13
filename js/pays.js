@@ -6,7 +6,7 @@ export const NOMS_PAYS = {
   BL: 'Saint-Barthélemy', MF: 'Saint-Martin', NC: 'Nouvelle-Calédonie', PF: 'Polynésie française', WF: 'Wallis-et-Futuna',
   DE: 'Allemagne', AT: 'Autriche', BE: 'Belgique', CY: 'Chypre', HR: 'Croatie', ES: 'Espagne', EE: 'Estonie', FI: 'Finlande', GR: 'Grèce',
   IE: 'Irlande', IT: 'Italie', LV: 'Lettonie', LT: 'Lituanie', LU: 'Luxembourg', MT: 'Malte', NL: 'Pays-Bas', PT: 'Portugal', SK: 'Slovaquie',
-  SI: 'Slovénie', AL: 'Albanie', DZ: 'Algérie', BA: 'Bosnie-Herzégovine', BG: 'Bulgarie', DK: 'Danemark', GB: 'Grande-Bretagne', HU: 'Hongrie',
+  SI: 'Slovénie', AL: 'Albanie', DZ: 'Algérie', BA: 'Bosnie-Herzégovine', BG: 'Bulgarie', DK: 'Danemark', GB: 'Royaume-Uni', HU: 'Hongrie',
   IS: 'Islande', LI: 'Liechtenstein', MK: 'Macédoine', MA: 'Maroc', ME: 'Monténégro', NO: 'Norvège', PL: 'Pologne', CZ: 'République tchèque',
   RO: 'Roumanie', RS: 'Serbie', SE: 'Suède', CH: 'Suisse', TN: 'Tunisie',
   AF: 'Afghanistan', ZA: 'Afrique du Sud', AO: 'Angola', AI: 'Anguilla', AG: 'Antigua', SA: 'Arabie saoudite', AR: 'Argentine', AM: 'Arménie',
@@ -30,5 +30,14 @@ export const NOMS_PAYS = {
   TV: 'Tuvalu', UA: 'Ukraine', UY: 'Uruguay', VU: 'Vanuatu', VE: 'Venezuela', VN: 'Vietnam', YE: 'Yémen', ZM: 'Zambie', ZW: 'Zimbabwe',
   MC: 'Monaco', AD: 'Andorre', SM: 'Saint-Marin', VA: 'Vatican', XK: 'Kosovo', SZ: 'Eswatini', TJ: 'Tadjikistan', BT: 'Bhoutan',
   PR: 'Porto Rico', GL: 'Groenland', FO: 'Îles Féroé', GI: 'Gibraltar', JE: 'Jersey', GG: 'Guernesey', IM: 'Île de Man',
+  // v1.04 (R256) : tous les codes de la table des terrains ont un nom (pays de la nuit sans dépendre du barème)
+  AQ: 'Antarctique', SB: 'Îles Salomon', FK: 'Îles Malouines', SH: 'Sainte-Hélène', IO: 'Territoire britannique de l\'océan Indien',
+  TF: 'Terres australes françaises', EH: 'Sahara occidental', TC: 'Îles Turques-et-Caïques', AS: 'Samoa américaines', MP: 'Îles Mariannes du Nord',
+  GU: 'Guam', UM: 'Îles mineures éloignées des États-Unis', VI: 'Îles Vierges des États-Unis', BQ: 'Pays-Bas caribéens',
+  SX: 'Saint-Martin (partie néerlandaise)', MS: 'Montserrat', VG: 'Îles Vierges britanniques', CC: 'Îles Cocos', CX: 'Île Christmas', NF: 'Île Norfolk',
 };
 export const nomPays = iso => NOMS_PAYS[String(iso || '').toUpperCase()] || null;
+// v1.04 (R256) : liste mondiale proposée pour le pays de la nuit du J.1 (indépendante du barème de l'année)
+export const PAYS_DU_MONDE = [...new Set(Object.values(NOMS_PAYS))].sort((a, b) => a.localeCompare(b, 'fr'));
+// v1.04 (R256) : même pays écrit autrement dans les bulletins des barèmes (le montant reste trouvé) : nom normalisé -> autres noms normalisés
+export const SYNONYMES_PAYS = { 'ROYAUME-UNI': ['GRANDE-BRETAGNE'], 'GRANDE-BRETAGNE': ['ROYAUME-UNI'] };

@@ -1118,7 +1118,13 @@ body.consultation #at-bas,body.consultation .lv-btn{display:none!important}
 .fe-choix{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
 .fe-choix .cbox{width:auto;min-width:0}
 .fe-pays .pays-in.manque{border-color:#b3261e}
-.fe-pays.manuel .pays-in{background:#fff8d6;color:#1b2433}
+/* v1.04 (R256) : pays rempli (tout seul ou à la main) : fond normal (le jaune « choisi à la main » est retiré) ; vide : bord rouge */
+.fe-pays .pays-in:-webkit-autofill{box-shadow:0 0 0 40px var(--surface2) inset;-webkit-text-fill-color:var(--ink)}
+.pays-liste{display:flex;flex-direction:column;margin:6px 0 0;max-height:50vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pays-liste[hidden]{display:none}
+.pays-opt{flex:none;min-height:46px;text-align:left;padding:8px 14px;font:inherit;font-size:17px;font-weight:600;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line)}
+.pays-opt:last-child{border-bottom:0}
+body.pays-ouvert #v-saisie{padding-bottom:70vh} /* place pour remonter le champ sous le bandeau, au-dessus du clavier */
 .dt-code{color:var(--muted);font-weight:600;margin-left:4px}
 /* v0.70 (R175 / R176 / R174) : cartes des frais : trajet en gras foncé dans une bande bleu clair avec un trait à gauche ; nuits ailleurs */
 .traj{margin:4px 0 6px;padding:5px 8px;background:#e8f1fb;border-left:3px solid #2b6cb0;border-radius:4px;color:#1b2433;font-weight:700;overflow-wrap:anywhere}

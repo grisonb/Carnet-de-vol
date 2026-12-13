@@ -205,7 +205,8 @@
         <button type="button" class="cbox" role="checkbox" aria-checked="false" data-fe="j1">J.1</button>
         <button type="button" class="cbox" role="checkbox" aria-checked="false" data-fe="j2">J.2</button>
       </div>
-      <div class="fe-pays" id="fe-pays-z" hidden><label for="fe-pays">Pays de la nuit</label><input id="fe-pays" class="pays-in" autocomplete="off" autocapitalize="words" placeholder="Tape les premières lettres"></div>
+      <div class="fe-pays" id="fe-pays-z" hidden><label for="fe-pays">Pays de la nuit</label><input id="fe-pays" data-monde="1" class="pays-in" autocomplete="off" autocapitalize="words" placeholder="Tape les premières lettres"></div>
+      <div class="pays-liste" id="fe-pays-l" role="listbox" aria-label="Pays proposés" hidden></div>
       <!-- v0.73 (R191 / R192) : IDO (nuit du J.1, cochée d'office) et repas de la journée (compteur comme les Largages) -->
       <div class="fe-ir" id="fe-ir" hidden>
         <button type="button" class="cbox" role="checkbox" aria-checked="true" id="fe-ido">IDO</button><span class="fe-sans-ido" id="fe-sans-ido" hidden>pas d'IDO (pas de nuit)</span>
@@ -589,6 +590,12 @@
     <button type="button" class="bigbtn second" id="ph-autres">Autres photos</button>
   </div>
   <button type="button" class="bigbtn second annuler" id="ph-x">Annuler</button>
+</div></div>
+<!-- v1.04 (R255) : confirmation avant de supprimer la trace importée d'un vol (comme « Supprimer ce vol » : Annuler neutre, Supprimer rouge) -->
+<div class="modal" id="trx-modal" hidden role="dialog" aria-modal="true" aria-labelledby="trx-t" style="z-index:34"><div class="mbox">
+  <h3 id="trx-t">Supprimer la trace de ce vol ?</h3>
+  <p class="hint" style="font-size:15px">Le vol reste dans le carnet.</p>
+  <div class="row2"><button type="button" class="ghost" id="trx-no">Annuler</button><button type="button" class="ghost" id="trx-ok" style="background:var(--feu);color:#fff;border-color:var(--feu)">Supprimer</button></div>
 </div></div>
 <div class="modal" id="ab-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ab-t" style="z-index:34"><div class="mbox">
   <h3 id="ab-t">Abandonner la saisie ?</h3>

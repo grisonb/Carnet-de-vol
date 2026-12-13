@@ -32,7 +32,7 @@ import { volsGroupesAvion, alerteTemps, dixiemesAvion } from '../vols-groupes.js
 import { anomaliesDe } from './anomalies.js';
 import { ignorer } from '../anomalies.js';
 import { anomaliesAvant, noterCorrection } from './anomalies-traitees.js';
-import { afficherFrais, fraisPourNouveauVol, fraisEnAttente, fraisAttenduPour, validerFrais, abandonnerFrais, majFraisNouveau, poserFraisNouveau, fraisNouveauActuel, j2DOfficePour } from './frais.js';
+import { afficherFrais, fraisPourNouveauVol, fraisEnAttente, fraisAttenduPour, validerFrais, abandonnerFrais, majFraisNouveau, majPaysNuit, poserFraisNouveau, fraisNouveauActuel, j2DOfficePour } from './frais.js';
 
 let F = null;          // brouillon du vol en cours
 let quitter = () => {};
@@ -75,6 +75,12 @@ function noms() {
   $('#ter-arr-fl').innerHTML = arr ? drapeau(terrain(arr)?.pays) : ''; // terrain absent de la table : drapeau neutre (comme les intermédiaires)
   $('#ter-arr-c').textContent = arr || (F && F.arrPos && F.arrPos.nom) || '—';
   if (F) majEcarts(); // v0.95 (R244)
+  if (F) majPaysNuit(); // v1.04 (R256) : terrain d'arrivée connu -> pays de la nuit du J.1, quel que soit l'ordre
+}
+// v1.04 (R256) : vol de la fiche (date UTC, heures UTC si connues, arrivée tapée) pour le pays de la nuit du J.1
+function volCourantFrais() {
+  const i = instants();
+  return { date: (i || {}).dateUTC || $('#f-date').value, hDep: i ? i.hDep : '', hArr: i ? i.hArr : '', arr: $('#f-arr').value.trim().toUpperCase() };
 }
 // R48 : bouton « LF » (réglage prefixeLF, mémorisé) : les cases terrain gardent « LF » et on ne tape que les 2 dernières
 // lettres. Pour un terrain hors LF : effacer le « LF » (retour arrière) libère la case, ou désactiver le bouton ; un
@@ -959,7 +965,8 @@ export function ouvrirSaisie(vol, opts = {}) {
   $('#f-ancien').hidden = !(F.ancien && !brouillon);
   $('#f-sim').hidden = !F.simulation;
   rendreAnomalies(brouillon ? null : vol); // v0.61 (R155)
-  afficherFrais({ id: vol ? vol.id : null, date: () => (instants() || {}).dateUTC || $('#f-date').value, change: majBoutons }); // v0.68 (R166) ; v0.71 (R183) : Valider
+  afficherFrais({ id: vol ? vol.id : null, date: () => (instants() || {}).dateUTC || $('#f-date').value, change: majBoutons,
+    courant: volCourantFrais }); // v1.04 (R256) : arrivée tapée dans la fiche -> pays de la nuit du J.1 // v0.68 (R166) ; v0.71 (R183) : Valider
   if (!vol) majFraisNouveau(); // v0.86 (R224) : J.2 d'office le lendemain d'un J.1
   poserTitre(vol, brouillon); // v0.86 (R222)
   recap(); apercu();
@@ -1589,6 +1596,7 @@ export function initSaisie({ fermer }) {
   $('#v-saisie').addEventListener('click', toucher);
   // v0.86 (R224) : vol neuf : date ou heures changées -> J.2 d'office revu
   for (const x of ['#f-date', '#f-t0', '#f-t1']) $(x).addEventListener('input', () => { if (F && !F.vol) majFraisNouveau(); });
+  for (const x of ['#f-date', '#f-t0', '#f-t1', '#f-arr']) for (const t of ['input', 'change']) $(x).addEventListener(t, () => { if (F) majPaysNuit(); }); // v1.04 (R256)
   $('#f-date').addEventListener('change', () => { if (F && !F.vol) majFraisNouveau(); });
   quitter = fermer;
   champOACI('#f-dep', '#f-arr'); champOACI('#f-arr', '#f-t0');
