@@ -239,7 +239,7 @@ export function carteVol(v, voir = false) {
   return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${refP ? ' tard' : ''}${raye ? ' raye' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
     ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}${tard}${tRaye}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b>${(c => (c ? `<span class="fl-cs">${SOLEIL_COUCHANT}${esc(texteCS(c))}</span>` : ''))(heureCS({ date: v.date, arr: v.arr, arrPos: v.arriveePosition, mode: v.mode === 'utc' ? 'utc' : 'loc' }))}<span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
     <div class="fl-id">${ligne}</div>
-    <div class="fl-meta num">${fleches(esc(ligneHeures(v)))}</div>
+    <div class="fl-meta num">${fleches(esc(ligneHeures(v)).replace(/\b(LOC|UTC)\b/g, '<span class="fl-u">$1</span>'))}</div>
     <div class="chips">${puces.join('')}</div>${papier.length ? `<div class="chips chips-pap">${papier.join('')}</div>` : ''}
     ${mission ? `<div class="fl-rem">${esc(mission)}</div>` : ''}${cp}${voir ? `<span class="fl-voir" data-voir="${esc(v.id)}">Voir dans le carnet ›</span>` : ''}${anomalie ? `<span class="fl-an" role="img" aria-label="Anomalie à vérifier">${TRIANGLE}</span>` : ''}${rondReport(v)}</button></div>`;
 }

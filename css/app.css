@@ -1504,3 +1504,10 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 .ray-bandeau small{display:block;font-size:13px;font-weight:600;opacity:.95}
 #ray.ray-b{color:var(--ray-pastille);border-color:var(--ray-pastille);font-weight:700}
 #ray.ray-b.annule{color:var(--ink)}
+/* v1.09 (R265) : horaires des cartes de l'accueil plus gros : chiffres à la taille de la ligne avion (17 px), « LOC » / « UTC » 15 px
+   (comme le modèle), gris plus foncé ; la flèche dessinée (1em) suit la taille ; rien d'autre ne change (la carte grandit de quelques px) */
+:root{--meta-ink:#3d4b5a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--meta-ink:#b8c6d4}}
+:root[data-theme="dark"]{--meta-ink:#b8c6d4}
+.flight .fl-meta{font-size:17px;color:var(--meta-ink);white-space:nowrap}
+.flight .fl-meta .fl-u{font-size:15px}

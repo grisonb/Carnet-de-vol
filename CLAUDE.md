@@ -347,6 +347,7 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   + `rayeLe` ; modele.js `estRaye`, `horsCalculs` (simulation ou rayé), `volsComptes` ; carte `.flight.raye` + `.fl-raye` ; saisie `#ray-zone` /
   `#ray`, `#f-raye`, `#ray-modal` (`#ray-no` neutre, `#ray-ok`, COUCHES), `F.raye` (empreinte, Valider) ; pdf.js ligne barrée, 0 ; CSV
   « Rayé » si un vol est rayé ; pagination papier inchangée (`volsReels`). R264 npf.js `saisieNpf` -> brouillon `saisie: 'loc'` -> saisie en LOC.
+- v1.09 : R265 `.flight .fl-meta` 17 px (= `.fl-nm` / `.fl-reg`), `--meta-ink`, une ligne (`white-space:nowrap`) ; « LOC » / « UTC » dans `.fl-u` (15 px, carnet.js).
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.
@@ -602,6 +603,8 @@ BOMBING et TRANSPORT s'excluent sur un vol. Suggestions de missions masquées : 
   dixièmes / minutes, Chromium Android 412 px et WebKit iPad, portrait / paysage).
 - `node tests/navigateur/v108.mjs` : vol reporté (violet, pastille, ligne pointillée, appuis), vol rayé (rayer / annuler, hors de tous les totaux,
   pagination, PDF barré, CSV, synchro faux NAS téléphone / iPad), fiche de suivi `saisie: "loc"` (Chromium Android 412 px, WebKit iPad).
+- `node tests/navigateur/v109.mjs` : horaires des cartes 17 px = ligne avion, une ligne, flèche, rien d'autre déplacé (mesures avec / sans les règles,
+  Chromium Android 360 / 412 px, WebKit iPad, clair / sombre).
 - `node tests/navigateur/fluidite.mjs` : 4070 vols inventés, processeur ralenti ×6.
 - `node outils/controle-import.mjs ../donnees-privees/flylog-decode-v1.csv ../donnees-privees/totaux-flylog-reference.json` :
   contrôle avec le VRAI fichier, en local uniquement (rien n'est écrit dans le dépôt).

@@ -1,5 +1,16 @@
 # Journal des versions
 
+## v1.09 — 15/12/2026
+
+Affichage seulement (cartes de l'accueil) ; données, totaux, PDF, CSV inchangés ; NAS, VPS, carnet.php v6 et NPF-Q400 non touchés.
+
+**R265 Horaires des cartes plus gros.** La ligne des horaires (« 15h00 LOC → 16h18 LOC ») passe de 15 à 17 px, comme la ligne de l'avion ;
+« LOC » / « UTC » en 15 px (comme le modèle de l'avion) ; gris plus foncé (`--meta-ink`, clair #3d4b5a, sombre #b8c6d4) ; la flèche dessinée
+(1em) suit la taille et garde sa place sur les chiffres ; toujours sur une ligne (360 px compris). Rien d'autre ne bouge : la carte grandit
+seulement de la hauteur gagnée par la ligne (2 à 3 px).
+
+Test : `tests/navigateur/v109.mjs` (Chromium Android 360 et 412 px, WebKit iPad, clair / sombre, positions mesurées avec / sans les règles).
+
 ## v1.08 — 15/12/2026
 
 Ordre des vols de l'app (liste et PDF) = carnet papier, ligne par ligne. carnet.php v6, NPF-Q400 et format carnet-vol-npf inchangés (champ
