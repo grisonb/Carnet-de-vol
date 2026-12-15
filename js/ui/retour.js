@@ -17,6 +17,7 @@ const COUCHES = {
   'ml-modal': '#mlm-x', 'fd-modal': '#fd-no', 'carte-plein': '#cp-x', outil: '#ou-x', 'ab-modal': '#ab-no', 'ph-modal': '#ph-x', 'feu-modal': '#feu-non', 'fn-modal': '#fn-non', 'rc-modal': '#rc-non',
   'cpt-modal': '#cptm-x', 'cpc-modal': '#cpc-b [data-po=""]', // v0.56 (R144) : compteurs du vol, question « ce vol / cet avion / le type »
   'tv-modal': '#tv-no', // v0.58 (R150) : temps de vol modifié
+  'ray-modal': '#ray-no', // v1.08 (R263) : rayer un vol
   'tp-modal': '#tp-x', // v1.06 (R260) : totaux de bas de page du carnet papier
   'trx-modal': '#trx-no', // v1.04 (R255) : supprimer la trace importée
   'rq-modal': '#rq-non', // v0.62 (R156) : question du rattrapage FlyLog

@@ -157,7 +157,10 @@ export function colonnesTableur(liste = null) {
 }
 // vols : ordre chronologique ; avions : Map id -> avion
 export function texteTableur(vols, avions, liste = null) {
-  const cols = colonnesTableur(liste);
+  let cols = colonnesTableur(liste);
+  // v1.08 (R263) : colonne « Rayé » (oui = ligne rayée sur le carnet papier, hors totaux), après « Simulation », seulement s'il y a un vol
+  // rayé (sans vol rayé, le tableur reste exactement le même qu'avant)
+  if (vols.some(v => v.raye === true)) { const i = cols.findIndex(([t]) => t === 'Simulation') + 1; cols = [...cols.slice(0, i), ['Rayé', v => oui(v.raye === true)], ...cols.slice(i)]; }
   const lignes = vols.map(v => {
     const a = avions.get(v.avionId);
     const c = colonnesAvion(v, a);

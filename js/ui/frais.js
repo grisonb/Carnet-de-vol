@@ -7,7 +7,7 @@ import { etat, reglage, enregistrerReglage, enregistrerReglages, ecrireReglageDi
 import { lignesFrais, anneeFrais, anneesFrais, baremeDe, euros, lireMontant, detachementDe, detachementsActifs, nuitsDe, cleBareme, cleDetachement,
   PREFIXE_DETACHEMENT, PREFIXE_BAREME, PREFIXE_JOUR, cleJour, calculLignes, IDO_DEFAUT, REPAS_DEFAUT, titreLigne, typeLigne, lieuLigne, montantLigne, paysDuBareme, paysAuto, nomBareme, nomAuto, nuitsAilleurs, changerCase, j2DOffice, typeDuVol, dansNuitsDet, dansJoursRepas, auInclus, repasDefautDet, repasJourDet, REPAS_DET_DEFAUT, joursRepasParDefaut,
   aCorrigerJourRetour, ajouterJourRetour, montantsDetachements } from '../frais.js';
-import { estSimulation as estSimulationFrais } from '../modele.js';
+import { horsCalculs as estSimulationFrais } from '../modele.js'; // v1.08 (R263) : vol de simulation ou vol rayé : hors frais
 import { terrain } from '../terrains.js';
 import { nomPays, PAYS_DU_MONDE } from '../pays.js';
 import { ajouterJours, dateFr, heureH, dureeAffichee, aujourdhui } from '../temps.js';

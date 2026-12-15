@@ -21,7 +21,7 @@ export const estLigneFeu = ligne => /\bFEU\b/i.test(ligne || '');
 export function plusGrandFeu(vols, exclureId = null, avecSimulation = false) {
   let max = 0;
   for (const v of vols) {
-    if (v.id === exclureId || (v.simulation === true && !avecSimulation)) continue; // v0.35 (R85) / v0.36 (R88)
+    if (v.id === exclureId || v.raye === true || (v.simulation === true && !avecSimulation)) continue; // v1.08 (R263) : vol rayé : son n° de feu sera réécrit sur le vol réécrit // v0.35 (R85) / v0.36 (R88)
     // lignes de mission, et aussi les remarques (au cas où un feu y serait écrit)
     for (const l of [...(v.missions || []), ...String(v.remarques || '').split(/\s+\+\s+|•/)]) {
       const n = numeroFeu(l);

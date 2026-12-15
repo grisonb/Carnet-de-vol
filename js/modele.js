@@ -149,6 +149,11 @@ export function familleAvion(a) {
 
 export const estSimulation = v => !!v && v.simulation === true;
 export const volsReels = vols => vols.filter(v => !estSimulation(v));
+// v1.08 (R263) : vol RAYÉ (ligne rayée sur le carnet papier) : `raye: true` (+ `rayeLe`). Il garde sa place dans la liste, la pagination
+// papier et le PDF (ligne imprimée barrée), mais ne compte dans AUCUN calcul (totaux, 3/7/30 j, compteurs, frais, totaux de page, anomalies).
+export const estRaye = v => !!v && v.raye === true;
+export const horsCalculs = v => estSimulation(v) || estRaye(v);
+export const volsComptes = vols => vols.filter(v => !horsCalculs(v));
 export const arriveeParDefaut = dep => (String(dep || '').trim().toUpperCase() === 'FMEP' ? 'FMEP' : BASE);
 
 // Du plus récent au plus ancien : date, heure de départ, puis ordre d'enregistrement

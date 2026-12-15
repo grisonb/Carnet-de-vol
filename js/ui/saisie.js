@@ -563,7 +563,7 @@ function indicationFeu() {
 const remplacerNumero = (t, n) => t.replace(/(\bFEU\b[^+]*?n°\s*)(\d+)/i, `$1${n}`);
 // Vol (autre que celui-ci) qui a déjà ce numéro de feu
 function volAvecNumero(n) {
-  return etat.vols.find(v => v.id !== F.vol?.id && (F.simulation || !estSimulation(v)) && [...(v.missions || []), ...String(v.remarques || '').split(/\s+\+\s+|•/)].some(l => numeroFeu(l) === n)) || null;
+  return etat.vols.find(v => v.id !== F.vol?.id && v.raye !== true && (F.simulation || !estSimulation(v)) && [...(v.missions || []), ...String(v.remarques || '').split(/\s+\+\s+|•/)].some(l => numeroFeu(l) === n)) || null;
 }
 let fnN = 0;
 function rendreNumeroFeu() {
@@ -854,7 +854,7 @@ const feuxDuBrouillon = (vol, feuxNpf) => (F.npf && F.npf.feuxRetouches && !F.np
 // avec le même id NPF (mise à jour) ou null.
 export function ouvrirSaisie(vol, opts = {}) {
   // v0.35 (R85) : valeurs par défaut d'un nouveau vol : jamais tirées d'un vol de simulation
-  const dernier = etat.vols.find(x => !estSimulation(x));
+  const dernier = etat.vols.find(x => !estSimulation(x) && x.raye !== true); // v1.08 (R263) : jamais tiré d'un vol rayé
   const v = vol ? structuredClone(vol) : volVide();
   // v0.75 (R200) : terrain intermédiaire avec un seul compteur « att » (sans jour / nuit) : en Att. Jour
   F = { vol: vol || null, mode: vol ? (vol.mode || 'loc') : 'loc', escales: (v.escales || []).map(e => (e.attJour === undefined && e.attNuit === undefined && e.att !== undefined ? { ...e, attJour: Number(e.att) || 0, attNuit: 0 } : { ...e })),
@@ -866,7 +866,8 @@ export function ouvrirSaisie(vol, opts = {}) {
     feuChoisi: 0, simulation: estSimulation(vol), // v0.35 (R85)
     ancien: vol && !(vol.hDep && vol.hArr) && (vol.tempsTotal || vol.simTemps) > 0 ? { temps: vol.tempsTotal || vol.simTemps } : null, nuitProposee: null,
     arrPos: v.arriveePosition ? { ...v.arriveePosition } : null,
-    groupe: !!(vol && vol.volsGroupes) }; // v0.58 (R149)
+    groupe: !!(vol && vol.volsGroupes), // v0.58 (R149)
+    raye: !!(vol && vol.raye === true) }; // v1.08 (R263) : vol rayé (changé par « Rayer ce vol » / « Annuler la rature », enregistré par Valider)
   F.etape = null; viderRepris(); // v0.86 (R221 / R222)
   F.attSig = undefined; F.attEsc = sommeEsc(); // v0.54 (R134) : atterrissages des escales à l'ouverture
   F.attAuto = !vol || !(vol.hDep && vol.hArr) ? !vol : true; // v0.76 (R205) ; v0.92 (R234) : vol enregistré (avec heures) aussi, tant qu'on ne touche pas à ses compteurs
@@ -897,6 +898,7 @@ export function ouvrirSaisie(vol, opts = {}) {
     $('#f-sub').innerHTML = fleches(esc(`du ${dateFr(vol.date)} · ${[vol.dep, ...F.escales.map(e => e.code), vol.arr].join(' › ')}`
       + (enConsultation() ? ' · se modifie sur le téléphone' : ''))); // v0.99 (R251) : signes centrés
     $('#del-zone').hidden = false; $('#del-confirm').hidden = true;
+    $('#ray-zone').hidden = !!opts.npf || estSimulation(vol); $('#ray-modal').hidden = true; // v1.08 (R263)
     let date = vol.date, t0 = vol.hDep, t1 = vol.hArr;
     if (F.mode === 'loc' && vol.hDep) {
       const d = versLocal(vol.date, vol.hDep, fuseau(vol.dep)); date = d.date; t0 = d.heure;
@@ -912,6 +914,7 @@ export function ouvrirSaisie(vol, opts = {}) {
   } else {
     $('#f-sub').textContent = '';
     $('#del-zone').hidden = true;
+    $('#ray-zone').hidden = true; $('#ray-modal').hidden = true; // v1.08 (R263) : un vol neuf ne se raye pas
     $('#f-date').value = dateParDefaut(); // v0.86 (R223)
     // R46 / R58 : départ = arrivée du dernier vol enregistré (sinon la base) ; arrivée = LFTW, ou FMEP si le départ
     // est FMEP. Tant que le pilote n'a pas touché à l'arrivée, elle suit le départ (F.arrAuto) ; toujours modifiable
@@ -925,8 +928,9 @@ export function ouvrirSaisie(vol, opts = {}) {
     F.s = { approches: 0, attJour: 1, attNuit: 0 };
   }
   // Mode d'affichage voulu : celui du vol (mise à jour), sinon celui du dernier vol saisi, sinon LOC
-  const modeVoulu = vol ? (vol.mode || 'loc') : (dernier && dernier.mode) || 'loc';
+  let modeVoulu = vol ? (vol.mode || 'loc') : (dernier && dernier.mode) || 'loc';
   const brouillon = opts.npf ? appliquerNpf(opts.npf, vol) : null;
+  if (brouillon && brouillon.saisie === 'loc') modeVoulu = 'loc'; // v1.08 (R264) : heures tapées en LOC dans la fiche de suivi : brouillon en LOC
   $$('#f-t0, #f-t1').forEach(el => el.classList.remove('bad'));
   const a = avion();
   afficherLigneAvion(a);
@@ -964,6 +968,7 @@ export function ouvrirSaisie(vol, opts = {}) {
   F.charge = false;
   $('#f-ancien').hidden = !(F.ancien && !brouillon);
   $('#f-sim').hidden = !F.simulation;
+  rendreRature(); // v1.08 (R263)
   rendreAnomalies(brouillon ? null : vol); // v0.61 (R155)
   afficherFrais({ id: vol ? vol.id : null, date: () => (instants() || {}).dateUTC || $('#f-date').value, change: majBoutons,
     courant: volCourantFrais }); // v1.04 (R256) : arrivée tapée dans la fiche -> pays de la nuit du J.1 // v0.68 (R166) ; v0.71 (R183) : Valider
@@ -1004,6 +1009,24 @@ function texteVolPapier(x) {
 // Vols d'un jour (dans l'ordre de la journée), sans ce vol ni les vols de simulation NPF (hors carnet)
 const volsDuJourPapier = d => etat.vols.filter(x => x.date === d && (!F.vol || x.id !== F.vol.id) && !estSimulation(x))
   .sort((a, b) => String(a.hDep || '').localeCompare(String(b.hDep || '')));
+// ---------- v1.08 (R263) : vol rayé (ligne rayée sur le carnet papier) ----------
+// « Rayer ce vol » (avec confirmation) / « Annuler la rature » : changement de la fiche, enregistré par Valider comme le reste.
+function rendreRature() {
+  if (!F) return;
+  $('#f-raye').hidden = !F.raye;
+  $('#v-saisie').classList.toggle('vol-raye', !!F.raye);
+  $('#ray').textContent = F.raye ? 'Annuler la rature' : 'Rayer ce vol';
+  $('#ray').classList.toggle('annule', !!F.raye);
+  const change = !!F.vol && !!F.raye !== (F.vol.raye === true);
+  $('#ray-info').hidden = !change;
+  $('#ray-info').textContent = F.raye ? 'Vol rayé : touche Valider pour l\'enregistrer.' : 'Rature annulée : touche Valider pour l\'enregistrer.';
+}
+function basculerRature() {
+  if (!F || !F.vol || enConsultation()) return;
+  if (F.raye) { F.raye = false; rendreRature(); majBoutons(); return; }
+  $('#ray-modal').hidden = false;
+  $('#ray-no').focus();
+}
 // ---------- v0.80 (R211) : clôturer la page (ou le carnet) après ce vol ----------
 const ICONE_PAGE = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2.5h9a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 6h5M6 9h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 function rendreCloture() {
@@ -1207,7 +1230,7 @@ function bloquerEnLecture(e) {
 const CHAMPS = ['#f-date', '#f-dep', '#f-arr', '#f-t0', '#f-t1', '#f-copi', '#f-rem', '#c-ifr', '#c-nuit', '#c-col', '#c-fn', '#f-bloc-in'];
 function empreinte() {
   return JSON.stringify([CHAMPS.map(c => $(c).value), F.mode, F.escales, F.avionId, F.etiquettes, F.fonction,
-    F.lignes.map(l => l.t), F.compteurs, F.ajoutes, F.s, F.ifr, F.ie, F.groupe, F.papier && [F.papier.coche, F.papier.id]]);
+    F.lignes.map(l => l.t), F.compteurs, F.ajoutes, F.s, F.ifr, F.ie, F.groupe, F.papier && [F.papier.coche, F.papier.id], !!F.raye]); // v1.08 (R263) : rature
 }
 export const saisieModifiee = () => !!F && !lecture && F.empreinte !== undefined && empreinte() !== F.empreinte;
 export function abandonnerSaisie() { F = null; abandonnerFrais(); quitter(); }
@@ -1244,6 +1267,9 @@ async function enregistrer() {
   // v0.79 (R210) : écrit en retard sur le papier (le moment où il a été marqué est gardé tant que le vol choisi ne change pas)
   if (F.papier && F.papier.coche && F.papier.id) v.papierApres = { id: F.papier.id, le: F.vol && F.vol.papierApres && F.vol.papierApres.id === F.papier.id && F.vol.papierApres.le ? F.vol.papierApres.le : new Date().toISOString() };
   else delete v.papierApres;
+  // v1.08 (R263) : vol rayé (garde la date de la rature tant qu'elle ne change pas)
+  if (F.raye) { v.raye = true; v.rayeLe = F.vol && F.vol.raye === true && F.vol.rayeLe ? F.vol.rayeLe : new Date().toISOString(); }
+  else { delete v.raye; delete v.rayeLe; }
   // Indicatif radio : celui de la fiche avion (on garde celui déjà enregistré si l'avion n'a pas changé)
   v.indicatif = F.vol && F.vol.avionId === a.id ? (F.vol.indicatif || '') : (a.indicatif || '');
   v.avionId = a.id; v.etiquettes = [...F.etiquettes];
@@ -1415,7 +1441,7 @@ const ICONE_BASCULE = '<svg class="ti-ic" width="20" height="20" viewBox="0 0 16
 const REPRIS = { date: '#f-date', avion: '#ac-cur', fonction: '#f-fn', copi: '#f-copi', dep: '#f-dep', regles: '#ms-regles', missions: '#ml', etiquettes: '#tg-val', frais: '#fe-zone' };
 // ce qui « touche » un champ repris (input : frappe ; click : boutons)
 const TOUCHE = { date: ['#f-date'], fonction: ['#f-fn'], copi: ['#f-copi', '#p-res'], dep: ['#f-dep'], regles: ['#ms-regles'], missions: ['#ml', '#m-res'], etiquettes: ['#tg-val'], frais: ['#fe-zone [data-fe]'] };
-const precedent = () => etat.vols.find(x => !estSimulation(x)) || null;
+const precedent = () => etat.vols.find(x => !estSimulation(x) && x.raye !== true) || null; // v1.08 (R263)
 function marquerRepris(k, oui) {
   const el = $(REPRIS[k]);
   if (el) el.classList.toggle('repris', !!oui);
@@ -1878,6 +1904,10 @@ export function initSaisie({ fermer }) {
 
   // suppression
   $('#del').addEventListener('click', () => { $('#del-confirm').hidden = false; });
+  // v1.08 (R263) : rayer le vol / annuler la rature
+  $('#ray').addEventListener('click', basculerRature);
+  $('#ray-no').addEventListener('click', () => { $('#ray-modal').hidden = true; });
+  $('#ray-ok').addEventListener('click', () => { $('#ray-modal').hidden = true; if (!F) return; F.raye = true; rendreRature(); majBoutons(); });
   $('#del-no').addEventListener('click', () => { $('#del-confirm').hidden = true; });
   $('#del-yes').addEventListener('click', async () => { const v = F.vol; F = null; quitter(); await supprimerVolAvecAnnuler(v); });
   // v0.72 (R186) : plus de grand bouton « Enregistrer » en bas : seul le bouton vert Valider du bandeau enregistre

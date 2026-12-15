@@ -5,7 +5,7 @@
 import { $, esc, segs, enchainerDates } from './commun.js';
 import { etat, reglage, ecrireReglageDiscret, avionDe, listeDesCompteurs } from '../etat.js';
 import { totauxTrigrammes } from '../personnes.js';
-import { volsReels } from '../modele.js';
+import { volsComptes } from '../modele.js';
 import { hm, aujourdhui, dateFr } from '../temps.js';
 import { RUBRIQUES, calculerTotaux, valeurCompteur, filtrerPeriode, heuresDerniersJours, totalHdV, bornesPeriode } from '../totaux.js';
 
@@ -26,7 +26,7 @@ export function rafraichirTotaux() {
   if (periode.genre === 'annee' && !periode.annee) periode.annee = sel.value;
   if (periode.genre === 'dates') { periode.du = $('#per-du').value; periode.au = $('#per-au').value; }
 
-  const vols = filtrerPeriode(volsReels(etat.vols), periode, auj); // v0.35 (R85) : les vols de simulation ne comptent pas
+  const vols = filtrerPeriode(volsComptes(etat.vols), periode, auj); // v0.35 (R85) : les vols de simulation ne comptent pas ; v1.08 (R263) : ni les vols rayés
   const b = bornesPeriode(periode, auj);
   $('#per-txt').textContent = periode.genre === 'tout' ? `Tout le carnet · ${nombre(vols.length)} vols`
     : `${b.du ? 'Du ' + dateFr(b.du) : 'Depuis le début'} ${b.au ? 'au ' + dateFr(b.au) : "jusqu'à aujourd'hui"} · ${nombre(vols.length)} vols`;

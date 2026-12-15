@@ -15,7 +15,7 @@ export function estFutur(v, maintenant = Date.now()) {
 
 const somme = (vols, avions) => {
   const t = totauxVides();
-  for (const v of vols) { const x = valeursVol(v, avions.get(v.avionId)); for (const k of COLONNES_TOTAUX) t[k] += x[k] || 0; }
+  for (const v of vols) { if (v.raye === true) continue; const x = valeursVol(v, avions.get(v.avionId)); for (const k of COLONNES_TOTAUX) t[k] += x[k] || 0; } // v1.08 (R263) : ligne rayée : 0
   return t;
 };
 

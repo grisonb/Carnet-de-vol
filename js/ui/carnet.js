@@ -22,7 +22,7 @@ import { heuresLocales } from '../fuseaux.js';
 import { fuseau, terrain } from '../terrains.js';
 import { coucherSoleil } from '../nuit.js'; // v0.86 (R225)
 import { versLocal } from '../fuseaux.js';
-import { FONCTIONS, COMPTEURS, identiteAvion, estSimulation } from '../modele.js';
+import { FONCTIONS, COMPTEURS, identiteAvion, estSimulation, estRaye } from '../modele.js';
 import { listeCompteurs } from '../compteurs.js';
 const LARGAGES = new Set(COMPTEURS.filter(c => /^lrg/.test(c.court)).map(c => c.cle));
 let memoBulles = null; // v0.56 (R144) : liste des compteurs recalculée seulement si leurs réglages changent
@@ -230,14 +230,16 @@ export function carteVol(v, voir = false) {
   const anomalie = anomaliesActuelles().has(v.id); // v0.61 (R155)
   // v0.79 (R210) : écrit en retard sur le papier : cadre orange + « Écrit après le vol du JJ/MM/AAAA » (date du vol choisi)
   const refP = refValide(v, papierParId);
-  const tard = refP ? `<div class="fl-tard"><span>Écrit après le vol du ${esc(dateFr(dateAffichee(refP) || refP.date))}</span></div>` : '';
+  // v1.08 (R262) : vol reporté plus loin : cadre et fond violets, pastille « ↓ Reporté » en haut (appui = descendre jusqu'à sa date)
+  const tard = refP ? `<span class="fl-reporte" data-tard="${esc(v.id)}" role="link" aria-label="Reporté : écrit après le vol du ${esc(dateFr(dateAffichee(refP) || refP.date))}. Aller à sa date">↓ Reporté</span>` : '';
+  // v1.08 (R263) : vol rayé : carte grisée, texte barré, pastille « Rayé · hors totaux »
+  const raye = estRaye(v), tRaye = raye ? '<span class="fl-raye">Rayé · hors totaux</span>' : '';
   // v0.80 (R211) : « Carnet X · page N · ligne L » (petit, gris) pour les vols à partir du premier vol de la page en cours
-  const qp = paginationActuelle().pos.get(v.id), cp = qp ? `<div class="fl-cp">${esc(texteLigne(qp))}</div>` : '';
-  return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${refP ? ' tard' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
-    ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b>${(c => (c ? `<span class="fl-cs">${SOLEIL_COUCHANT}${esc(texteCS(c))}</span>` : ''))(heureCS({ date: v.date, arr: v.arr, arrPos: v.arriveePosition, mode: v.mode === 'utc' ? 'utc' : 'loc' }))}<span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
+  const qp = paginationActuelle().pos.get(v.id), cp = qp ? `<div class="fl-cp">${esc(texteLigne(qp))}${raye ? ' (rayée)' : ''}</div>` : '';
+  return `<div class="swrow flrow"><button type="button" class="swdel" data-fdel="${esc(v.id)}" tabindex="-1">Supprimer</button><button type="button" class="flight swfront vol-${couleur}${estSimulation(v) ? ' sim' : ''}${anomalie ? ' avec-an' : ''}${refP ? ' tard' : ''}${raye ? ' raye' : ''}${!estSimulation(v) && typeFraisCarte(v) ? ' avec-ft' : ''}" data-id="${esc(v.id)}">
+    ${estSimulation(v) ? '<div class="sim-bandeau fl-sim">SIMULATION VOL<small>hors totaux</small></div>' : ''}${tard}${tRaye}<div class="fl-top fl-tete"><b class="fl-date">${esc(dateFr(dateAffichee(v)))}</b>${(c => (c ? `<span class="fl-cs">${SOLEIL_COUCHANT}${esc(texteCS(c))}</span>` : ''))(heureCS({ date: v.date, arr: v.arr, arrPos: v.arriveePosition, mode: v.mode === 'utc' ? 'utc' : 'loc' }))}<span class="fl-route${taille}">${route}</span><span class="fl-bloc t-${couleur}">${D(duree)}</span></div>
     <div class="fl-id">${ligne}</div>
     <div class="fl-meta num">${fleches(esc(ligneHeures(v)))}</div>
-    ${tard}
     <div class="chips">${puces.join('')}</div>${papier.length ? `<div class="chips chips-pap">${papier.join('')}</div>` : ''}
     ${mission ? `<div class="fl-rem">${esc(mission)}</div>` : ''}${cp}${voir ? `<span class="fl-voir" data-voir="${esc(v.id)}">Voir dans le carnet ›</span>` : ''}${anomalie ? `<span class="fl-an" role="img" aria-label="Anomalie à vérifier">${TRIANGLE}</span>` : ''}${rondReport(v)}</button></div>`;
 }
@@ -306,6 +308,7 @@ function afficherPaquet() {
       moisCourant = m;
       html += enteteMois(m);
     }
+    html += htmlFantomes(v); // v1.08 (R262)
     html += carteVol(v, enRecherche);
   }
   $('#list').insertAdjacentHTML('beforeend', html);
@@ -342,6 +345,39 @@ function ajusterTypes(tout = false) {
 const enteteMois = m => `<h3 class="month lbl" data-mois="${m}">${MOIS[Number(m.slice(5)) - 1] || ''} ${m.slice(0, 4)}</h3>`;
 // v0.79 (R210) : un vol écrit en retard sur le papier est rangé dans le mois du vol après lequel il est écrit
 let papierParId = new Map();
+// v1.08 (R262) : lignes pointillées « ↑ Vol du JJ/MM · reporté plus haut » à la place de la date d'un vol reporté plus loin sur le papier :
+// Map id du vol à sa date juste avant (plus ancien, pas lui-même reporté) -> [vols reportés]. Liste complète seulement (pas en recherche
+// ni avec un filtre : on ne montre que ce qui est dans la liste).
+let fantomes = new Map();
+function calculerFantomes(parDate) {
+  fantomes = new Map();
+  parDate.forEach((v, i) => {
+    if (!refValide(v, papierParId)) return;
+    for (let j = i + 1; j < parDate.length; j++) {
+      const p = parDate[j];
+      if (refValide(p, papierParId)) continue;
+      if (!fantomes.has(p.id)) fantomes.set(p.id, []);
+      fantomes.get(p.id).push(v);
+      return;
+    }
+  });
+}
+const htmlFantomes = v => (fantomes.get(v.id) || []).map(r => `<div class="fl-fantome" data-fant="${esc(r.id)}" role="link"><span>↑ Vol du ${esc(dateFr(dateAffichee(r) || r.date).slice(0, 5))} · reporté plus haut</span></div>`).join('');
+// Aller à un élément de la liste (vol d'indice i dans resultats) : le charge au besoin, puis le met au milieu de l'écran
+function allerA(i, sel) {
+  if (i < 0) return;
+  if (i < debut) rafraichirCarnet({ versVol: resultats[i].id });
+  else while (affiches <= i + 1 && affiches < resultats.length) afficherPaquet();
+  const el = document.querySelector(sel);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('fl-vu'); setTimeout(() => el.classList.remove('fl-vu'), 1800);
+}
+function allerAuFantome(id) { // pastille « ↓ Reporté » -> ligne pointillée à sa date
+  const k = [...fantomes].find(([, l]) => l.some(r => r.id === id));
+  if (k) allerA(resultats.findIndex(v => v.id === k[0]), `.fl-fantome[data-fant="${CSS.escape(id)}"]`);
+}
+const allerAuReporte = id => allerA(resultats.findIndex(v => v.id === id), `.flight[data-id="${CSS.escape(id)}"]`); // ligne pointillée -> vol
 const moisDe = v => { const r = refValide(v, papierParId) ? racinePapier(v, papierParId) : v; return (dateAffichee(r) || r.date || '').slice(0, 7); };
 
 // Ajoute AU-DESSUS les vols plus récents (liste ouverte sur un vol ancien), sans faire bouger ce qu'on regarde
@@ -353,6 +389,7 @@ function afficherAvant() {
     const v = resultats[i], m = moisDe(v);
     html += finDePage(v); // v0.91 (R231) : trait puis titre du mois
     if (m !== mois) { mois = m; html += enteteMois(m); }
+    html += htmlFantomes(v); // v1.08 (R262)
     html += carteVol(v, enRecherche);
   }
   const liste = $('#list'), repere = liste.querySelector('.flrow');
@@ -553,7 +590,9 @@ export function rafraichirCarnet({ haut = false, versVol = null, retour = false 
     resultats = resultats.filter(v => listeReportes.has(v.id));
   } else listeReportes = null;
   // v0.79 (R210) : ordre du carnet papier (un vol écrit en retard juste après le vol choisi) ; les totaux ci-dessus restent par date
+  const parDateDesc = resultats;
   resultats = ordrePapierRecent(resultats); papierParId = new Map(resultats.map(v => [v.id, v]));
+  if (!parDate && !q && !filtreAnomalies && !filtreReportes) calculerFantomes(parDateDesc); else fantomes = new Map(); // v1.08 (R262)
   annoncerOrphelinsPapier();
   enRecherche = !!(parDate || q); // « Voir dans le carnet » : seulement pour une recherche (pas pour une période seule)
   // Fenêtre : commence au vol visé (ou au vol mémorisé) s'il est loin dans la liste, sinon au début
@@ -646,6 +685,11 @@ export function initCarnet(ouvrir) {
       return;
     }
     // v1.06 (R260) : appui sur la bulle « Fin page » / « Fin carnet » : totaux de bas de page du carnet papier
+    // v1.08 (R262) : « ↓ Reporté » -> descendre à la date du vol ; ligne pointillée -> remonter au vol
+    const rt = e.target.closest('[data-tard]');
+    if (rt) { e.preventDefault(); return allerAuFantome(rt.dataset.tard); }
+    const fa = e.target.closest('[data-fant]');
+    if (fa) return allerAuReporte(fa.dataset.fant);
     const fp = e.target.closest('.fin-page[data-fin] span');
     if (fp) return ouvrirTotauxPage(fp.parentElement.dataset.fin);
     const voir = e.target.closest('[data-voir]');

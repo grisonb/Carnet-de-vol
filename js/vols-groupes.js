@@ -37,8 +37,8 @@ export function alerteTemps(vols, avant, apres) {
   if (!avant || !apres) return null;
   const t0 = tempsDuVol(avant), t1 = tempsDuVol(apres);
   if (t0 === t1) return null;
-  const d = t1 - t0, compte = x => (estSimulation(x) ? 0 : x.tempsTotal || 0);
-  const total0 = vols.reduce((s, v) => s + (estSimulation(v) ? 0 : v.tempsTotal || 0), 0);
+  const d = t1 - t0, compte = x => (estSimulation(x) || x.raye === true ? 0 : x.tempsTotal || 0); // v1.08 (R263) : vol rayé hors totaux
+  const total0 = vols.reduce((s, v) => s + compte(v), 0);
   const total1 = total0 - compte(avant) + compte(apres);
   return {
     avant: t0, apres: t1, ecart: d, total0, total1,

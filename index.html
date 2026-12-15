@@ -85,6 +85,8 @@
     </div>
     <!-- v0.35 (R85) : vol de simulation (NPF-Q400-RUN) : ne compte dans aucun total -->
     <div class="sim-bandeau" id="f-sim" hidden role="note">SIMULATION VOL<small>Ne compte dans aucun total ni dans le PDF</small></div>
+    <!-- v1.08 (R263) : vol rayé (ligne rayée sur le carnet papier) -->
+    <div class="ray-bandeau" id="f-raye" hidden role="note">Rayé · hors totaux<small>Ce vol reste à sa place (même ligne du carnet papier) mais ne compte dans aucun total.</small></div>
     <!-- v0.61 (R155) : anomalies de ce vol (l'app ne corrige rien) ; « Ignorer » enlève le « ! » sans toucher aux données -->
     <div class="an-cadre" id="an-cadre" hidden role="note"><b><span class="an-tri" aria-hidden="true"></span>Anomalie détectée</b><ul id="an-l"></ul>
       <div class="an-bts"><button type="button" class="an-corr" id="an-corr" hidden></button><button type="button" class="an-ign" id="an-ign">Ignorer cette anomalie</button></div></div>
@@ -243,6 +245,12 @@
       </div>
     </div>
 
+        <!-- v1.08 (R263) : rayer le vol (ligne rayée sur le papier) ou annuler la rature ; enregistré par Valider -->
+        <div id="ray-zone" hidden class="sec">
+      <h3>Ligne rayée sur le papier</h3>
+      <button type="button" id="ray" class="ghost ray-b">Rayer ce vol</button>
+      <p class="hint" id="ray-info" hidden></p>
+    </div>
         <div id="del-zone" hidden class="sec">
       <h3>Supprimer</h3>
       <button type="button" id="del" class="ghost" style="color:var(--feu);border-color:var(--feu)">Supprimer ce vol</button>
@@ -590,6 +598,12 @@
     <button type="button" class="bigbtn second" id="ph-autres">Autres photos</button>
   </div>
   <button type="button" class="bigbtn second annuler" id="ph-x">Annuler</button>
+</div></div>
+<!-- v1.08 (R263) : confirmation avant de rayer un vol -->
+<div class="modal confirm" id="ray-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ray-t" style="z-index:34"><div class="mbox">
+  <h3 id="ray-t">Rayer ce vol ?</h3>
+  <p class="hint" style="font-size:15px">Il restera à sa place mais ne comptera plus dans aucun total.</p>
+  <div class="row2"><button type="button" class="ghost neutre" id="ray-no">Annuler</button><button type="button" class="ghost" id="ray-ok" style="background:#5d6676;color:#fff;border-color:#5d6676">Rayer</button></div>
 </div></div>
 <!-- v1.06 (R260) : totaux de bas de page du carnet papier (appui sur une bulle « Fin page » / « Fin carnet »), lecture seule -->
 <div class="modal confirm" id="tp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tp-t" style="z-index:34"><div class="mbox tp-box">

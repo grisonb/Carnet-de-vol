@@ -18,7 +18,7 @@
 //
 // Ignorer : vol.anomaliesIgnorees = { empreinte, le } ; empreinte = celle des données du vol qui servent au contrôle au moment
 // d'ignorer. Tant que ces données ne changent pas, le « ! » ne revient pas ; vol modifié ensuite et anomalie : il revient.
-import { estSimulation } from './modele.js';
+import { estSimulation, estRaye } from './modele.js';
 import { estNuitCrepuscule as estNuit } from './nuit.js'; // v0.77 : les « ! » gardent la règle d'avant (rien ne change sur les vols enregistrés)
 import { hm, dateFr } from './temps.js';
 import { empreinteTexte } from './synchro.js';
@@ -95,6 +95,7 @@ export function anomaliesDuVol(v, terrainDe = () => null) {
 // v0.62 (R156) : cle = l'anomalie précise (« a|LFML », « c-nuit »…), pour savoir laquelle a disparu ; { avecIgnorees: true } :
 // les vols ignorés gardent aussi leurs anomalies (liste « Ignorées », corrections)
 export function anomaliesDuCarnet(vols, avions, terrainDe = () => null, { avecIgnorees = false, maintenant = Date.now() } = {}) {
+  vols = vols.filter(v => !estRaye(v)); // v1.08 (R263) : un vol rayé n'a jamais de « ! » et ne sert de comparaison à aucun autre
   const res = new Map();
   const ajouter = (v, a) => { if (!res.has(v.id)) res.set(v.id, []); res.get(v.id).push(a); };
   // j (v0.85, R219) : vol dans le futur ; `prochainFutur` = départ futur le plus proche (le cache de l'affichage recalcule à cet instant)

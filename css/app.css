@@ -525,7 +525,7 @@ img{-webkit-user-drag:none}
 .sync-bandeau{display:block;width:calc(100% - 24px);margin:8px 12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;
   background:var(--surface2);color:var(--muted);font-size:14px;font-weight:600;text-align:left}
 .sync-bandeau[hidden]{display:none}
-body.consultation #fab,body.consultation #save,body.consultation #del-zone,body.consultation #npf-zone,body.consultation #npf-bandeau,
+body.consultation #fab,body.consultation #save,body.consultation #del-zone,body.consultation #ray-zone,body.consultation #npf-zone,body.consultation #npf-bandeau,
 body.consultation .penbtn,body.consultation #pl-bk,body.consultation #pl-restore,body.consultation #pl-tit,
 body.consultation #pl-types,body.consultation #pl-heures,body.consultation #pl-libelles,body.consultation #pl-pers,
 body.consultation #pl-ctrl,body.consultation #nas-go,body.consultation #nas-rest,body.consultation #fl-add,
@@ -832,7 +832,7 @@ body:has(#v-carnet:not([hidden])){background:var(--fond-accueil)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .f-edit{color:var(--primary)}}
 :root[data-theme="dark"] .f-edit{color:var(--primary)}
 body.consultation .f-edit{display:none!important}
-#v-saisie.lecture #save,#v-saisie.lecture #del-zone,#v-saisie.lecture #npf-zone{display:none!important}
+#v-saisie.lecture #save,#v-saisie.lecture #del-zone,#v-saisie.lecture #ray-zone,#v-saisie.lecture #npf-zone{display:none!important}
 #v-saisie.lecture .sec{pointer-events:none}
 #v-saisie.lecture .sec.c-carte,#v-saisie.lecture .tz-groupe,#v-saisie.lecture #ac-fiche,#v-saisie.lecture #ctr-open{pointer-events:auto}
 #v-saisie.lecture input,#v-saisie.lecture textarea{caret-color:transparent}
@@ -1282,8 +1282,7 @@ button.ter-t.sans-code b{color:var(--feu)}
 .dt-retour{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .dt-retour>span:first-child{font-weight:700;line-height:1.2}
 .dt-retour small{display:block;color:var(--muted);font-weight:600;font-size:13px}
-/* v0.79 (R210) : vol écrit en retard sur le carnet papier (maquette) : cadre orange et étiquette « Écrit après le vol du … » */
-.flight.swfront.tard{border:2px solid #c8650f}
+/* v0.79 (R210) : vol écrit en retard sur le carnet papier ; v1.08 (R262) : en violet (voir plus bas), « .fl-tard » n'est plus produit */
 .fl-tard{margin-top:6px}
 .fl-tard span{display:inline-block;font-size:13px;font-weight:800;color:#8a4300;background:#ffe9d2;border:1.5px solid #c8650f;border-radius:8px;padding:2px 7px;line-height:1.25}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fl-tard span{color:#ffd2a6;background:#3d2106}}
@@ -1479,3 +1478,29 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 .tp-cert span{display:block;text-align:right;margin-top:14px}
 .tp-btns{display:flex;justify-content:flex-end}
 .tp-btns .ghost{min-width:110px}
+/* v1.08 (R262) : vol reporté plus loin sur le papier : cadre violet épais (4 px, même taille de carte : padding réduit d'autant), fond violet
+   très pâle, pastille « ↓ Reporté » ; à la place de sa date : ligne pointillée violette. Violet réservé à ce cas. */
+:root{--rep-v:#7a45b8;--rep-fond:#f6f0fd;--rep-pastille:#efe6fb;--rep-ink:#5b2d91}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rep-v:#b48ae6;--rep-fond:#2a2140;--rep-pastille:#3a2b58;--rep-ink:#e4d4fb}}
+:root[data-theme="dark"]{--rep-v:#b48ae6;--rep-fond:#2a2140;--rep-pastille:#3a2b58;--rep-ink:#e4d4fb}
+#list .flight.swfront.tard{border:4px solid var(--rep-v);box-shadow:var(--carte-ombre);background:var(--rep-fond);padding:11px}
+.fl-reporte{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;color:var(--rep-ink);background:var(--rep-pastille);border:1.5px solid var(--rep-v);border-radius:999px;padding:3px 10px;margin:0 0 8px;cursor:pointer;line-height:1.25}
+.fl-fantome{display:flex;align-items:center;gap:8px;margin:0 2px 12px;font-size:13px;font-weight:800;color:var(--rep-ink);cursor:pointer}
+.fl-fantome::before,.fl-fantome::after{content:"";flex:1;border-top:2px dotted var(--rep-v)}
+.fl-fantome span{background:var(--rep-pastille);border:1.5px dashed var(--rep-v);border-radius:999px;padding:3px 10px;line-height:1.25}
+.fl-fantome.fl-vu span{animation:flvu 1.8s ease-out}
+/* v1.08 (R263) : vol rayé (ligne rayée sur le papier) : carte grisée, texte barré, bordure pointillée grise, pastille « Rayé · hors totaux » */
+:root{--ray-fond:#eceef2;--ray-bord:#8a93a3;--ray-ink:#7a8394;--ray-pastille:#5d6676}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ray-fond:#232a34;--ray-bord:#6b7687;--ray-ink:#8f9aab;--ray-pastille:#4f5a6b}}
+:root[data-theme="dark"]{--ray-fond:#232a34;--ray-bord:#6b7687;--ray-ink:#8f9aab;--ray-pastille:#4f5a6b}
+#list .flight.swfront.raye{background:var(--ray-fond);border:2px dashed var(--ray-bord);box-shadow:none;padding:13px}
+.flight.raye .fl-date,.flight.raye .fl-route,.flight.raye .fl-bloc,.flight.raye .fl-id,.flight.raye .fl-meta,.flight.raye .fl-rem{text-decoration:line-through;text-decoration-thickness:2px;color:var(--ray-ink);border-color:var(--ray-bord)}
+.flight.raye .fl-id *,.flight.raye .fl-route *{color:var(--ray-ink)}
+.flight.raye .chips,.flight.raye .fl-cs{opacity:.45}
+.flight.raye .fl-rem{border-left-color:var(--ray-bord)}
+.fl-raye{display:inline-flex;font-size:13.5px;font-weight:800;color:#fff;background:var(--ray-pastille);border-radius:999px;padding:3px 10px;margin:0 0 8px;line-height:1.25}
+.ray-bandeau{display:block;background:var(--ray-pastille);color:#fff;font-weight:800;text-align:center;border-radius:10px;padding:8px 12px;font-size:16px;line-height:1.2;margin:4px 0 10px}
+.ray-bandeau[hidden]{display:none}
+.ray-bandeau small{display:block;font-size:13px;font-weight:600;opacity:.95}
+#ray.ray-b{color:var(--ray-pastille);border-color:var(--ray-pastille);font-weight:700}
+#ray.ray-b.annule{color:var(--ink)}

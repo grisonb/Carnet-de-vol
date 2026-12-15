@@ -37,7 +37,7 @@ function ajouter(t, val) { for (const k of COLONNES_TOTAUX) t[k] += val[k] || 0;
 
 export function totauxPDF(vols, avions) {
   const t = totauxVides();
-  for (const v of vols) ajouter(t, valeursVol(v, avions.get(v.avionId)));
+  for (const v of vols) if (v.raye !== true) ajouter(t, valeursVol(v, avions.get(v.avionId))); // v1.08 (R263) : ligne rayée : compte pour 0
   return t;
 }
 
@@ -200,6 +200,8 @@ export async function dessinerPDF(jsPDF, pages, avions, { titulaire = '', period
         }
         x += c[1];
       }
+      // v1.08 (R263) : vol rayé : la ligne est imprimée barrée, comme sur le carnet papier (elle compte pour 0 dans les totaux)
+      if (v && v.raye === true) { doc.setLineWidth(0.5); doc.line(marge, y + hLigne / 2, x, y + hLigne / 2); doc.setLineWidth(0.2); }
       y += hLigne;
     }
 

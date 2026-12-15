@@ -10,7 +10,7 @@
 // Montants en CENTIMES (jamais de virgule flottante dans les sommes).
 import { SYNONYMES_PAYS } from './pays.js';
 import { ajouterJours, dateFr } from './temps.js';
-import { estSimulation } from './modele.js';
+import { estSimulation, horsCalculs } from './modele.js'; // v1.08 (R263) : horsCalculs = simulation ou vol rayé
 import { baremeOfficiel } from './baremes-officiels.js';
 
 export const PREFIXE_DETACHEMENT = 'detachement-', PREFIXE_BAREME = 'bareme-';
@@ -205,11 +205,11 @@ export function fixerFraisParVol(vols) {
 // v0.86 (R224) : un vol neuf (ou dont la date change) le lendemain d'un vol coché J.1, sans autre case (ni case décochée à la main),
 // a J.2 coché d'office (`auto`, comme R181 : il reste décochable). Les vols déjà enregistrés ne changent jamais tout seuls (R206).
 export const j2DOffice = (vols, date, f) => !!date && !(f && (f.decoche || (f.type && !f.auto)))
-  && (vols || []).some(x => x && x.date === ajouterJours(date, -1) && !estSimulation(x) && x.frais && x.frais.type === 'j1');
+  && (vols || []).some(x => x && x.date === ajouterJours(date, -1) && !horsCalculs(x) && x.frais && x.frais.type === 'j1');
 export function changerCase(vols, id, t, le = new Date().toISOString()) {
   const v = vols.find(x => x.id === id);
   if (!v) return [];
-  const reels = vols.filter(x => x && x.date && !estSimulation(x));
+  const reels = vols.filter(x => x && x.date && !horsCalculs(x));
   const garde = f => (f && f.paysManuel && f.pays ? { pays: f.pays, paysManuel: true } : {});
   const typeDe = x => (x.frais && x.frais.type) || null, nouveau = new Map();
   const mettre = (x, f) => nouveau.set(x.id, { ...x, frais: f });
@@ -265,7 +265,7 @@ export function reprendreJ2(vols) {
 // jours : Map date -> { ido, repas } (réglages « fraisjour- ») ; v0.73 : chaque ligne a ses retenues (brut, nIdo, nRepas, montant net)
 export function lignesFrais({ vols, detachements = [], baremes = new Map(), paysDe = () => null, jours: joursFrais = new Map() }) {
   const dets = detachementsActifs(detachements), lignes = [];
-  const reels = (vols || []).filter(v => v && v.date && !estSimulation(v));
+  const reels = (vols || []).filter(v => v && v.date && !horsCalculs(v)); // v1.08 (R263) : vol rayé : aucun frais
   const tri = l => [...l].sort((a, b) => (a.date + (a.hDep || '')).localeCompare(b.date + (b.hDep || '')));
   const jour = (date, t) => { const vl = tri((parDate.get(date) || []).filter(v => v.frais && v.frais.type === t)); return { date, vols: vl, etapes: etapesDe(vl) }; };
   // Détachements (les vols de leurs dates n'y comptent qu'une fois, jamais ailleurs). v0.69 (R167) : à cheval sur deux années :

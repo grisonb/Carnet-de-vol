@@ -295,7 +295,7 @@ export function doublons(vols, cleDe, depuis, vus = []) {
   const groupes = new Map(), paires = [], dejaVus = new Set(vus);
   const recent = v => (v.creeLe || '') >= (depuis || '9999');
   for (const v of vols) {
-    if (v.simulation === true) continue; // v0.35 (R85) : un vol de simulation n'est jamais un doublon
+    if (v.simulation === true || v.raye === true) continue; // v0.35 (R85) : un vol de simulation n'est jamais un doublon ; v1.08 (R263) : un vol rayé non plus
     for (const k of [cleDe(v), v.npfId ? 'npf|' + v.npfId : null]) {
       if (!k) continue;
       if (!groupes.has(k)) groupes.set(k, []);

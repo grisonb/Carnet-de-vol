@@ -1,6 +1,6 @@
 // Totaux : accueil (TOTAL HdV, 3/7/30 jours), écran Totaux, Contrôle import.
 
-import { colonnesAvion, COMPTEURS, estSimulation, familleAvion } from './modele.js';
+import { colonnesAvion, COMPTEURS, horsCalculs, familleAvion } from './modele.js';
 import { ajouterJours, aujourdhui as aujourdhuiLocal } from './temps.js';
 
 export const RUBRIQUES = [
@@ -90,12 +90,12 @@ export function ajouterVol(t, v, avions) {
 
 export function calculerTotaux(vols, avions, aujourdhui = aujourdhuiLocal()) {
   const t = totauxVides();
-  for (const v of vols) if (!estSimulation(v)) ajouterVol(t, v, avions); // v0.35 (R85) : simulation jamais comptée
+  for (const v of vols) if (!horsCalculs(v)) ajouterVol(t, v, avions); // v0.35 (R85) : simulation jamais comptée ; v1.08 (R263) : vol rayé non plus
   // v0.52 (R128) : heures de l'année civile en cours par famille (toutes fonctions ; simulateurs et simulations exclus) ;
   // repart à zéro le 1er janvier (date du téléphone ; date du vol = celle du carnet, UTC)
   const debut = `${aujourdhui.slice(0, 4)}-01-01`;
   for (const v of vols) {
-    if (estSimulation(v) || !v.date || v.date < debut || v.date > aujourdhui) continue;
+    if (horsCalculs(v) || !v.date || v.date < debut || v.date > aujourdhui) continue;
     const fa = familleAvion(avions.get(v.avionId));
     if (fa) t.parFamilleAnnee[fa] = (t.parFamilleAnnee[fa] || 0) + (v.tempsTotal || 0);
   }
@@ -106,11 +106,11 @@ export function calculerTotaux(vols, avions, aujourdhui = aujourdhuiLocal()) {
 export function heuresDerniersJours(vols, n, aujourdhui) {
   const debut = ajouterJours(aujourdhui, -(n - 1));
   let m = 0;
-  for (const v of vols) if (!estSimulation(v) && v.date >= debut && v.date <= aujourdhui) m += v.tempsTotal || 0;
+  for (const v of vols) if (!horsCalculs(v) && v.date >= debut && v.date <= aujourdhui) m += v.tempsTotal || 0;
   return m;
 }
 
-export const totalHdV = vols => vols.reduce((s, v) => s + (estSimulation(v) ? 0 : v.tempsTotal || 0), 0);
+export const totalHdV = vols => vols.reduce((s, v) => s + (horsCalculs(v) ? 0 : v.tempsTotal || 0), 0);
 
 // Période : { genre: 'tout' } | { genre: 'annee', annee } | { genre: '12m' } | { genre: 'dates', du, au }
 export function bornesPeriode(p, aujourdhui) {

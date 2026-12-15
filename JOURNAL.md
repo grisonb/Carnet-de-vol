@@ -1,5 +1,29 @@
 # Journal des versions
 
+## v1.08 — 15/12/2026
+
+Ordre des vols de l'app (liste et PDF) = carnet papier, ligne par ligne. carnet.php v6, NPF-Q400 et format carnet-vol-npf inchangés (champ
+facultatif `saisie` en plus pour la fiche de suivi) ; NAS et VPS non touchés. Données conservées : rien n'est migré.
+
+**R262 Vol reporté bien visible.** Un vol écrit plus loin sur le papier (R210 `papierApres`) a, à sa place papier, un cadre violet de 4 px,
+un fond violet très pâle et une pastille « ↓ Reporté » en haut ; appui sur la pastille : la liste descend jusqu'à sa date. À la place de
+sa date (avant le vol plus ancien qui le précède), une ligne pointillée violette « ↑ Vol du JJ/MM · reporté plus haut » ; appui : la liste
+remonte au vol. Violet réservé à ce cas, lisible en sombre ; liste complète seulement (pas en recherche ni filtre). Affichage seulement.
+
+**R263 Vol rayé.** Fiche (en modification) : « Rayer ce vol » -> confirmation centrée « Rayer ce vol ? Il restera à sa place mais ne
+comptera plus dans aucun total. » [Annuler] gris / [Rayer] ; sur un vol rayé : « Annuler la rature » ; enregistré par Valider (vol
+`raye: true` + `rayeLe`). Le vol garde sa place dans la liste, le PDF et la pagination papier (R230). Carte grisée, texte barré,
+bordure pointillée grise, pastille « Rayé · hors totaux », ligne « (rayée) ». Hors de TOUS les calculs (`horsCalculs` / `volsComptes`,
+modele.js) : totaux, Temps du carnet, 3 / 7 / 30 j, onglet Totaux, compteurs, n° de feu, frais d'escale, totaux de bas de page R260,
+totaux des pages du PDF (ligne imprimée barrée, 0), anomalies « ! », doublons de la synchro, valeurs reprises pour un nouveau vol. CSV :
+colonne « Rayé » (seulement si un vol est rayé : tableur identique sinon). Sauvegarde et synchro : champ du vol.
+
+**R264 Fiche de suivi de vol en LOC.** Un vol déposé avec `source: "fiche-suivi-vol"` et `saisie: "loc"` ouvre son brouillon en saisie
+LOC, comme un vol tapé à la main en LOC (npf.js `saisieNpf`, champ `saisie` de `brouillonNpf` ; saisie.js `ouvrirSaisie`). Heures
+stockées = heures UTC reçues, jamais reconverties. Absent, « utc » ou valeur inconnue : comme avant (mode du dernier vol), sans erreur.
+
+Test : `tests/navigateur/v108.mjs` (Chromium Android 412 px, WebKit iPad, faux NAS, vols inventés, captures).
+
 ## v1.07 — 13/12/2026
 
 Frais d'escale envoyés par la fiche de suivi de vol. carnet.php v6 (garde déjà le champ), format carnet-vol-npf (champ facultatif en plus)

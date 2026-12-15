@@ -127,6 +127,9 @@ export const missionNpf = n => texte(n && n.mission).replace(/\s+/g, ' ').slice(
 // v1.07 (R261) : case des frais d'escale envoyée par la fiche de suivi de vol : 'journee' | 'j1' | 'j2' ; null : absente, invalide,
 // « detachement » (découle des dates d'un détachement), vol de simulation ou autre source (NPF-Q400) -> comme avant
 export const FRAIS_RECUS = ['journee', 'j1', 'j2'];
+// v1.08 (R264) : fiche de suivi de vol (v1.28) : heures tapées en heure locale -> `saisie: "loc"` (les heures envoyées restent en UTC).
+// 'loc' seulement pour un vol de la fiche ; absent, "utc" ou valeur inconnue -> null (comportement d'avant, sans erreur).
+export const saisieNpf = n => (estFicheSuivi(n) && texte(n && n.saisie).toLowerCase() === 'loc' ? 'loc' : null);
 export const fraisNpf = n => (estFicheSuivi(n) && n.simulation !== true && n.frais && typeof n.frais === 'object'
   && FRAIS_RECUS.includes(n.frais.type) ? n.frais.type : null);
 
@@ -154,6 +157,7 @@ export function brouillonNpf(n, { avions = [], vols = [], personnes = [], terrai
     // v1.01 (R253) : fiche de suivi de vol (null / '' : non fourni)
     source: estFicheSuivi(n) ? SOURCE_FICHE : '', regleIFR: reglesNpf(n), fonction: fonctionNpf(n), approches: entier(n.approches), mission: missionNpf(n),
     frais: fraisNpf(n), // v1.07 (R261)
+    saisie: saisieNpf(n), // v1.08 (R264) : 'loc' = brouillon en saisie LOC (heures gardées en UTC)
   };
 }
 
