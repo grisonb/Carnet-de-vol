@@ -1511,3 +1511,13 @@ body.filtre-an{--fond-accueil:#f7e9a6}
 :root[data-theme="dark"]{--meta-ink:#b8c6d4}
 .flight .fl-meta{font-size:17px;color:var(--meta-ink);white-space:nowrap}
 .flight .fl-meta .fl-u{font-size:15px}
+/* v1.10 (R266) : message pendant l'enregistrement d'un vol déposé (sous le bandeau de la fiche, visible tout de suite) */
+#f-attente{position:fixed;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top,0px) + var(--vv-haut,0px));z-index:40;
+  display:flex;align-items:center;gap:10px;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;background:#1d3557;color:#fff;
+  font-size:16px;font-weight:700;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#f-attente[hidden]{display:none}
+#f-attente::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:fattente .8s linear infinite}
+#f-attente.erreur{background:var(--rouge-fond,#c62828)}
+#f-attente.erreur::before{animation:none;border:none;width:0;margin-right:-10px}
+@keyframes fattente{to{transform:rotate(360deg)}}
+#f-ok:disabled{opacity:.45;filter:grayscale(.6)}

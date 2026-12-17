@@ -17,6 +17,7 @@ import { volNpfValide, resumeNpf, volDejaEnregistre, dejaAJour, brouillonNpf, di
 let attente = [];            // vols NPF en attente (valides, pas encore enregistrés à jour dans le carnet)
 let ouvrirBrouillon = () => {};
 let synchroniserCarnet = async () => ({ statut: 'inactif' }); // donné par app.js (ui/synchro.js)
+let chercherAilleurs = async () => ({ statut: 'ok', vol: null }); // v1.10 (R266) : donné par app.js (ui/synchro.js volImporteAilleurs)
 // v1.02 (R254) : synchro dans les deux sens active sur cet appareil (téléphone de référence, PC / iPad en modification)
 const synchroActive = () => ['reference', 'modification'].includes(reglage('synchroRole'));
 const avions = () => [...etat.avions.values()];
@@ -104,22 +105,37 @@ function oterImportes() {
 //   'reserve' : cet appareil vient de le retirer du NAS (lui seul) : il peut l'enregistrer ;
 //   'deja'    : déjà dans le carnet (importé ailleurs) ou déjà retiré du NAS (importé / ignoré ailleurs) : ne pas l'enregistrer ;
 //   'reseau'  : NAS injoignable ou pas de réseau : rien n'est fait, le vol reste sur le NAS ; 'refuse' : mot de passe refusé.
-export async function reserverVolNpf(id) {
+// v1.10 (R266) : la réservation (vol-retirer) et la lecture de ce que le NAS a reçu depuis la dernière synchro d'ici partent EN MÊME
+// TEMPS (avant : synchro complète PUIS réservation, deux allers-retours au NAS l'un après l'autre, plus la relecture de tout le carnet).
+// Même garantie qu'en v1.02 : le vol n'est enregistré que si la réservation est obtenue (un seul appareil reçoit « retire: true ») ET
+// qu'aucun autre appareil ne l'a déjà importé (ni ici, ni dans ce que le NAS a reçu) ; sinon pas enregistré (un dépôt « remplace » qu'on
+// venait de réserver est remis sur le NAS tel quel). La synchro normale suit en arrière-plan. Le NAS ne répond pas dans le délai
+// (10 s) : rien d'enregistré, rien de perdu.
+export const DELAI_RESERVATION = 10000;
+export const reservationSurNas = () => synchroActive();
+const sommeil = ms => new Promise(ok => setTimeout(ok, ms));
+export async function reserverVolNpf(id, depot = null, { delai = DELAI_RESERVATION } = {}) {
   if (!synchroActive()) return { statut: 'libre' };
-  await synchroniserCarnet().catch(() => null); // reçoit d'abord ce que les autres appareils ont importé
-  let deja = volDejaEnregistre(etat.vols, id);
-  if (deja) { oterImportes(); return { statut: 'deja', vol: deja }; }
-  const r = await requete('vol-retirer', { extra: '&id=' + encodeURIComponent(id), delai: 20000 });
+  const fin = Date.now() + delai;
+  const lecture = chercherAilleurs(id, { delai }).catch(() => ({ statut: 'injoignable' }));
+  const r = await requete('vol-retirer', { extra: '&id=' + encodeURIComponent(id), delai });
   if (r.statut === 'refuse') { await noterRefus(); return { statut: 'refuse' }; }
   if (r.statut !== 'ok') return { statut: 'reseau' };
   let j = null;
   try { j = await r.reponse.json(); } catch { return { statut: 'reseau' }; }
-  if (j && j.retire === true) return { statut: 'reserve' };
-  // Plus sur le NAS : un autre appareil l'a importé (ou ignoré) ; sa synchro peut déjà être arrivée
+  const l = await Promise.race([lecture, sommeil(Math.max(0, fin - Date.now())).then(() => ({ statut: 'delai' }))]);
+  const deja = volDejaEnregistre(etat.vols, id) || (l.statut === 'ok' && l.vol) || null;
+  const recevoir = () => { synchroniserCarnet().catch(() => null); }; // le vol importé ailleurs arrive ici (puis quitte la liste)
+  if (j && j.retire === true) {
+    if (!deja && l.statut === 'ok') return { statut: 'reserve' };
+    if (depot) await rendreVolNpf(depot); // remis sur le NAS tel qu'il était
+    if (deja) { recevoir(); oterImportes(); return { statut: 'deja', vol: deja }; }
+    return { statut: 'reseau' }; // impossible de vérifier : on ne prend aucun risque de doublon
+  }
+  // Plus sur le NAS : un autre appareil l'a importé (ou ignoré)
   attente = attente.filter(n => n.id !== id);
   majBandeau();
-  await synchroniserCarnet().catch(() => null);
-  deja = volDejaEnregistre(etat.vols, id);
+  recevoir();
   return { statut: 'deja', vol: deja };
 }
 // Réservé mais pas enregistré (écriture refusée) : remis sur le NAS tel qu'il était (rien n'est perdu)
@@ -143,10 +159,10 @@ async function retirerDuNas(id) {
 
 // Après « Enregistrer » dans la saisie : le vol quitte la liste et le NAS (s'il n'y a pas de réseau, il sera retiré
 // à la prochaine vérification, puisqu'il est alors déjà enregistré dans le carnet)
-export function volNpfEnregistre(id) {
+export function volNpfEnregistre(id, { dejaRetire = false } = {}) {
   attente = attente.filter(n => n.id !== id);
   majBandeau();
-  retirerDuNas(id);
+  if (!dejaRetire) retirerDuNas(id); // v1.10 (R266) : déjà retiré par la réservation : pas de 2e demande
 }
 
 // « Ignorer ce vol » : confirmation, puis retrait du NAS sans rien enregistrer
@@ -217,9 +233,10 @@ function choisir(n) {
   o.querySelector('#nu-ign').addEventListener('click', () => ignorerVolNpf(n, fait => { if (!fait) choisir(n); else ecranVolsNpf(); }));
 }
 
-export function initNpf({ ouvrir, synchroniser }) {
+export function initNpf({ ouvrir, synchroniser, volImporteAilleurs }) {
   ouvrirBrouillon = ouvrir;
   if (synchroniser) synchroniserCarnet = synchroniser;
+  if (volImporteAilleurs) chercherAilleurs = volImporteAilleurs;
   surChangement(oterImportes); // v1.02 (R254) : vol reçu par la synchro -> hors de la liste
   // v1.02 (R254) : liste ouverte : on regarde aussitôt au NAS (vol importé / ignoré sur un autre appareil entre-temps)
   $('#npf-bandeau').addEventListener('click', () => verifierVolsNpf());

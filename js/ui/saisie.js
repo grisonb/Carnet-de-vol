@@ -26,7 +26,7 @@ import { activerGlisser } from './glisser.js';
 import { initAvions, typesConnus } from './avions.js';
 import { ouvrirRegles } from './regles.js';
 import { brouillonNpf } from '../npf.js';
-import { ignorerVolNpf, volNpfEnregistre, reserverVolNpf, rendreVolNpf } from './npf.js';
+import { ignorerVolNpf, volNpfEnregistre, reserverVolNpf, rendreVolNpf, reservationSurNas } from './npf.js';
 import { ROLES_IE, nomReel } from '../inst-exam.js';
 import { volsGroupesAvion, alerteTemps, dixiemesAvion } from '../vols-groupes.js';
 import { anomaliesDe } from './anomalies.js';
@@ -853,6 +853,7 @@ const feuxDuBrouillon = (vol, feuxNpf) => (F.npf && F.npf.feuxRetouches && !F.np
 // opts.npf : vol reçu de NPF-Q400 (format « carnet-vol-npf ») à ouvrir en brouillon ; vol = le vol déjà enregistré
 // avec le même id NPF (mise à jour) ou null.
 export function ouvrirSaisie(vol, opts = {}) {
+  attenteNpf(''); // v1.10 (R266)
   // v0.35 (R85) : valeurs par défaut d'un nouveau vol : jamais tirées d'un vol de simulation
   const dernier = etat.vols.find(x => !estSimulation(x) && x.raye !== true); // v1.08 (R263) : jamais tiré d'un vol rayé
   const v = vol ? structuredClone(vol) : volVide();
@@ -1202,8 +1203,27 @@ function majBoutons() {
   if (F && F.vol && !F.npf) $('#f-title').textContent = lecture && !attente ? 'Vol' : 'Modifier le vol';
 }
 // « Valider » : en lecture, enregistre les cases en attente (le vol reste ouvert en lecture) ; sinon enregistre le vol et revient en lecture
+// v1.10 (R266) : vol déposé (Fiche de suivi de vol, NPF-Q400) : dès l'appui, bouton grisé (double appui sans effet) et message ;
+// la réservation sur le NAS peut prendre quelques secondes. Vols saisis à la main : inchangé.
+let enregistrementNpf = false, minuterieAttente = null;
+function attenteNpf(texte, erreur = false) {
+  const b = $('#f-attente');
+  clearTimeout(minuterieAttente);
+  b.hidden = !texte; b.classList.toggle('erreur', erreur); b.querySelector('span').textContent = texte || '';
+  if (erreur) minuterieAttente = setTimeout(() => { b.hidden = true; }, 8000);
+}
 async function valider() {
-  if (!F || enConsultation()) return;
+  if (!F || enConsultation() || enregistrementNpf) return;
+  if (!lecture && F.npf && !F.vol) {
+    enregistrementNpf = true;
+    const ok = $('#f-ok'); ok.disabled = true;
+    attenteNpf(reservationSurNas() ? 'Enregistrement… vérification sur le NAS' : 'Enregistrement…');
+    try { await enregistrer(); } finally {
+      enregistrementNpf = false; ok.disabled = false;
+      if (!$('#f-attente').classList.contains('erreur')) attenteNpf('');
+    }
+    return;
+  }
   // v0.72 (R185) : Valider enregistre puis ferme la fiche (retour à l'accueil, à la même place) ; enregistrement refusé : la fiche
   // reste ouverte avec le message
   if (lecture) {
@@ -1358,16 +1378,14 @@ async function enregistrer() {
   // carnet (même id) : comme avant (même vol, aucun doublon possible).
   let reserve = false;
   if (npf && !F.vol) {
-    const ok = $('#f-ok'); ok.disabled = true;
-    let r;
-    try { r = await reserverVolNpf(npf.id); } finally { ok.disabled = false; }
-    if (!F) return;
+    const r = await reserverVolNpf(npf.id, npf.vol); // v1.10 (R266) : bouton grisé et message posés par valider()
+    if (!F) { if (r.statut === 'reserve') rendreVolNpf(npf.vol); return; } // fiche fermée pendant l'attente : rien d'enregistré, vol remis
     if (r.statut === 'deja') {
       return err(r.vol ? `Ce vol est déjà dans le carnet (importé sur un autre appareil, vol du ${dateFr(r.vol.date)}) : il n'est pas enregistré une 2e fois. Ferme cette fiche.`
         : 'Ce vol a déjà été importé ou ignoré sur un autre appareil : il n\'est pas enregistré une 2e fois. Ferme cette fiche.');
     }
     if (r.statut === 'refuse') return err('Mot de passe du NAS refusé : ce vol n\'est pas enregistré (il reste sur le NAS).');
-    if (r.statut === 'reseau') return err('NAS injoignable : ce vol n\'est pas encore enregistré (il reste sur le NAS, rien n\'est perdu). Réessaie « Valider » quand le NAS répond.');
+    if (r.statut === 'reseau') { attenteNpf('Le NAS ne répond pas : le vol n\'est pas enregistré (il reste sur le NAS, rien n\'est perdu). Réessaie.', true); return err('Le NAS ne répond pas : le vol n\'est pas enregistré (il reste sur le NAS, rien n\'est perdu). Réessaie « Valider ».'); }
     reserve = r.statut === 'reserve';
   }
   const avantAn = anomaliesAvant(actuel && actuel.id); // v0.62 (R156) : « ! » affiché avant d'enregistrer
@@ -1376,7 +1394,7 @@ async function enregistrer() {
   if (ecrit === false) { if (reserve) rendreVolNpf(npf.vol); return; } // écriture refusée : le vol réservé est remis sur le NAS
   await validerFrais({ sauf: v.id }); // v0.71 (R180 / R181 / R183) : cases des autres vols changées dans la fiche
   if (actuel) await noterCorrection(avantAn, actuel, v); // anomalie disparue : ligne « Corrigées » (le vol ne change pas)
-  if (npf) volNpfEnregistre(npf.id);
+  if (npf) volNpfEnregistre(npf.id, { dejaRetire: reserve });
   // nouvelle personne tapée sans passer par « + » : on l'ajoute à la liste
   const copiNpfRefuse = npf && npf.copiInconnu && qui.toUpperCase() === npf.copiInconnu;
   if (qui && !trouverPersonne(qui) && !copiNpfRefuse) {
@@ -1625,7 +1643,7 @@ export function initSaisie({ fermer }) {
   for (const x of ['#f-date', '#f-t0', '#f-t1']) $(x).addEventListener('input', () => { if (F && !F.vol) majFraisNouveau(); });
   for (const x of ['#f-date', '#f-t0', '#f-t1', '#f-arr']) for (const t of ['input', 'change']) $(x).addEventListener(t, () => { if (F) majPaysNuit(); }); // v1.04 (R256)
   $('#f-date').addEventListener('change', () => { if (F && !F.vol) majFraisNouveau(); });
-  quitter = fermer;
+  quitter = (...x) => { attenteNpf(''); return fermer(...x); }; // v1.10 (R266) : message d'attente retiré avec la fiche
   champOACI('#f-dep', '#f-arr'); champOACI('#f-arr', '#f-t0');
   champHeure('#f-t0', '#f-t1'); champHeure('#f-t1', null);
   // R58 : arrivée touchée par le pilote -> on ne la change plus ; départ changé -> l'arrivée par défaut suit (FMEP / LFTW)

@@ -1,5 +1,25 @@
 # Journal des versions
 
+## v1.10 — 17/12/2026
+
+Enregistrement d'un vol déposé (Fiche de suivi de vol, NPF-Q400) plus rapide et visible. Données, totaux, PDF, CSV inchangés ; NAS, VPS,
+carnet.php v6, NPF-Q400 et format carnet-vol-npf inchangés.
+
+**R266 Valider un vol importé.** Cause de l'attente (mesurée sur un faux NAS lent, 4070 vols, téléphone simulé) : à l'appui, l'app
+faisait une synchro COMPLÈTE (aller-retour au NAS + relecture de tout le carnet) PUIS la réservation du vol (2e aller-retour), sans rien
+afficher ; ensuite l'enregistrement. Maintenant :
+- dès l'appui : bouton Valider grisé (double appui sans effet) et message « Enregistrement… vérification sur le NAS » ;
+- la réservation (`vol-retirer`) et une lecture courte de ce que le NAS a reçu depuis la dernière synchro d'ici (ui/synchro.js
+  `volImporteAilleurs`) partent EN MÊME TEMPS : un seul aller-retour d'attente. Le vol n'est enregistré que si la réservation est obtenue
+  ET qu'aucun autre appareil ne l'a déjà importé (ici ou sur le NAS) ; sinon « pas enregistré une 2e fois » (un dépôt « remplace » réservé
+  est remis sur le NAS tel quel). La synchro normale suit en arrière-plan. Ne dépend plus d'une synchro en cours (qui peut attendre 2 min).
+- NAS sans réponse en 10 s : « Le NAS ne répond pas : le vol n'est pas enregistré (il reste sur le NAS, rien n'est perdu). Réessaie. »,
+  bouton de nouveau actif ;
+- mesures (téléphone simulé, 4070 vols) : NAS à 1 s par réponse 3,2 s -> 1,6 s ; à 2 s 5,0 s -> 2,6 s ; plus de 2e demande « vol-retirer »
+  après l'enregistrement. Vols saisis à la main : inchangé.
+
+Test : `tests/navigateur/v110.mjs` (faux NAS rapide / lent / éteint, deux appareils, Chromium Android 412 px et WebKit iPad, captures).
+
 ## v1.09 — 15/12/2026
 
 Affichage seulement (cartes de l'accueil) ; données, totaux, PDF, CSV inchangés ; NAS, VPS, carnet.php v6 et NPF-Q400 non touchés.

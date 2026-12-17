@@ -348,6 +348,10 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   `#ray`, `#f-raye`, `#ray-modal` (`#ray-no` neutre, `#ray-ok`, COUCHES), `F.raye` (empreinte, Valider) ; pdf.js ligne barrée, 0 ; CSV
   « Rayé » si un vol est rayé ; pagination papier inchangée (`volsReels`). R264 npf.js `saisieNpf` -> brouillon `saisie: 'loc'` -> saisie en LOC.
 - v1.09 : R265 `.flight .fl-meta` 17 px (= `.fl-nm` / `.fl-reg`), `--meta-ink`, une ligne (`white-space:nowrap`) ; « LOC » / « UTC » dans `.fl-u` (15 px, carnet.js).
+- v1.10 : R266 ui/npf.js `reserverVolNpf(id, depot, { delai })` : `vol-retirer` + `volImporteAilleurs` (ui/synchro.js, lecture des éléments reçus
+  par le NAS depuis `synchroEtat.rev`, rien d'appliqué ; donné par app.js via `initNpf`) EN MÊME TEMPS, `DELAI_RESERVATION` 10 s ; `reservationSurNas` ;
+  `volNpfEnregistre(id, { dejaRetire })`. saisie.js `valider()` : vol déposé neuf -> `enregistrementNpf` (double appui ignoré), `#f-ok` grisé,
+  `#f-attente` (`attenteNpf(texte, erreur)`, `.erreur` rouge 8 s).
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.
@@ -605,6 +609,8 @@ BOMBING et TRANSPORT s'excluent sur un vol. Suggestions de missions masquées : 
   pagination, PDF barré, CSV, synchro faux NAS téléphone / iPad), fiche de suivi `saisie: "loc"` (Chromium Android 412 px, WebKit iPad).
 - `node tests/navigateur/v109.mjs` : horaires des cartes 17 px = ligne avion, une ligne, flèche, rien d'autre déplacé (mesures avec / sans les règles,
   Chromium Android 360 / 412 px, WebKit iPad, clair / sombre).
+- `node tests/navigateur/v110.mjs` : Valider un vol déposé (message < 0,2 s, double appui, NAS lent / éteint 10 s puis rallumé, deux appareils en même
+  temps, dépôt « remplace » pas encore reçu, vol à la main inchangé ; faux NAS, Chromium Android 412 px, WebKit iPad).
 - `node tests/navigateur/fluidite.mjs` : 4070 vols inventés, processeur ralenti ×6.
 - `node outils/controle-import.mjs ../donnees-privees/flylog-decode-v1.csv ../donnees-privees/totaux-flylog-reference.json` :
   contrôle avec le VRAI fichier, en local uniquement (rien n'est écrit dans le dépôt).

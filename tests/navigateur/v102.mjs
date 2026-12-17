@@ -208,7 +208,7 @@ try {
   await ouvrirDepot(I, 'dep-5'); await I.waitForSelector('#v-saisie:not([hidden])');
   nas.eteint = true;
   const r5 = await valider(I);
-  verifier(/NAS injoignable/.test(r5) && await nb(I, 'dep-5') === 0 && nas.depots.has('dep-5'), `iPad, NAS éteint : « ${r5.slice(0, 60)}… », rien d'enregistré, le vol reste sur le NAS`);
+  verifier(/NAS injoignable|Le NAS ne répond pas/.test(r5) && await nb(I, 'dep-5') === 0 && nas.depots.has('dep-5'), `iPad, NAS éteint : « ${r5.slice(0, 60)}… », rien d'enregistré, le vol reste sur le NAS`);
   verifier(await T.evaluate(() => document.querySelectorAll('.toast.erreur, .alerte-npf').length) === 0, '  aucun message ailleurs (téléphone)');
   nas.eteint = false;
   verifier(await valider(I) === 'enregistre' && !nas.depots.has('dep-5'), 'NAS rallumé : « Valider » de nouveau -> enregistré, retiré du NAS');

@@ -62,6 +62,28 @@ async function recevoirDepuis(depuis, surPage) {
   }
 }
 
+// v1.10 (R266) : réservation d'un vol déposé : un autre appareil l'a-t-il déjà importé ? Lit seulement ce que le NAS a reçu depuis la
+// dernière réception d'ici (rien n'est appliqué : la synchro normale le fera), dans le délai donné. { statut: 'ok', vol | null }.
+export async function volImporteAilleurs(npfId, { delai = 10000 } = {}) {
+  const fin = Date.now() + delai;
+  let rev = etatSynchro().rev || 0, vol = null;
+  for (;;) {
+    const reste = fin - Date.now();
+    if (reste <= 0) return { statut: 'delai' };
+    const r = await requete('synchro-recevoir', { extra: `&depuis=${rev}&limite=${PAR_PAGE}`, delai: reste });
+    if (r.statut !== 'ok') return { statut: r.statut };
+    let j;
+    try { j = await r.reponse.json(); } catch { return { statut: 'injoignable' }; }
+    for (const e of j.elements || []) {
+      if (e.magasin !== 'vols') continue;
+      if (!e.supprime && e.donnees && e.donnees.npfId === npfId) vol = e.donnees;
+      else if (vol && e.id === vol.id) vol = null; // supprimé ou changé depuis
+    }
+    rev = j.jusqua;
+    if (!j.suite) return { statut: 'ok', vol };
+  }
+}
+
 // ---------- Le carnet de cet appareil, élément par élément ----------
 async function locauxActuels() {
   const contenu = await contenuComplet();
