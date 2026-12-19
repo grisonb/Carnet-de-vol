@@ -1,5 +1,22 @@
 # Journal des versions
 
+## v1.11 — 19/12/2026
+
+Adresse du NAS écrite dans l'appli : seul le mot de passe est à taper. Données, totaux, PDF, CSV inchangés ; NAS, VPS, carnet.php v6,
+NPF-Q400 et format carnet-vol-npf inchangés.
+
+**R267 Adresse du NAS par défaut.** `https://grisonb.synology.me/carnet-api/` est écrite dans l'app (ui/nas.js `NAS_DEFAUT` : pas
+secrète, seule exception à la règle du dépôt public ; le mot de passe n'y est jamais). Plus › Copie sur le NAS : la case « Adresse de la
+copie » disparaît, il reste le mot de passe, « Tester », « Enregistrer ». La synchro, les vols déposés (Fiche de suivi de vol, NPF-Q400),
+la liste des missions, la restauration et le changement de mot de passe utilisent cette même adresse. Une adresse déjà enregistrée sur
+un appareil (réglage privé `nasAdresse`, avec ou sans https://, / final, /carnet-api) reste utilisée telle quelle, mot de passe gardé ;
+si elle mène à un autre script que l'adresse de l'appli, l'écran l'affiche avec « Utiliser l'adresse de l'appli ». Textes « adresse et
+mot de passe » -> « mot de passe ».
+
+Tests : `tests/navigateur/v111.mjs` (faux NAS à la place de l'adresse de l'appli, Chromium Android 412 px et WebKit iPad, captures).
+Le serveur de test remplace l'adresse de l'appli par une adresse locale muette (jamais le vrai NAS) ; les anciens tests posent
+l'adresse de leur faux NAS avec `adresseNasTest` (outils.mjs) au lieu de la taper.
+
 ## v1.10 — 17/12/2026
 
 Enregistrement d'un vol déposé (Fiche de suivi de vol, NPF-Q400) plus rapide et visible. Données, totaux, PDF, CSV inchangés ; NAS, VPS,

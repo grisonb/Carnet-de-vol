@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, adresseNasTest } from './outils.mjs';
 import { VERSION } from '../../js/version.js';
 import { fauxFlyLog, VOLS_INVENTES } from '../outils/faux-flylog.js';
 
@@ -93,7 +93,7 @@ try {
 
   console.log('Erreurs lisibles malgré le serveur web du Synology (protocole 2)');
   await p.click('#pl-sync'); await p.click('#sy-nas');
-  await p.fill('#nas-adr', ADRESSE_NAS); await p.fill('#nas-mdp', 'mauvais');
+  await adresseNasTest(p, ADRESSE_NAS); await p.fill('#nas-mdp', 'mauvais');
   verifier(await tester() === 'Mot de passe refusé.', 'mauvais mot de passe : « Mot de passe refusé. » (et plus « NAS injoignable »)');
   verifier(nas.requetes.at(-1).includes('action=test') && nas.requetes.at(-1).includes('v=2'), 'l\'app demande le protocole 2 (&v=2)');
   await p.fill('#nas-mdp', MDP_NAS);

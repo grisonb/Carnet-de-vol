@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, adresseNasTest } from './outils.mjs';
 import { fauxFlyLog, VOLS_INVENTES } from '../outils/faux-flylog.js';
 
 const CAPT = join(RACINE, 'tests/navigateur/captures');
@@ -79,7 +79,7 @@ try {
   console.log('Copie NAS sans les photos (R35)');
   await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas');
   verifier((await p.textContent('#ou-c .hint')).includes('sans les photos d\'avion'), 'l\'écran dit que la copie ne contient pas les photos');
-  await p.fill('#nas-adr', ADRESSE_NAS); await p.fill('#nas-mdp', MDP_NAS); await p.click('#nas-ok');
+  await adresseNasTest(p, ADRESSE_NAS); await p.fill('#nas-mdp', MDP_NAS); await p.click('#nas-ok');
   for (let i = 0; i < 40 && !nas.copies.length; i++) await p.waitForTimeout(250);
   verifier(nas.copies.length === 1, 'copie partie sur le NAS');
   const c = nas.copies[0].d;

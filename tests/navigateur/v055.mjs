@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { gunzipSync, deflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, adresseNasTest } from './outils.mjs';
 
 const CAPT = join(RACINE, 'tests/navigateur/captures');
 mkdirSync(CAPT, { recursive: true });
@@ -141,7 +141,7 @@ const totaux = p => p.evaluate(async () => { const t = await import('./js/totaux
 const heures = v => JSON.stringify(['tempsTotal', 'tempsCdB', 'tempsCopi', 'tempsNuit', 'tempsIFR', 'hDep', 'hArr', 'date', 'attJour', 'attNuit', 'simTemps'].map(k => v[k]));
 const fini = (p, sel) => p.waitForFunction(s => { const e = document.querySelector(s); return e && e.textContent.trim() && !/en cours|Envoi :|Réception :|prêt \?/.test(e.textContent); }, sel, { timeout: 60000 });
 async function rejoindre(p, role) {
-  await onglet(p, 'plus'); await p.click('#pl-sync'); await p.click('#sy-nas'); await p.fill('#nas-adr', ADRESSE_NAS); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await p.waitForTimeout(400); await p.click('#ou-x');
+  await onglet(p, 'plus'); await p.click('#pl-sync'); await p.click('#sy-nas'); await adresseNasTest(p, ADRESSE_NAS); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await p.waitForTimeout(400); await p.click('#ou-x');
   await p.click('#pl-sync');
   if (role === 'ref') { await p.click('#sy-ref'); await p.click('#sr-ok'); await fini(p, '#sr-res'); } else { await p.click('#sy-mod'); await p.click('#sc-ok'); await fini(p, '#sc-res'); }
   await p.click('#ou-x'); await onglet(p, 'carnet');

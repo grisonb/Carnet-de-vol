@@ -40,7 +40,8 @@ IndexedDB v2 : magasin `traces` (hors sauvegarde). v0.55 (R138) : le mot de pass
 Protocole 2 (v0.12) : le serveur web du Synology remplace toute réponse 4xx/5xx par sa page (sans CORS, illisible) ;
 avec `&v=2` le NAS répond aux erreurs en 200 + `{"erreur","code"}` (`erreurDansReponse`). Le PHP web du NAS n'a pas
 zlib : l'app envoie `&vols=N`, le NAS vérifie la copie par son empreinte. Garder la compatibilité avec les vrais codes HTTP.
-L'adresse du NAS et son mot de passe sont TAPÉS sur le téléphone (réglages `nasAdresse`, `nasMotDePasse`, `nasAuto`,
+Mot de passe TAPÉ sur l'appareil ; adresse écrite dans l'app depuis la v1.11 (R267, `NAS_DEFAUT`, seule exception à la règle du dépôt
+public ; une ancienne adresse enregistrée reste utilisée) (réglages `nasAdresse`, `nasMotDePasse`, `nasAuto`,
 `nasEtat`, écrits avec `ecrireReglageDiscret` pour ne pas relancer une copie) : jamais dans le dépôt, exclus de la
 sauvegarde (`REGLAGES_PRIVES`). Script PHP, installation (tâche DSM root) et guide : dossier privé
 `../donnees-privees/nas-carnet-sauvegarde/` (jamais dans le dépôt). Ne jamais toucher au NAS soi-même.
@@ -352,6 +353,9 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
   par le NAS depuis `synchroEtat.rev`, rien d'appliqué ; donné par app.js via `initNpf`) EN MÊME TEMPS, `DELAI_RESERVATION` 10 s ; `reservationSurNas` ;
   `volNpfEnregistre(id, { dejaRetire })`. saisie.js `valider()` : vol déposé neuf -> `enregistrementNpf` (double appui ignoré), `#f-ok` grisé,
   `#f-attente` (`attenteNpf(texte, erreur)`, `.erreur` rouge 8 s).
+- v1.11 : R267 ui/nas.js `NAS_DEFAUT` (adresse du NAS dans le code, pas secrète ; `globalThis.CARNET_NAS_DEFAUT` dans les tests), `adresseNas()`
+  (réglage privé `nasAdresse` s'il est valide, sinon défaut), `adresseNasAutre()` (`#nas-autre`, `#nas-defaut`) ; `#nas-adr` supprimé. Tests : `serveur({ nasDefaut })`
+  (défaut : adresse locale muette), `adresseNasTest(page, url)` (outils.mjs).
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.
@@ -611,6 +615,8 @@ BOMBING et TRANSPORT s'excluent sur un vol. Suggestions de missions masquées : 
   Chromium Android 360 / 412 px, WebKit iPad, clair / sombre).
 - `node tests/navigateur/v110.mjs` : Valider un vol déposé (message < 0,2 s, double appui, NAS lent / éteint 10 s puis rallumé, deux appareils en même
   temps, dépôt « remplace » pas encore reçu, vol à la main inchangé ; faux NAS, Chromium Android 412 px, WebKit iPad).
+- `node tests/navigateur/v111.mjs` : adresse du NAS dans l'appli (plus de case, mot de passe + Tester, anciennes adresses enregistrées toujours
+  connectées, adresse différente signalée ; faux NAS, Chromium Android 412 px, WebKit iPad).
 - `node tests/navigateur/fluidite.mjs` : 4070 vols inventés, processeur ralenti ×6.
 - `node outils/controle-import.mjs ../donnees-privees/flylog-decode-v1.csv ../donnees-privees/totaux-flylog-reference.json` :
   contrôle avec le VRAI fichier, en local uniquement (rien n'est écrit dans le dépôt).

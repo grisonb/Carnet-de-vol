@@ -8,7 +8,7 @@
 // Usage : node tests/navigateur/v049.mjs
 process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1';
 import { createServer } from 'node:http';
-import { serveur, playwright, verifier } from './outils.mjs';
+import { serveur, playwright, verifier, adresseNasTest } from './outils.mjs';
 
 const MAINTENANT = new Date('2026-11-17T10:00:00+01:00');
 const srv = await serveur();
@@ -73,7 +73,7 @@ async function appareil(nom) {
 }
 const fini = (p, sel) => p.waitForFunction(s => { const e = document.querySelector(s); return e && e.textContent.trim() && !/en cours|Envoi :|Réception :|prêt \?/.test(e.textContent); }, sel, { timeout: 60000 });
 async function rejoindre(p, role) {
-  await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas'); await p.fill('#nas-adr', ADRESSE_NAS); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await p.waitForTimeout(400); await p.click('#ou-x');
+  await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas'); await adresseNasTest(p, ADRESSE_NAS); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await p.waitForTimeout(400); await p.click('#ou-x');
   await p.click('#pl-sync');
   if (role === 'ref') { await p.click('#sy-ref'); await p.click('#sr-ok'); await fini(p, '#sr-res'); } else { await p.click('#sy-mod'); await p.click('#sc-ok'); await fini(p, '#sc-res'); }
   await p.click('#ou-x'); await p.click('.tabs button[data-v="carnet"]');

@@ -9,7 +9,7 @@
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE, modifierVol } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, modifierVol, adresseNasTest } from './outils.mjs';
 import { volsPDF } from '../outils/vols-pdf.js';
 
 const CAPT = join(RACINE, 'tests/navigateur/captures');
@@ -90,7 +90,7 @@ const etatPage = p => p.evaluate(async () => {
 });
 const configurerNas = async p => {
   await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas');
-  await p.fill('#nas-adr', ADRESSE); await p.fill('#nas-mdp', MDP); await p.click('#nas-ok'); await p.waitForTimeout(300); await p.click('#ou-x');
+  await adresseNasTest(p, ADRESSE); await p.fill('#nas-mdp', MDP); await p.click('#nas-ok'); await p.waitForTimeout(300); await p.click('#ou-x');
 };
 const attendre = (p, ms) => p.waitForTimeout(ms);
 

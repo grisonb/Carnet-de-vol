@@ -19,7 +19,7 @@ test('R60 : chaque champ s\'ouvre avec les bonnes majuscules', () => {
   };
   for (const [valeur, ids] of Object.entries(attendu)) for (const id of ids) assert.equal(reglageDe(id), valeur, id);
   assert.match(sources, /<input data-mi="\$\{i\}"[^>]*autocapitalize="characters"/, 'lignes de mission');
-  assert.equal(reglageDe('nas-adr'), undefined, 'adresse du NAS : pas de majuscules (type url)');
+  assert.ok(!/id="nas-adr"/.test(sources), 'v1.11 (R267) : plus de case d\'adresse du NAS (adresse écrite dans l\'appli)');
 });
 
 test('R61 : message court après « Rafraîchir »', () => {

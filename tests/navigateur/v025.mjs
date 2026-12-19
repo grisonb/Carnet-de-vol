@@ -11,7 +11,7 @@ process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1';
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE, modifierVol, fermerFiche } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, modifierVol, fermerFiche, adresseNasTest } from './outils.mjs';
 import { volsPDF } from '../outils/vols-pdf.js';
 
 const CAPT = join(RACINE, 'tests/navigateur/captures');
@@ -94,7 +94,7 @@ const modifier = (p, id, champs) => p.evaluate(async ([id, champs]) => { const e
 const ajouter = (p, vol) => p.evaluate(async v => { const e = await import('./js/etat.js'); return e.enregistrerVol(v); }, vol);
 const configurerNas = async p => {
   await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas');
-  await p.fill('#nas-adr', ADRESSE); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await attendre(p, 300); await p.click('#ou-x');
+  await adresseNasTest(p, ADRESSE); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await attendre(p, 300); await p.click('#ou-x');
 };
 const onglet = (p, v) => p.click(`.tabs button[data-v="${v}"]`);
 const memes = async msg => {

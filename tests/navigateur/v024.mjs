@@ -8,7 +8,7 @@
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, adresseNasTest } from './outils.mjs';
 import { volsPDF } from '../outils/vols-pdf.js';
 
 const CAPT = join(RACINE, 'tests/navigateur/captures');
@@ -90,7 +90,7 @@ const ajouter = (p, vol) => p.evaluate(async v => { const e = await import('./js
 const supprimer = (p, ids) => p.evaluate(async ids => { const e = await import('./js/etat.js'); for (const id of ids) await e.supprimerVol(id); }, ids);
 const configurerNas = async p => {
   await p.click('.tabs button[data-v="plus"]'); await p.click('#pl-sync'); await p.click('#sy-nas');
-  await p.fill('#nas-adr', ADRESSE); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await attendre(p, 300); await p.click('#ou-x');
+  await adresseNasTest(p, ADRESSE); await p.fill('#nas-mdp', nas.mdp); await p.click('#nas-ok'); await attendre(p, 300); await p.click('#ou-x');
 };
 const onglet = (p, v) => p.click(`.tabs button[data-v="${v}"]`);
 const memes = async (msg) => { const a = await carnet(T), b = await carnet(P); verifier(a.ids === b.ids && a.totaux === b.totaux, `${msg} (${a.n} / ${b.n} vols, mêmes totaux : ${a.totaux === b.totaux})`); };

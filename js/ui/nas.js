@@ -1,7 +1,8 @@
 // Copie automatique du carnet sur le NAS (v0.10) : envoi discret en arrière-plan, Plus › Copie sur le NAS,
 // Plus › Restaurer depuis le NAS. Aucune fenêtre ni message d'erreur intrusif : l'état se lit dans Plus.
-// L'adresse et le mot de passe du NAS sont tapés sur le téléphone (jamais dans le code, le dépôt, le CSV
-// ni la sauvegarde de secours). Les tests remplacent le NAS par un faux serveur local.
+// v1.11 (R267) : l'adresse du NAS est écrite dans l'app (NAS_DEFAUT, pas secrète) ; seul le mot de passe est tapé (jamais dans le
+// code, le dépôt, le CSV ni la sauvegarde de secours). Une adresse déjà enregistrée sur l'appareil (réglage privé « nasAdresse »)
+// reste utilisée telle quelle. Les tests remplacent l'adresse par celle d'un faux serveur local (globalThis.CARNET_NAS_DEFAUT).
 
 import { $, esc, toast, ouvrirOutil, fermerOutil } from './commun.js';
 import { etat, reglage, ecrireReglageDiscret, contenuComplet, restaurer, enConsultation } from '../etat.js';
@@ -11,9 +12,15 @@ import { creerCopieur, urlApi, resumeNas, compresser, decompresser, empreinteSha
 
 const nombre = n => n.toLocaleString('fr-FR');
 const enLigne = () => navigator.onLine !== false;
+export const NAS_DEFAUT = 'https://grisonb.synology.me/carnet-api/';
+export const adresseNasDefaut = () => globalThis.CARNET_NAS_DEFAUT || NAS_DEFAUT;
+// Adresse utilisée : celle enregistrée sur cet appareil (ancienne version de l'app), sinon celle écrite dans l'app
+export const adresseNas = () => (urlApi(reglage('nasAdresse')) ? reglage('nasAdresse') : adresseNasDefaut());
+// Adresse enregistrée sur cet appareil et DIFFÉRENTE de celle de l'app (même script = pareille, quelle que soit l'écriture)
+export const adresseNasAutre = () => { const a = String(reglage('nasAdresse') || '').trim(); return a && urlApi(a) !== urlApi(adresseNasDefaut()) ? a : ''; };
 export const configNas = () => ({
-  url: urlApi(reglage('nasAdresse')), motDePasse: reglage('nasMotDePasse') || '',
-  configuree: !!(urlApi(reglage('nasAdresse')) && reglage('nasMotDePasse')), auto: reglage('nasAuto') !== false,
+  url: urlApi(adresseNas()), motDePasse: reglage('nasMotDePasse') || '',
+  configuree: !!(urlApi(adresseNas()) && reglage('nasMotDePasse')), auto: reglage('nasAuto') !== false,
 });
 export const etatNas = () => reglage('nasEtat') || {};
 export const resumeCopieNas = () => resumeNas(configNas(), etatNas(), Date.now(), enLigne());
@@ -156,12 +163,12 @@ export function ecranNas() {
   const o = ouvrirOutil('Copie sur le NAS', `
     <p class="hint" style="font-size:15px">Après chaque modification, une copie de ton carnet (toutes les données, sans les photos d'avion, compressée) part toute seule sur ton NAS, en arrière-plan. NAS éteint ou pas de réseau : elle attend et repart d'elle-même. Le NAS garde les 20 dernières copies et une par jour sur 30 jours.</p>
     <div class="sec">
-      <div class="field"><label for="nas-adr">Adresse de la copie</label><input id="nas-adr" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/carnet-api/" value="${esc(reglage('nasAdresse') || '')}"></div>
+      ${adresseNasAutre() ? `<p class="hint" id="nas-autre">Cet appareil utilise une adresse du NAS enregistrée avant : ${esc(adresseNasAutre())}. <button type="button" class="linkbtn" id="nas-defaut">Utiliser l'adresse de l'appli ›</button></p>` : ''}
       <div class="field"><label for="nas-mdp">Mot de passe du NAS</label><input id="nas-mdp" type="password" autocomplete="off" value="${esc(c.motDePasse)}"></div>
       <div class="row2"><button type="button" class="ghost" id="nas-test">Tester</button><button type="button" class="ghost primary" id="nas-ok">Enregistrer</button></div>
       <p id="nas-res" class="hint" role="status"></p>
       <button type="button" class="linkbtn" id="nas-chg">Changer le mot de passe ›</button>
-      <p class="hint">Gardés seulement sur ce téléphone : ni dans le tableur CSV, ni dans la sauvegarde de secours (à retaper sur un nouveau téléphone).</p>
+      <p class="hint">L'adresse du NAS est déjà dans l'appli : tape seulement le mot de passe, puis « Tester ». Mot de passe gardé seulement sur cet appareil : ni dans le tableur CSV, ni dans la sauvegarde de secours (à retaper sur un nouvel appareil).</p>
     </div>
     <div class="sec"><h3>Copie</h3>
       <div class="tline"><span>Copie automatique</span><button type="button" class="sw" id="nas-auto" role="switch" aria-checked="${c.auto}" aria-label="Copie automatique"><span></span></button></div>
@@ -174,7 +181,7 @@ export function ecranNas() {
   majEcranNas();
   const res = (sel, statut, texte) => { const p = o.querySelector(sel); p.textContent = texte || TEXTES[statut] || TEXTES.injoignable; p.className = statut === 'ok' ? 'okc' : 'koc'; };
   o.querySelector('#nas-test').addEventListener('click', async () => {
-    const url = urlApi($('#nas-adr').value);
+    const url = configNas().url;
     if (!url) return res('#nas-res', 'adresse');
     o.querySelector('#nas-res').textContent = 'Test en cours…'; o.querySelector('#nas-res').className = 'hint';
     const r = await requete('test', { url, motDePasse: $('#nas-mdp').value, delai: 20000 });
@@ -186,9 +193,7 @@ export function ecranNas() {
     res('#nas-res', 'ok', `OK : le NAS répond${n !== null ? ` (${n} copie${n > 1 ? 's' : ''} gardée${n > 1 ? 's' : ''})` : ''}.`);
   });
   o.querySelector('#nas-ok').addEventListener('click', async () => {
-    const adr = $('#nas-adr').value.trim(), mdp = $('#nas-mdp').value;
-    if (adr && !urlApi(adr)) return res('#nas-res', 'adresse');
-    await ecrireReglageDiscret('nasAdresse', adr);
+    const mdp = $('#nas-mdp').value, adr = configNas().url; // adresse : celle de l'appli (ou celle déjà enregistrée ici, gardée)
     await ecrireReglageDiscret('nasMotDePasse', mdp);
     if (reglage('nasAuto') === undefined) await ecrireReglageDiscret('nasAuto', true);
     await ecrireReglageDiscret('nasEtat', { ...etatNas(), statut: adr && mdp ? 'attente' : undefined, enAttente: !!(adr && mdp) });
@@ -212,12 +217,14 @@ export function ecranNas() {
     b.disabled = false;
     if (r.statut === 'ok') res('#nas-go-res', 'ok', `Copie faite : ${nombre(r.vols)} vols, ${taillePropre(r.taille)}.`);
     else if (r.statut === 'pasConfiguree') res('#nas-go-res', 'x', !etat.vols.length ? 'Carnet vide sur cet appareil : rien à copier.'
-      : reglage('synchroRole') === 'modification' ? 'Les copies du carnet partent du téléphone (ce PC est synchronisé avec lui).' : 'Enregistre d\'abord l\'adresse et le mot de passe.');
+      : reglage('synchroRole') === 'modification' ? 'Les copies du carnet partent du téléphone (ce PC est synchronisé avec lui).' : 'Enregistre d\'abord le mot de passe du NAS.');
     else if (r.statut === 'enCours') res('#nas-go-res', 'x', 'Une copie est déjà en cours…');
     else res('#nas-go-res', r.statut, texteResultat(r) + (r.statut === 'refuse' ? '' : ' La copie repartira toute seule plus tard.'));
     majEcranNas();
   });
   o.querySelector('#nas-rest').addEventListener('click', ecranRestaurerNas);
+  const defaut = o.querySelector('#nas-defaut');
+  if (defaut) defaut.addEventListener('click', async () => { await ecrireReglageDiscret('nasAdresse', ''); toast('Adresse de l\'appli utilisée'); ecranNas(); document.dispatchEvent(new CustomEvent('nas-etat')); });
   o.querySelector('#nas-chg').addEventListener('click', ecranChangerMotDePasse);
 }
 
@@ -227,7 +234,7 @@ export function ecranNas() {
 export function ecranChangerMotDePasse() {
   const c = configNas();
   if (!c.configuree) {
-    const o = ouvrirOutil('Changer le mot de passe', `<p class="hint" style="font-size:15px">Enregistre d'abord l'adresse et le mot de passe actuel du NAS.</p>
+    const o = ouvrirOutil('Changer le mot de passe', `<p class="hint" style="font-size:15px">Enregistre d'abord le mot de passe actuel du NAS.</p>
       <button type="button" class="bigbtn" id="cm-conf">Copie sur le NAS ›</button>`);
     o.querySelector('#cm-conf').addEventListener('click', ecranNas);
     return;

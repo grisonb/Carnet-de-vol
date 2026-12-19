@@ -43,7 +43,9 @@ function autreApp(chemin, res) {
 // inventés : aucun type ICI ([]) ; null = départ de l'app (DH8D et CL2T allumés : test v067).
 // v0.85 (R220) : questionAnterieur = question « vol antérieur au dernier vol » à la validation. Les anciens tests saisissent des vols
 // anciens sans l'attendre : pas de question ICI (false) ; true = comportement réel de l'app (test v085).
-export function serveur({ dossiers = [DOSSIER], dixiemesDefaut = [], questionAnterieur = false } = {}) {
+// v1.11 (R267) : nasDefaut = adresse du NAS écrite dans l'app, remplacée ICI par un faux serveur. Par défaut : une adresse locale
+// qui ne répond pas (jamais le vrai NAS, même pour un test qui n'enregistre que le mot de passe).
+export function serveur({ dossiers = [DOSSIER], dixiemesDefaut = [], questionAnterieur = false, nasDefaut = 'http://127.0.0.1:9/carnet-api/' } = {}) {
   const fermes = new Set();
   const s = createServer(async (req, res) => {
     let chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -57,6 +59,7 @@ export function serveur({ dossiers = [DOSSIER], dixiemesDefaut = [], questionAnt
     try {
       let d = await readFile(f);
       if (dixiemesDefaut && chemin === '/index.html') d = d.toString().replace('<script', `<script>globalThis.CARNET_DIXIEMES_DEFAUT = ${JSON.stringify(dixiemesDefaut)};</script><script`);
+      if (chemin === '/index.html') d = d.toString().replace('<script', `<script>globalThis.CARNET_NAS_DEFAUT = ${JSON.stringify(nasDefaut)};</script><script`);
       if (!questionAnterieur && chemin === '/index.html') d = d.toString().replace('<script', '<script>globalThis.CARNET_SANS_QUESTION_ANTERIEUR = true;</script><script');
       res.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(d);
     }
@@ -68,6 +71,12 @@ export function serveur({ dossiers = [DOSSIER], dixiemesDefaut = [], questionAnt
 
 export function playwright() {
   return createRequire(import.meta.url)(join(RACINE, 'node_modules/playwright'));
+}
+
+// v1.11 (R267) : plus de case d'adresse du NAS. Les anciens tests y tapaient l'adresse du faux NAS : elle est posée ici comme une
+// adresse déjà enregistrée sur l'appareil (réglage privé « nasAdresse », toujours utilisée par l'app).
+export async function adresseNasTest(page, adresse) {
+  await page.evaluate(async a => { const m = await import('./js/etat.js'); await m.ecrireReglageDiscret('nasAdresse', a); }, adresse);
 }
 
 export const verifier = (cond, message) => { if (!cond) throw new Error('ÉCHEC : ' + message); console.log('  ✓ ' + message); };

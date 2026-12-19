@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, adresseNasTest } from './outils.mjs';
 import { fauxFlyLog, VOLS_INVENTES } from '../outils/faux-flylog.js';
 
 const CAPT = join(RACINE, 'tests/navigateur/captures');
@@ -122,7 +122,7 @@ try {
   verifier(nas.envois === 0, 'pas configurée : aucune copie ne part');
   await p.click('#pl-sync'); await p.click('#sy-nas');
   await p.screenshot({ path: join(CAPT, 'v010-01-nas-pas-configuree.png') });
-  await p.fill('#nas-adr', ADRESSE_NAS); await p.fill('#nas-mdp', 'mauvais');
+  await adresseNasTest(p, ADRESSE_NAS); await p.fill('#nas-mdp', 'mauvais');
   await p.click('#nas-test'); await p.waitForFunction(() => /refusé|OK|injoignable/.test(document.getElementById('nas-res').textContent));
   verifier(await p.textContent('#nas-res') === 'Mot de passe refusé.', 'Tester avec un mauvais mot de passe : « Mot de passe refusé. »');
   nas.mode = 'eteint';

@@ -243,7 +243,7 @@ export function initNpf({ ouvrir, synchroniser, volImporteAilleurs }) {
   $('#npf-bandeau').addEventListener('click', ecranVolsNpf);
   addEventListener('online', () => setTimeout(verifierVolsNpf, 1500));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(verifierVolsNpf, 2000); });
-  // Adresse ou mot de passe du NAS enregistrés : on regarde tout de suite
+  // Mot de passe du NAS enregistré : on regarde tout de suite
   document.addEventListener('nas-etat', () => { if (!attente.length) verifierVolsNpf(); });
   // v0.47 (R121) : toutes les 2 min, seulement si l'app est ouverte ET visible (rien en arrière-plan, écran éteint)
   setInterval(() => { if (document.visibilityState === 'visible') verifierVolsNpf(); }, NPF_PERIODE);

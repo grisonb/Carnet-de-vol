@@ -8,7 +8,7 @@
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { serveur, playwright, verifier, RACINE } from './outils.mjs';
+import { serveur, playwright, verifier, RACINE, adresseNasTest } from './outils.mjs';
 import { fauxFlyLog, VOLS_INVENTES } from '../outils/faux-flylog.js';
 
 const CAPT = join(RACINE, 'tests/navigateur/captures');
@@ -86,7 +86,7 @@ try {
 
   console.log('Copie sur le NAS configurée avec le mot de passe d\'origine');
   await p.click('#pl-sync'); await p.click('#sy-nas');
-  await p.fill('#nas-adr', ADRESSE); await p.fill('#nas-mdp', ORIGINE_MDP); await p.click('#nas-ok');
+  await adresseNasTest(p, ADRESSE); await p.fill('#nas-mdp', ORIGINE_MDP); await p.click('#nas-ok');
   verifier(await tester() === 'OK : le NAS répond (0 copie gardée).', 'Tester : OK');
   verifier(await p.isVisible('#nas-chg') && await p.textContent('#nas-chg') === 'Changer le mot de passe ›', 'lien « Changer le mot de passe › »');
   await p.screenshot({ path: join(CAPT, 'v022-01-copie-nas.png') });
@@ -162,7 +162,7 @@ try {
     'mot de passe actuel vraiment faux : « refusé, corrige-le d\'abord »');
   verifier(await reglage('nasMotDePasse') === 'Reponse-Perdue-44', '  rien n\'a changé dans l\'app');
   await p.click('#cm-no');
-  verifier(await p.isVisible('#nas-adr'), '« Annuler » : retour à Copie sur le NAS');
+  verifier(await p.isVisible('#nas-mdp'), '« Annuler » : retour à Copie sur le NAS');
   verifier(!JSON.stringify(await p.evaluate(() => localStorage)).includes('Reponse-Perdue'), 'mot de passe jamais dans le stockage du navigateur hors du carnet');
 
   verifier(bloquees.length === 0, `aucune adresse extérieure appelée (${bloquees.length})`);
