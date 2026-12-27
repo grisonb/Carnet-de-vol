@@ -55,6 +55,39 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+// v1.12 (R268) : réparation du cache. Une autre app du site peut avoir effacé les caches du Carnet : à chaque ouverture, les fichiers de
+// la liste absents du cache de CETTE version sont rechargés (et eux seuls ; rien ne manque : aucune demande au réseau). Chacun est
+// demandé avec ?v=<version>. Avant de les ranger, on vérifie que le site publie toujours cette version : sinon rien n'est
+// rangé (jamais deux versions mélangées), la nouvelle version s'installe d'elle-même. Seulement les caches « carnet-app-v… ».
+const REPARABLE = !REPARATION && PREFIXE === 'carnet-app-v';
+const LISTE = new Set(FICHIERS.map(f => new URL(f, PORTEE).href));
+const charges = new Map(); // adresse -> chargement en cours, partagé entre la page et la réparation (un seul téléchargement)
+function charger(url) {
+  if (!charges.has(url)) charges.set(url, (async () => {
+    const r = await fetch(`${url}?v=${VERSION}`, { cache: 'reload' });
+    if (!r.ok || r.redirected) throw new Error(`${url} : ${r.status}`);
+    return { corps: await r.blob(), type: r.headers.get('Content-Type') || '' };
+  })());
+  return charges.get(url);
+}
+const reponse = f => new Response(f.corps, { headers: { 'Content-Type': f.type } });
+async function versionPubliee() {
+  const r = await fetch(`${new URL('js/numero-version.js', PORTEE).href}?v=${VERSION}&t=${Date.now()}`, { cache: 'no-store' });
+  return r.ok && (await r.text()).includes(`'${VERSION}'`);
+}
+let reparation = null; // une seule à la fois
+function reparerCache() {
+  if (!reparation) reparation = (async () => {
+    const c = await caches.open(CACHE), presents = new Set((await c.keys()).map(q => q.url));
+    const manquants = [...LISTE].filter(u => !presents.has(u));
+    if (!manquants.length) return;
+    const recus = (await Promise.all(manquants.map(u => charger(u).then(f => [u, f], () => null)))).filter(Boolean);
+    if (!recus.length || !await versionPubliee()) return; // pas de réseau, ou une autre version est en ligne
+    await Promise.all(recus.map(([u, f]) => c.put(u, reponse(f))));
+  })().catch(() => {}).finally(() => { charges.clear(); reparation = null; });
+  return reparation;
+}
+
 // Toujours le cache d'abord : l'app démarre instantanément, avec ou sans réseau.
 self.addEventListener('fetch', e => {
   // Uniquement les fichiers du Carnet (même origine ET sous sa portée), et seulement
@@ -64,5 +97,13 @@ self.addEventListener('fetch', e => {
   if (REPARATION) return e.respondWith(fetch(e.request, { cache: 'reload' }));
   e.respondWith(caches.open(CACHE)
     .then(c => c.match(e.request, { ignoreSearch: true }))
-    .then(r => r || fetch(e.request)));
+    .then(r => {
+      if (r) return r;
+      const url = e.request.url.split(/[?#]/)[0];
+      if (!REPARABLE || !LISTE.has(url)) return fetch(e.request);
+      const recu = charger(url).then(reponse, () => fetch(e.request));
+      e.waitUntil(reparerCache()); // range aussi ce fichier dans le cache (même téléchargement)
+      return recu;
+    }));
+  if (REPARABLE && e.request.mode === 'navigate') e.waitUntil(reparerCache()); // ouverture de l'app
 });

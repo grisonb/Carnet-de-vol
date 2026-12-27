@@ -356,6 +356,8 @@ Pas d'étape de compilation : les fichiers du dépôt sont servis tels quels.
 - v1.11 : R267 ui/nas.js `NAS_DEFAUT` (adresse du NAS dans le code, pas secrète ; `globalThis.CARNET_NAS_DEFAUT` dans les tests), `adresseNas()`
   (réglage privé `nasAdresse` s'il est valide, sinon défaut), `adresseNasAutre()` (`#nas-autre`, `#nas-defaut`) ; `#nas-adr` supprimé. Tests : `serveur({ nasDefaut })`
   (défaut : adresse locale muette), `adresseNasTest(page, url)` (outils.mjs).
+- v1.12 : R268 sw.js `reparerCache` (navigation ou fichier de `FICHIERS` absent du cache) : recharge les seuls manquants (`charger`, `?v=<version>`), rangés
+  si `versionPubliee()` ; seulement `carnet-app-v…` (`REPARABLE`). Test : `node tests/navigateur/v112.mjs` (Chromium et WebKit).
 - v0.52 : R126 `.chip.fn.fn-cdb|fn-copi` (carnet.js `fnClasse`) ; contours : bord 1 px (déjà là, transparent) en `currentColor`
   ou `--bord-plein` (feu, ent, gaar, nuit) + liseré 0,5 px, sélecteurs `:root .flight .chips …` (plus précis que les règles
   de couleur). R127 `NOMS_AFFICHES` / `nomAffiche` (bande.js) : « Dash 8 Q400 » affiché « Dash 8 », clés inchangées.

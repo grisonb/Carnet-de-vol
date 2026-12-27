@@ -1,5 +1,9 @@
 # Journal des versions
 
+## v1.12 — 27/12/2026
+
+**R268** Réparation automatique du cache hors ligne : à chaque ouverture avec réseau, sw.js recharge les fichiers du Carnet absents de son cache (`?v=<version>`, seulement si le site publie toujours cette version) ; vols et caches des autres applis jamais touchés ; test `tests/navigateur/v112.mjs`.
+
 ## v1.11 — 19/12/2026
 
 Adresse du NAS écrite dans l'appli : seul le mot de passe est à taper. Données, totaux, PDF, CSV inchangés ; NAS, VPS, carnet.php v6,
